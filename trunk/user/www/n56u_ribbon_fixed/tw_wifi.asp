@@ -19,7 +19,7 @@
 <script type="text/javascript" src="/qrcode.js"></script>
 <script type="text/javascript" src="/tw_ui.js"></script>
 <script>
-/* padavan-tw：Wi-Fi：好不好？怎麼分享？（docs/HANDOFF-UI.md 5.5） */
+/* padavan-tw：Wi-Fi：好不好？怎么分享？（docs/HANDOFF-UI.md 5.5） */
 <% login_state_hook(); %>
 var NV = {
 	sync: "<% nvram_get_x("", "tw_sync"); %>",

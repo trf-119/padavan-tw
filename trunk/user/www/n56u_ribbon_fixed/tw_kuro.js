@@ -1,23 +1,23 @@
 /*
- * padavan-tw：黑潮 DNS 子頁組（docs/HANDOFF-UI.md 第 13 節）
- * 移植自黑潮 DNS 的 LuCI 介面（openwrt/luci-app-kuroshio，GPL-3.0-or-later）：3.2.0 起移植，跟到 3.6.7
- * 3.5.3（安全修正）：黑潮 API 回來的外來文字（好友、上游、網路上的版本文字、錯誤原因…）放進 innerHTML 前一律 esc()
+ * padavan-tw：黑潮 DNS 子页组（docs/HANDOFF-UI.md 第 13 节）
+ * 移植自黑潮 DNS 的 LuCI 接口（openwrt/luci-app-kuroshio，GPL-3.0-or-later）：3.2.0 起移植，跟到 3.6.7
+ * 3.5.3（安全修正）：黑潮 API 回来的外来文本（好友、上游、网络上的版本文本、错误原因…）放进 innerHTML 前一律 esc()
  *
- * 這支是共用框架：
+ * 这支是共用框架：
  * - KURO.api()：/kuroshio_api.cgi（13.3）
- * - KURO.uci：UCI 文字檔的讀寫（保留不認得的區段、選項與註解；沒改過的行原樣輸出）
- * - KURO.fields() / grid()：依欄位描述畫出表單，改動先存在記憶體，按「儲存並套用」才一次送出
- * - 分頁：#status、#dashboard…（各頁的程式在 tw_kuro_*.js，用到才載入）
- * 注意：httpd 會處理 .js 裡的 ej 標記，這個檔案不能出現小於號接百分號或井號
+ * - KURO.uci：UCI 文本档的读写（保留不认得的区段、选项与注解；没改过的行原样输出）
+ * - KURO.fields() / grid()：依字段描述画出表单，改动先存在内存，按「保存并套用」才一次送出
+ * - 分页：#status、#dashboard…（各页的程序在 tw_kuro_*.js，用到才加载）
+ * 注意：httpd 会处理 .js 里的 ej 标记，这个文件不能出现小于号接百分号或井号
  */
-window.TW_HASH_ROUTE = true;	/* 這組頁面用網址的 # 切換分頁，TW.goHash 不要當成區塊來捲動 */
+window.TW_HASH_ROUTE = true;	/* 这组页面用网址的 # 切换分页，TW.goHash 不要当成区块来卷动 */
 var KURO = (function () {
 	'use strict';
 	var U = TW, esc = U.esc;
 
 	/* ---------- 管理 API（/kuroshio_api.cgi） ---------- */
-	/* q 是要轉給管理 API 的查詢字串：每個值先編碼、用 & 串起來，整串再編碼一次（13.3） */
-	/* 同時最多送 2 個（路由器每個請求都要啟動一次程式），其餘排隊（同 LuCI common.js） */
+	/* q 是要转给管理 API 的查找字符串：每个值先编码、用 & 串起来，整串再编码一次（13.3） */
+	/* 同时最多送 2 个（路由器每个请求都要启动一次程序），其余排队（同 LuCI common.js） */
 	var inflight = 0, waiting = [];
 	function pump() {
 		while (inflight < 2 && waiting.length) {
@@ -32,40 +32,40 @@ var KURO = (function () {
 	}
 	function api1(op, path, params, post, extra) {
 		var inner = Object.keys(params || {}).filter(function (k) { return params[k] != null && params[k] !== ''; }).map(function (k) {
-			/* ! ' ( ) * 也要編碼：encodeURIComponent 不編這幾個，httpd 與 kuroshio.sh 會擋下來（「出問題了」的附註會用到） */
+			/* ! ' ( ) * 也要编码：encodeURIComponent 不编这几个，httpd 与 kuroshio.sh 会挡下来（「出问题了」的附注会用到） */
 			return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]).replace(/[!'()*]/g, function (c) { return '%' + c.charCodeAt(0).toString(16).toUpperCase(); });
 		}).join('&');
 		var body = 'op=' + op + (path ? '&path=' + encodeURIComponent(path) : '') + (inner ? '&q=' + encodeURIComponent(inner) : '') + (extra || '');
-		/* X-TW-Request：httpd 只收帶這個標頭的請求（別的網站加不了自訂標頭，擋跨站請求） */
+		/* X-TW-Request：httpd 只收带这个标头的请求（别的网站加不了自订标头，挡跨站请求） */
 		var req = post ? fetch('/kuroshio_api.cgi', { method: 'POST', credentials: 'same-origin', cache: 'no-store',
 			headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-TW-Request': '1' }, body: body })
 			: fetch('/kuroshio_api.cgi?' + body, { credentials: 'same-origin', cache: 'no-store', headers: { 'X-TW-Request': '1' } });
 		return req.then(function (r) { return r.text(); }).then(function (t) {
-			if (!t) return { ok: false, error: '這個韌體沒有黑潮 DNS 管理介面（請更新韌體）' };
-			try { return JSON.parse(t); } catch (e) { return { ok: false, error: '回應格式錯誤' }; }
-		}, function (e) { return { ok: false, error: '連不到路由器：' + (e && e.message || e) }; });
+			if (!t) return { ok: false, error: '这个固件没有黑潮 DNS 管理接口（请更新固件）' };
+			try { return JSON.parse(t); } catch (e) { return { ok: false, error: '回应格式错误' }; }
+		}, function (e) { return { ok: false, error: '连不到路由器：' + (e && e.message || e) }; });
 	}
-	/* 查看類：成功回內容，失敗（服務沒執行、不允許）回 null */
+	/* 查看类：成功回内容，失败（服务没运行、不允许）回 null */
 	function view(path, params) {
 		return api('api', path, params).then(function (r) { return (r && r.ok !== false && r.result != null && typeof r.result === 'object') ? r.result : null; });
 	}
-	/* 動作類（POST，不自動重試：可能已經送到） */
+	/* 动作类（POST，不自动重试：可能已经送到） */
 	function action(path, params) { return api('action', path, params, true); }
 	/*
-	 * 更新過濾清單
-	 * - 黑潮 3.3.0 起（管理 API 版本 2）：背景執行，立刻回 runId；結果在 /api/status 的 filter.update，
-	 *   state 是 idle 而且 runId 大於等於拿到的那一個，就是這一次（或之後的一次）結束了（docs/integration.md）
-	 * - 3.2.x 以前：等到下載完才回，D3 實測約 68 秒，超過後端轉接的 60 秒上限，會回「沒有回應」但其實有在更新
+	 * 更新过滤清单
+	 * - 黑潮 3.3.0 起（管理 API 版本 2）：背景运行，立刻回 runId；结果在 /api/status 的 filter.update，
+	 *   state 是 idle 而且 runId 大于等于拿到的那一个，就是这一次（或之后的一次）结束了（docs/integration.md）
+	 * - 3.2.x 以前：等到下载完才回，D3 实测约 68 秒，超过后端转接的 60 秒上限，会回「没有回应」但其实有在更新
 	 */
 	var listsRun = null;
 	function updateLists() {
-		if (listsRun) { U.toast('過濾清單還在更新中，完成後會通知', 'warn'); return listsRun; }
-		U.toast('開始更新過濾清單…', 'ok');
+		if (listsRun) { U.toast('过滤清单还在更新中，完成后会通知', 'warn'); return listsRun; }
+		U.toast('开始更新过滤清单…', 'ok');
 		listsRun = action('/api/filter/update').then(function (r) {
 			var x = r && r.ok !== false ? r.result : null;
 			if (x && x.runId != null) return waitLists(x.runId, Date.now());
-			if (r && r.ok === false && /沒有回應/.test(r.error || '')) { U.toast('已送出更新：清單下載比較久，約 1～2 分鐘後到「狀態」看過濾規則數', 'warn'); return; }
-			done(r, '已重新下載過濾清單');
+			if (r && r.ok === false && /没有回应/.test(r.error || '')) { U.toast('已送出更新：清单下载比较久，约 1～2 分钟后到「状态」看过滤规则数', 'warn'); return; }
+			done(r, '已重新下载过滤清单');
 		}).then(function () { listsRun = null; }, function (e) { listsRun = null; throw e; });
 		return listsRun;
 	}
@@ -75,23 +75,23 @@ var KURO = (function () {
 				view('/api/status').then(function (s) {
 					var u = s && s.filter && s.filter.update;
 					if (u && u.state === 'idle' && u.runId != null && u.runId >= runId) {
-						if (u.error) U.toast('更新過濾清單失敗：' + u.error, 'bad');
-						else U.toast(u.changed === false ? '過濾清單都是最新的，沒有變動' : '已重新下載過濾清單', 'ok');
+						if (u.error) U.toast('更新过滤清单失败：' + u.error, 'bad');
+						else U.toast(u.changed === false ? '过滤清单都是最新的，没有变动' : '已重新下载过滤清单', 'ok');
 						return res();
 					}
-					/* 等太久就不再追（服務可能重新啟動過，runId 從頭算） */
-					if (Date.now() - t0 > 6 * 60 * 1000) { U.toast('過濾清單更新還沒有結果，稍後到「狀態」看過濾規則數', 'warn'); return res(); }
+					/* 等太久就不再追（服务可能重新启动过，runId 从头算） */
+					if (Date.now() - t0 > 6 * 60 * 1000) { U.toast('过滤清单更新还没有结果，稍后到「状态」看过滤规则数', 'warn'); return res(); }
 					setTimeout(tick, 3000);
 				});
 			};
 			setTimeout(tick, 2000);
 		});
 	}
-	/* 動作的結果：失敗時跳通知並回 null */
+	/* 动作的结果：失败时跳通知并回 null */
 	function done(r, okText) {
-		if (!r || r.ok === false) { U.toast((r && r.error) || '操作失敗', 'bad'); return null; }
+		if (!r || r.ok === false) { U.toast((r && r.error) || '操作失败', 'bad'); return null; }
 		var x = r.result;
-		if (x && x.ok === false) { U.toast(x.error || x.reason || '操作失敗', 'warn'); return null; }
+		if (x && x.ok === false) { U.toast(x.error || x.reason || '操作失败', 'warn'); return null; }
 		if (okText) U.toast(okText, 'ok');
 		return x == null ? {} : x;
 	}
@@ -105,8 +105,8 @@ var KURO = (function () {
 		return String(path || '').split('.').reduce(function (a, k) { return a == null ? undefined : a[k]; }, defaults || {});
 	}
 
-	/* ---------- UCI 文字檔 ---------- */
-	/* 一行拆成字：跟 sh 一樣，'…' 原樣、"…" 可以用反斜線，相鄰的引號字串接在一起（'it'\''s'） */
+	/* ---------- UCI 文本档 ---------- */
+	/* 一行拆成字：跟 sh 一样，'…' 原样、"…" 可以用反斜线，相邻的引号字符串接在一起（'it'\''s'） */
 	function words(line) {
 		var out = [], i = 0, n = line.length, w, any, c;
 		while (i < n) {
@@ -125,7 +125,7 @@ var KURO = (function () {
 		return out;
 	}
 	function q(v) { return "'" + String(v).replace(/'/g, "'\\''") + "'"; }
-	/* 新選項放在區段最後一個選項後面（不要放到區段之間的空行後面） */
+	/* 新选项放在区段最后一个选项后面（不要放到区段之间的空行后面） */
 	function tail(s) { var i = s.items.length; while (i > 0 && s.items[i - 1].t == 'c' && !s.items[i - 1].raw.trim()) i--; return i; }
 
 	var uci = {
@@ -162,7 +162,7 @@ var KURO = (function () {
 		dirty: function () { return this.text() !== (this.orig ? this.orig.replace(/\n*$/, '\n') : '\n'); },
 		sec: function (id) { for (var i = 0; i < this.secs.length; i++) if (this.secs[i].id == id) return this.secs[i]; return null; },
 		sections: function (type) { return this.secs.filter(function (s) { return s.type == type; }); },
-		/* 有沒有這個選項（option 或 list） */
+		/* 有没有这个选项（option 或 list） */
 		has: function (id, k) { var s = this.sec(id); return !!s && s.items.some(function (x) { return x.k == k && x.t != 'c'; }); },
 		get: function (id, k) {
 			var s = this.sec(id), v;
@@ -176,7 +176,7 @@ var KURO = (function () {
 			if (!s) return [];
 			return s.items.filter(function (x) { return x.k == k && x.t != 'c'; }).map(function (x) { return x.v; });
 		},
-		/* 具名區段不存在時建立（類型：main 是 kuroshio，其他跟名稱相同，同 kuroshio.sh 的 uci_set） */
+		/* 具名区段不存在时创建（类型：main 是 kuroshio，其他跟名称相同，同 kuroshio.sh 的 uci_set） */
 		ensure: function (id, type) {
 			var s = this.sec(id);
 			if (s) return s;
@@ -205,7 +205,7 @@ var KURO = (function () {
 			var s = this.sec(id);
 			if (s) s.items = s.items.filter(function (x) { return x.k != k || x.t == 'c'; });
 		},
-		/* 新增匿名區段：放在同類型最後一個後面 */
+		/* 添加匿名区段：放在同类型最后一个后面 */
 		add: function (type) {
 			var s = { type: type, name: '', id: '_a' + (++this.seq), items: [] }, last = -1;
 			this.secs.forEach(function (x, i) { if (x.type == type) last = i; });
@@ -213,7 +213,7 @@ var KURO = (function () {
 			return s;
 		},
 		remove: function (id) { this.secs = this.secs.filter(function (s) { return s.id != id; }); },
-		/* 在同類型的區段之間上下移 */
+		/* 在同类型的区段之间上下移 */
 		move: function (id, dir) {
 			var s = this.sec(id);
 			if (!s) return;
@@ -222,7 +222,7 @@ var KURO = (function () {
 			var a = this.secs.indexOf(s), b = this.secs.indexOf(same[j]);
 			this.secs[a] = same[j]; this.secs[b] = s;
 		},
-		/* 依新的順序重排同類型的區段（占用原本的位置） */
+		/* 依新的顺序重排同类型的区段（占用原本的位置） */
 		reorder: function (type, ids) {
 			var self = this, slots = [], order = ids.map(function (id) { return self.sec(id); }).filter(Boolean);
 			this.secs.forEach(function (s, i) { if (s.type == type) slots.push(i); });
@@ -235,45 +235,45 @@ var KURO = (function () {
 		}
 	};
 
-	/* ---------- nvram（13.4：這些設定用 nvram，改 UCI 檔沒用） ---------- */
+	/* ---------- nvram（13.4：这些设置用 nvram，改 UCI 档没用） ---------- */
 	var nv = { orig: {}, cur: {} };
 	function nvGet(k) { return nv.cur.hasOwnProperty(k) ? nv.cur[k] : nv.orig[k]; }
-	/* Token 類不送到瀏覽器（nv.orig 沒有這一項）：清空輸入框等於沒改，不能變成字串 "undefined" */
+	/* Token 类不送到浏览器（nv.orig 没有这一项）：清空输入框等于没改，不能变成字符串 "undefined" */
 	function nvSet(k, v) { v = v == null ? '' : String(v); if (v === String(nv.orig[k] == null ? '' : nv.orig[k])) delete nv.cur[k]; else nv.cur[k] = v; }
 	function nvDirty() { return Object.keys(nv.cur); }
 
-	/* ---------- 模式（簡易／專業，記在瀏覽器，不改路由器） ---------- */
+	/* ---------- 模式（简易／专业，记在浏览器，不改路由器） ---------- */
 	function isPro() { try { return localStorage.getItem('kuroshio-ui-mode') == 'pro'; } catch (e) { return false; } }
 	function setPro(on) { try { localStorage.setItem('kuroshio-ui-mode', on ? 'pro' : 'simple'); } catch (e) {} render(); }
 
-	/* ---------- 欄位 ---------- */
+	/* ---------- 字段 ---------- */
 	/*
-	 * 欄位描述：{ k: 'doh.port' 或 'nv:kuroshio_doh', t: 'flag|text|pass|select|radio|list|multi|area|html',
-	 *   l: 標題, d: 說明, ph: 提示, dp: 預設值路徑（op=defaults）, def: 沒設定時的值, v: 檢查（見 CHECK）,
-	 *   opts: [[值, 文字]…], pro: 專業模式才顯示, dep: { 'sec.opt': 值或[值…] } 或函式（回 true 才顯示）, html: 函式（t=html） }
+	 * 字段描述：{ k: 'doh.port' 或 'nv:kuroshio_doh', t: 'flag|text|pass|select|radio|list|multi|area|html',
+	 *   l: 标题, d: 说明, ph: 提示, dp: 默认值路径（op=defaults）, def: 没设置时的值, v: 检查（见 CHECK）,
+	 *   opts: [[值, 文本]…], pro: 专业模式才显示, dep: { 'sec.opt': 值或[值…] } 或函数（回 true 才显示）, html: 函数（t=html） }
 	 */
 	var FIELDS = {}, fseq = 0;
 	var CHECK = {
-		port: function (v) { return /^\d+$/.test(v) && +v >= 1 && +v <= 65535 || '請輸入 1～65535 的埠號'; },
-		uint: function (v) { return /^\d+$/.test(v) || '請輸入 0 或正整數'; },
-		ufloat: function (v) { return /^\d+(\.\d+)?$/.test(v) || '請輸入數字（例如 0.3）'; },
-		hostname: function (v) { return /^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*\.?$/.test(v) || '請輸入網域名稱，例如 dns.example.com'; },
-		domain: function (v) { return (/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i.test(v) && !/\.\d+$/.test(v)) || '請輸入完整的網域名稱，例如 dns.example.com'; },
-		email: function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) || '信箱格式不正確'; },
-		url: function (v) { return /^https?:\/\/\S+$/.test(v) || '請輸入 http:// 或 https:// 開頭的網址'; },
+		port: function (v) { return /^\d+$/.test(v) && +v >= 1 && +v <= 65535 || '请输入 1～65535 的端口号'; },
+		uint: function (v) { return /^\d+$/.test(v) || '请输入 0 或正整数'; },
+		ufloat: function (v) { return /^\d+(\.\d+)?$/.test(v) || '请输入数字（例如 0.3）'; },
+		hostname: function (v) { return /^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*\.?$/.test(v) || '请输入网域名称，例如 dns.example.com'; },
+		domain: function (v) { return (/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i.test(v) && !/\.\d+$/.test(v)) || '请输入完整的网域名称，例如 dns.example.com'; },
+		email: function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) || '信箱格式不正确'; },
+		url: function (v) { return /^https?:\/\/\S+$/.test(v) || '请输入 http:// 或 https:// 开头的网址'; },
 		hhmm: function (v) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(v) || '格式：HH:MM'; },
-		path: function (v) { return /^\/\S*$/.test(v) || '請輸入完整路徑（/ 開頭，不能有空白）'; },
-		ip: function (v) { return isIp4(v) || isIp6(v) || '「' + v + '」不是 IP 位址'; },
-		ip4: function (v) { return isIp4(v) || '「' + v + '」不是 IPv4 位址'; },
+		path: function (v) { return /^\/\S*$/.test(v) || '请输入完整路径（/ 开头，不能有空白）'; },
+		ip: function (v) { return isIp4(v) || isIp6(v) || '「' + v + '」不是 IP 地址'; },
+		ip4: function (v) { return isIp4(v) || '「' + v + '」不是 IPv4 地址'; },
 		cidr: function (v) { return checkCidr(v); },
-		cidr4: function (v) { var m = /^([^/]+)(?:\/(\d{1,2}))?$/.exec(v); return (m && isIp4(m[1]) && (m[2] == null || +m[2] <= 32)) || '格式：IPv4 網段，例如 203.0.113.0/24'; },
-		iface: function (v) { return /^[A-Za-z0-9_.@:-]{1,32}$/.test(v) || '介面名稱只能有英數字與 . _ - @ :'; }
+		cidr4: function (v) { var m = /^([^/]+)(?:\/(\d{1,2}))?$/.exec(v); return (m && isIp4(m[1]) && (m[2] == null || +m[2] <= 32)) || '格式：IPv4 网段，例如 203.0.113.0/24'; },
+		iface: function (v) { return /^[A-Za-z0-9_.@:-]{1,32}$/.test(v) || '接口名称只能有英数字与 . _ - @ :'; }
 	};
 	function range(a, b, float) {
-		return function (v) { var n = float ? parseFloat(v) : parseInt(v, 10); return (/^-?\d+(\.\d+)?$/.test(v) && (float || /^-?\d+$/.test(v)) && n >= a && n <= b) || '請輸入 ' + a + '～' + b + ' 之間的數字'; };
+		return function (v) { var n = float ? parseFloat(v) : parseInt(v, 10); return (/^-?\d+(\.\d+)?$/.test(v) && (float || /^-?\d+$/.test(v)) && n >= a && n <= b) || '请输入 ' + a + '～' + b + ' 之间的数字'; };
 	}
 	function isIp4(s) { return /^\d+\.\d+\.\d+\.\d+$/.test(s) && s.split('.').every(function (x) { return +x <= 255 && (x.length == 1 || x[0] != '0'); }); }
-	/* 跟後端解析一致（移植自 LuCI access.js） */
+	/* 跟后端解析一致（移植自 LuCI access.js） */
 	function isIp6(s) {
 		if (!/^[0-9a-fA-F:.]+$/.test(s) || s.indexOf(':') < 0) return false;
 		var dbl = s.split('::');
@@ -289,10 +289,10 @@ var KURO = (function () {
 	}
 	function checkCidr(v) {
 		var m = /^([^/\s]+)(?:\/(\d{1,3}))?$/.exec(v || '');
-		if (!m) return '格式是 IP 或 IP/前綴長度，例如 203.0.113.7、198.51.100.0/24、2001:db8::/32';
+		if (!m) return '格式是 IP 或 IP/前缀长度，例如 203.0.113.7、198.51.100.0/24、2001:db8::/32';
 		var v4 = /^\d+\.\d+\.\d+\.\d+$/.test(m[1]);
-		if (!(v4 ? isIp4(m[1]) : isIp6(m[1]))) return '「' + m[1] + '」不是 IP 位址（不含埠號與中括號）';
-		if (m[2] != null && +m[2] > (v4 ? 32 : 128)) return v4 ? 'IPv4 的前綴長度是 0～32' : 'IPv6 的前綴長度是 0～128';
+		if (!(v4 ? isIp4(m[1]) : isIp6(m[1]))) return '「' + m[1] + '」不是 IP 地址（不含端口号与中括号）';
+		if (m[2] != null && +m[2] > (v4 ? 32 : 128)) return v4 ? 'IPv4 的前缀长度是 0～32' : 'IPv6 的前缀长度是 0～128';
 		return true;
 	}
 
@@ -304,7 +304,7 @@ var KURO = (function () {
 		if (f.t == 'list' || f.t == 'multi') return uci.has(id, o) ? uci.list(id, o) : undefined;
 		return uci.get(id, o);
 	}
-	/* 目前的值（沒設定時用 def） */
+	/* 目前的值（没设置时用 def） */
 	function value(f) {
 		var v = rawValue(f);
 		if (v === undefined || v === null) v = f.def;
@@ -325,8 +325,8 @@ var KURO = (function () {
 	}
 	function placeholder(f) {
 		if (f.ph != null) return f.ph;
-		/* 3.5.1 起有些預設值是 "auto"（resolver.cacheMax、site.minClients、system.maxDohInflight 等）：留空＝自動 */
-		if (f.dp) { var d = def(f.dp); if (d === 'auto') return '自動'; if (d != null && typeof d != 'object') return String(d); }
+		/* 3.5.1 起有些默认值是 "auto"（resolver.cacheMax、site.minClients、system.maxDohInflight 等）：留空＝自动 */
+		if (f.dp) { var d = def(f.dp); if (d === 'auto') return '自动'; if (d != null && typeof d != 'object') return String(d); }
 		return '';
 	}
 	function depOk(f) {
@@ -376,7 +376,7 @@ var KURO = (function () {
 			break;
 		case 'list':
 			ctl = '<textarea rows="' + Math.max(3, Math.min(10, (v || []).length + 1)) + '" spellcheck="false" placeholder="' + esc(placeholder(f)) + '"' + attrs + '>' + esc((v || []).join('\n')) + '</textarea>';
-			desc = '<div class="tw-help">一行一個。' + (f.d || '') + '</div>';
+			desc = '<div class="tw-help">一行一个。' + (f.d || '') + '</div>';
 			break;
 		case 'area':
 			ctl = '<textarea rows="' + (f.rows || 8) + '" spellcheck="false" wrap="off" class="kr-mono"' + (f.ro ? ' readonly' : '') + attrs + '>' + esc(v || '') + '</textarea>';
@@ -390,7 +390,7 @@ var KURO = (function () {
 	}
 	function fields(list) { return '<div class="tw-fields kr-fields">' + list.map(field).join('') + '</div>'; }
 
-	/* 從畫面讀值 */
+	/* 从画面读值 */
 	function readField(f) {
 		var el = U.$(fieldId(f));
 		if (!el) return null;
@@ -417,7 +417,7 @@ var KURO = (function () {
 		if (f.onset) f.onset(v); else write(f, v);
 		refresh();
 	}
-	/* 依賴關係、儲存列 */
+	/* 依赖关系、保存列 */
 	function refresh() {
 		Object.keys(FIELDS).forEach(function (k) {
 			var f = FIELDS[k], row = document.querySelector('[data-kfrow="' + cssEsc(k) + '"]');
@@ -427,7 +427,7 @@ var KURO = (function () {
 		if (!bar) return;
 		bar.hidden = !n;
 		var e = Object.keys(errors).length;
-		U.$('kr-save-text').textContent = e ? '有 ' + e + ' 個欄位格式不正確，請先修正' : '有 ' + n + ' 處設定還沒套用';
+		U.$('kr-save-text').textContent = e ? '有 ' + e + ' 个字段格式不正确，请先修正' : '有 ' + n + ' 处设置还没套用';
 		U.$('kr-save-btn').disabled = !!e;
 		if (pageHooks.onchange) pageHooks.onchange();
 	}
@@ -435,7 +435,7 @@ var KURO = (function () {
 	function changes() {
 		var n = nvDirty().length + fileDirty().length;
 		if (uci.dirty()) {
-			/* 多出來與少掉的行（不看順序），取較多的一邊當作改了幾處 */
+			/* 多出来与少掉的行（不看顺序），取较多的一边当作改了几处 */
 			var cnt = {}, add = 0, del = 0;
 			uci.orig.replace(/\n*$/, '\n').split('\n').forEach(function (l) { cnt[l] = (cnt[l] || 0) + 1; });
 			uci.text().split('\n').forEach(function (l) { if (cnt[l]) cnt[l]--; else add++; });
@@ -446,8 +446,8 @@ var KURO = (function () {
 	}
 
 	/*
-	 * 黑潮 DNS 的文字檔：自訂規則 custom-rules.txt、評測名單 benchmark/*.txt
-	 * （/etc/storage/kuroshio/ 底下；httpd 的 kuroshio.<檔名> 欄位，存檔不用重新啟動：自訂規則 3 秒內生效、評測名單下次評測時讀）
+	 * 黑潮 DNS 的文本档：自订规则 custom-rules.txt、评测名单 benchmark/*.txt
+	 * （/etc/storage/kuroshio/ 底下；httpd 的 kuroshio.<文件名> 字段，存盘不用重新启动：自订规则 3 秒内生效、评测名单下次评测时读）
 	 */
 	var files = { orig: {}, cur: {} };
 	function fileNorm(v) { return String(v == null ? '' : v).replace(/\r\n/g, '\n'); }
@@ -462,7 +462,7 @@ var KURO = (function () {
 		refresh();
 	}
 	function fileDirty() { return Object.keys(files.cur); }
-	/* 重新讀一次檔案內容（黑潮自己改了檔案之後，例如恢復預設自訂規則）：重抓這一頁，取出 xmp 裡的原文 */
+	/* 重新读一次文件内容（黑潮自己改了文件之后，例如恢复缺省自订规则）：重抓这一页，取出 xmp 里的原文 */
 	function fileReload(drop) {
 		return fetch(location.pathname, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
 			var d = new DOMParser().parseFromString(t, 'text/html'), map = {};
@@ -475,22 +475,22 @@ var KURO = (function () {
 			Object.keys(keep).forEach(function (k) { if (keep[k] !== files.orig[k]) files.cur[k] = keep[k]; });
 		});
 	}
-	/* 檔案用的文字框：data-kfile 是檔名，內容跟著 fileGet（換分頁回來還在） */
+	/* 文件用的文本框：data-kfile 是文件名，内容跟着 fileGet（换分页回来还在） */
 	function fileArea(name, o) {
 		o = o || {};
 		var v = fileGet(name);
-		/* textarea 開頭的換行會被 HTML 吃掉，前面多放一個 */
+		/* textarea 开头的换行会被 HTML 吃掉，前面多放一个 */
 		return '<textarea class="kr-mono' + (o.cls ? ' ' + o.cls : '') + '" rows="' + (o.rows || 8) + '" wrap="off" spellcheck="false" data-kfile="' + esc(name) + '"' +
 			(o.label ? ' aria-label="' + esc(o.label) + '"' : '') + (o.ph ? ' placeholder="' + esc(o.ph) + '"' : '') + '>\n' + esc(v == null ? '' : v) + '</textarea>';
 	}
 
-	/* 設定檔還沒建立（黑潮 DNS 第一次啟動時才會從預設值複製）：這時不能寫 UCI，否則會蓋掉預設的過濾清單等 */
+	/* 设置档还没创建（黑潮 DNS 第一次启动时才会从默认值拷贝）：这时不能写 UCI，否则会盖掉缺省的过滤清单等 */
 	function noUci() { return !/^config\s/m.test(uci.orig); }
 
-	/* ---------- 儲存並套用 ---------- */
+	/* ---------- 保存并套用 ---------- */
 	/*
-	 * 表單送出時的大小：httpd 一次只收 64 KB（post_buf），超過的部分會被直接截掉、照樣存進 Flash。
-	 * 送出時換行是 CRLF、中文一個字網址編碼後 9 bytes，所以要算整份編碼後的長度，不能只看檔案大小
+	 * 表单送出时的大小：httpd 一次只收 64 KB（post_buf），超过的部分会被直接截掉、照样存进 Flash。
+	 * 送出时换行是 CRLF、中文一个字网址编码后 9 bytes，所以要算整份编码后的长度，不能只看文件大小
 	 */
 	var FORM_MAX = 64000;
 	function formBytes(fields) {
@@ -500,8 +500,8 @@ var KURO = (function () {
 	}
 	function save() {
 		var fields = {}, impacts = [];
-		if (Object.keys(errors).length) { U.toast('有欄位格式不正確', 'bad'); return; }
-		/* 分頁自己的檢查（例如 DuckDNS 只能用 duckdns.org 底下的名稱）：回傳文字就擋下來 */
+		if (Object.keys(errors).length) { U.toast('有字段格式不正确', 'bad'); return; }
+		/* 分页自己的检查（例如 DuckDNS 只能用 duckdns.org 底下的名称）：回传文本就挡下来 */
 		var why = pageHooks.beforeSave && pageHooks.beforeSave();
 		if (why) { U.toast(why, 'bad'); return; }
 		if (uci.dirty() && !noUci()) fields['kuroshio.kuroshio.uci'] = uci.text();
@@ -514,24 +514,24 @@ var KURO = (function () {
 		});
 		var size = formBytes(fields);
 		if (size > FORM_MAX) {
-			U.toast('這次要存的內容送出時約 ' + Math.ceil(size / 1024) + ' KB，超過路由器一次能收的 62 KB。' +
-				(fileDirty().length + (uci.dirty() ? 1 : 0) > 1 ? '請分幾次存（一次改一個檔），或' : '請') + '刪掉一些內容', 'bad');
+			U.toast('这次要存的内容送出时约 ' + Math.ceil(size / 1024) + ' KB，超过路由器一次能收的 62 KB。' +
+				(fileDirty().length + (uci.dirty() ? 1 : 0) > 1 ? '请分几次存（一次改一个档），或' : '请') + '删掉一些内容', 'bad');
 			return;
 		}
-		/* 開關本身改了：下面另外有一行說明（啟動或停止），不是重新載入 */
+		/* 开关本身改了：下面另外有一行说明（启动或停止），不是重新加载 */
 		if (restart && !nv.cur.hasOwnProperty('kuroshio_enable')) impacts.push(nv.cur.hasOwnProperty('kuroshio_log')
-			? '黑潮 DNS 重新啟動（約 5～10 秒，日誌等級要重新啟動才會生效），這段期間由業者 DNS 暫代、沒有過濾'
-			: '黑潮 DNS 重新載入設定（不改用業者 DNS；換上新設定時約有幾秒查不到。新設定有錯時繼續用原本的設定，原因顯示在狀態頁）');
-		if (files.cur.hasOwnProperty('custom-rules.txt')) impacts.push('自訂規則 3 秒內生效（不用重新啟動）');
-		if (fileDirty().some(function (n) { return n.indexOf('benchmark/') === 0; })) impacts.push('評測名單在下次每日評測時使用');
-		impacts.push('設定存在路由器上，存檔後立即寫進 Flash，斷電也不會遺失');
+			? '黑潮 DNS 重新启动（约 5～10 秒，日志等级要重新启动才会生效），这段期间由业者 DNS 暂代、没有过滤'
+			: '黑潮 DNS 重新加载设置（不改用业者 DNS；换上新设置时约有几秒查不到。新设置有错时继续用原本的设置，原因显示在状态页）');
+		if (files.cur.hasOwnProperty('custom-rules.txt')) impacts.push('自订规则 3 秒内生效（不用重新启动）');
+		if (fileDirty().some(function (n) { return n.indexOf('benchmark/') === 0; })) impacts.push('评测名单在下次每日评测时使用');
+		impacts.push('设置存在路由器上，存盘后立即写进 Flash，断电也不会遗失');
 		if (['kuroshio_enable', 'kuroshio_dot', 'kuroshio_doq', 'kuroshio_doh', 'kuroshio_doh_port', 'kuroshio_doh_wan_port', 'kuroshio_wan', 'kuroshio_takeover'].some(function (k) { return nv.cur.hasOwnProperty(k); }))
-			impacts.push('防火牆重新載入（開放外網的埠號跟著更新），連線會斷一下');
-		if (nv.cur.hasOwnProperty('kuroshio_takeover')) impacts.push(nv.cur.kuroshio_takeover == 'hijack' ? '積極劫持：區網送往任何 DNS 的 53 埠都轉回路由器；DHCP／RA 改發路由器（裝置重新連線或續約後生效）' : '取消積極劫持：53 埠不再轉回路由器，DHCP 照 DHCP 頁的設定');
-		if (nv.cur.hasOwnProperty('kuroshio_enable')) impacts.push(nv.cur.kuroshio_enable == '1' ? '區網的 DNS 改由黑潮 DNS 回答' : '改回業者的 DNS（沒有過濾與 CDN 加速）');
+			impacts.push('防火墙重新加载（开放外网的端口号跟着更新），连接会断一下');
+		if (nv.cur.hasOwnProperty('kuroshio_takeover')) impacts.push(nv.cur.kuroshio_takeover == 'hijack' ? '积极劫持：区网送往任何 DNS 的 53 端口都转回路由器；DHCP／RA 改发路由器（设备重新连接或续约后生效）' : '取消积极劫持：53 端口不再转回路由器，DHCP 照 DHCP 页的设置');
+		if (nv.cur.hasOwnProperty('kuroshio_enable')) impacts.push(nv.cur.kuroshio_enable == '1' ? '区网的 DNS 改由黑潮 DNS 回答' : '改回业者的 DNS（没有过滤与 CDN 加速）');
 		if (!Object.keys(fields).length) return;
 		try { sessionStorage.setItem('kuro-tab', cur); } catch (e) {}
-		U.apply({ sid: 'KuroshioConf;', fields: fields, title: '儲存並套用黑潮 DNS 設定？', ok: '儲存並套用', impacts: impacts });
+		U.apply({ sid: 'KuroshioConf;', fields: fields, title: '保存并套用黑潮 DNS 设置？', ok: '保存并套用', impacts: impacts });
 	}
 	function revert() {
 		uci.load(uci.orig);
@@ -541,7 +541,7 @@ var KURO = (function () {
 		render();
 	}
 
-	/* ---------- 共用元件 ---------- */
+	/* ---------- 共用组件 ---------- */
 	function card(title, body, o) {
 		o = o || {};
 		return U.card({ title: title, lead: o.lead, body: body, id: o.id, extra: o.extra, cls: 'kr-card' + (o.cls ? ' ' + o.cls : '') });
@@ -550,10 +550,10 @@ var KURO = (function () {
 		var map = { ok: 'ok', warn: 'warn', err: 'bad', bad: 'bad', off: '', info: 'info' };
 		return '<span class="tw-chip' + (map[kind] ? ' tw-s-' + map[kind] : '') + '">' + esc(text) + '</span>';
 	}
-	/* 表格：cells 是已經跳脫好的 HTML；num = 數字欄 */
+	/* 表格：cells 是已经跳脱好的 HTML；num = 数字栏 */
 	function table(head, rows, empty, num) {
 		num = num || [];
-		if (!rows.length) return '<p class="tw-muted kr-empty">' + esc(empty || '沒有資料') + '</p>';
+		if (!rows.length) return '<p class="tw-muted kr-empty">' + esc(empty || '没有数据') + '</p>';
 		return '<div class="tw-table-wrap"><table class="tw-table kr-table"><thead><tr>' + head.map(function (h, i) {
 			return '<th' + (num.indexOf(i) >= 0 ? ' class="tw-right"' : '') + ' scope="col">' + esc(h) + '</th>';
 		}).join('') + '</tr></thead><tbody>' + rows.map(function (r) {
@@ -571,25 +571,25 @@ var KURO = (function () {
 	function pre(text, id) { return '<pre class="kr-pre"' + (id ? ' id="' + id + '"' : '') + '>' + esc(text) + '</pre>'; }
 	function note(html, kind) { return '<div class="tw-note' + (kind ? ' tw-s-' + kind : '') + '">' + html + '</div>'; }
 	function fmtNum(n) { return n == null || isNaN(n) ? '-' : Number(n).toLocaleString('zh-TW'); }
-	/* 百分比：3.5.1 起用 ui-core.js 的 pct（不是全部最多 99.9%、不是 0 最少 <0.1%，跟 LuCI 一樣）；ui-core.js 還沒載入或是舊版時照舊四捨五入 */
+	/* 百分比：3.5.1 起用 ui-core.js 的 pct（不是全部最多 99.9%、不是 0 最少 <0.1%，跟 LuCI 一样）；ui-core.js 还没加载或是旧版时照旧四舍五入 */
 	function pct(a, b) {
 		if (!b) return '-';
 		var c = window.KuroshioUiCore;
 		return c && typeof c.pct === 'function' ? c.pct(a / b, 1) : (100 * a / b).toFixed(1) + '%';
 	}
 	function p2(n) { return (n < 10 ? '0' : '') + n; }
-	/* 日期時間：2026-11-12 10:22（跟黑潮 DNS 的 fmtTime 同一份規則） */
+	/* 日期时间：2026-11-12 10:22（跟黑潮 DNS 的 fmtTime 同一份规则） */
 	function time(t, mode) {
 		if (t == null || t === '' || t === 0) return '-';
 		var d = new Date(typeof t === 'number' || /^\d+$/.test(t) ? Number(t) : t);
-		/* 3.5.3：看不懂的時間原樣顯示，但很多地方直接把結果接進 HTML，先拿掉會被當成標籤的字元（文字顯示也不受影響） */
+		/* 3.5.3：看不懂的时间原样显示，但很多地方直接把结果接进 HTML，先拿掉会被当成标签的字符（文本显示也不受影响） */
 		if (isNaN(d)) return String(t).replace(/[<>&"']/g, '');
 		var date = d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
 		var hm = p2(d.getHours()) + ':' + p2(d.getMinutes()), sec = ':' + p2(d.getSeconds());
 		return mode === 'date' ? date : mode === 'time' ? hm : mode === 'timesec' ? hm + sec : date + ' ' + hm + (mode === 'sec' ? sec : '');
 	}
 	function bytes(b) { if (b == null) return '-'; if (b < 1024) return b + ' B'; if (b < 1048576) return (b / 1024).toFixed(0) + ' KB'; return (b / 1048576).toFixed(1) + ' MB'; }
-	/* 按鈕：data-kact 對應 pageHooks.act 裡的函式 */
+	/* 按钮：data-kact 对应 pageHooks.act 里的函数 */
 	function btn(label, act, o) {
 		o = o || {};
 		return '<button type="button" class="tw-btn' + (o.primary ? ' tw-btn-primary' : '') + (o.danger ? ' tw-btn-danger' : '') + (o.small !== false ? ' tw-btn-sm' : '') + '" data-kact="' + esc(act) + '"' +
@@ -606,21 +606,21 @@ var KURO = (function () {
 	}
 	var ACT = {
 		save: save,
-		revert: function () { return U.dialog({ title: '放棄還沒套用的變更？', ok: '放棄變更', danger: true }).then(function (y) { if (y) revert(); }); },
+		revert: function () { return U.dialog({ title: '放弃还没套用的变更？', ok: '放弃变更', danger: true }).then(function (y) { if (y) revert(); }); },
 		mode: function (a) { setPro(a == 'pro'); }
 	};
 
-	/* ---------- 區段清單（訂閱清單、自動規則、各家 CDN、排程工作） ---------- */
+	/* ---------- 区段清单（订阅清单、自动规则、各家 CDN、调度工作） ---------- */
 	/*
-	 * o.type：區段類型；o.anon：匿名（可以新增、刪除、排序）；o.cols：欄位描述（k 只寫選項名稱）
-	 * o.title(sec)：每列的標題；o.summary(sec)：標題旁的說明（HTML）；o.quick：列上直接可以切換的開關選項名稱
+	 * o.type：区段类型；o.anon：匿名（可以添加、删除、排序）；o.cols：字段描述（k 只写选项名称）
+	 * o.title(sec)：每列的标题；o.summary(sec)：标题旁的说明（HTML）；o.quick：列上直接可以切换的开关选项名称
 	 */
 	var GRIDS = {};
 	function grid(o) {
 		GRIDS[o.type] = o;
 		var secs = uci.sections(o.type);
 		var h = '<div class="kr-grid" id="kg-' + o.type + '">';
-		if (!secs.length) h += '<p class="tw-muted kr-empty">' + esc(o.empty || '沒有項目') + '</p>';
+		if (!secs.length) h += '<p class="tw-muted kr-empty">' + esc(o.empty || '没有项目') + '</p>';
 		secs.forEach(function (s, i) {
 			var cols = o.cols.map(function (c) { var f = {}; for (var x in c) f[x] = c[x]; f.k = s.id + '.' + c.k; f.id = 'g' + o.type + '-' + s.id + '-' + c.k; return f; });
 			var quick = o.quick ? cols.filter(function (c) { return c.k == s.id + '.' + o.quick; })[0] : null;
@@ -629,11 +629,11 @@ var KURO = (function () {
 			if (quick) { quick.id = quick.id + '-q'; FIELDS[quick.k] = quick; h += '<label class="tw-switch kr-quick" title="' + esc(quick.l) + '"><input type="checkbox" id="' + fieldId(quick) + '" data-kf="' + esc(quick.k) + '"' + (String(value(quick)) == '1' ? ' checked' : '') + ' aria-label="' + esc(quick.l) + '"><span class="tw-track"></span></label>'; }
 			h += '<span class="kr-row-title">' + esc(o.title(s) || '（未命名）') + '</span>' + (o.summary ? '<span class="kr-row-sum">' + o.summary(s) + '</span>' : '') + '<span class="kr-row-chev" aria-hidden="true">' + U.icon('chevron', 16) + '</span></summary>';
 			h += '<div class="kr-row-body">' + fields(cols.filter(function (c) { return !quick || c.k != quick.k; }));
-			if (o.anon) h += '<div class="tw-actions kr-row-actions">' + (i > 0 ? btn('上移', 'gmove', { arg: o.type + '|' + s.id + '|-1' }) : '') + (i < secs.length - 1 ? btn('下移', 'gmove', { arg: o.type + '|' + s.id + '|1' }) : '') + btn('刪除', 'gdel', { arg: o.type + '|' + s.id, danger: true }) + '</div>';
+			if (o.anon) h += '<div class="tw-actions kr-row-actions">' + (i > 0 ? btn('上移', 'gmove', { arg: o.type + '|' + s.id + '|-1' }) : '') + (i < secs.length - 1 ? btn('下移', 'gmove', { arg: o.type + '|' + s.id + '|1' }) : '') + btn('删除', 'gdel', { arg: o.type + '|' + s.id, danger: true }) + '</div>';
 			h += '</div></details>';
 		});
 		h += '</div>';
-		if (o.anon) h += '<div class="tw-actions kr-grid-actions">' + btn(o.addLabel || '新增', 'gadd', { arg: o.type }) + (o.extraActions || '') + '</div>';
+		if (o.anon) h += '<div class="tw-actions kr-grid-actions">' + btn(o.addLabel || '添加', 'gadd', { arg: o.type }) + (o.extraActions || '') + '</div>';
 		return h;
 	}
 	function redrawGrid(type) {
@@ -654,7 +654,7 @@ var KURO = (function () {
 	};
 	ACT.gdel = function (arg) {
 		var p = arg.split('|'), o = GRIDS[p[0]], s = uci.sec(p[1]);
-		return U.dialog({ title: '刪除「' + (o.title(s) || '未命名') + '」？', body: '<p>按「儲存並套用」後才會真的刪除。</p>', ok: '刪除', danger: true }).then(function (y) {
+		return U.dialog({ title: '删除「' + (o.title(s) || '未命名') + '」？', body: '<p>按「保存并套用」后才会真的删除。</p>', ok: '删除', danger: true }).then(function (y) {
 			if (!y) return;
 			uci.remove(p[1]);
 			redrawGrid(p[0]);
@@ -667,11 +667,11 @@ var KURO = (function () {
 		redrawGrid(p[0]);
 	};
 
-	/* ---------- 分頁 ---------- */
+	/* ---------- 分页 ---------- */
 	var TABS = [
-		['status', '狀態', 'tw_kuro.js'], ['dashboard', '儀表板', 'tw_kuro.js'], ['settings', '基本設定', 'tw_kuro_conf.js'],
-		['access', '連線來源', 'tw_kuro_conf.js'], ['filter', '廣告過濾', 'tw_kuro_conf.js'], ['cdn', 'CDN 台灣節點', 'tw_kuro_conf.js'],
-		['community', '社群', 'tw_kuro_comm.js'], ['advanced', '進階', 'tw_kuro_conf.js'], ['log', '日誌', 'tw_kuro_log.js']
+		['status', '状态', 'tw_kuro.js'], ['dashboard', '仪表板', 'tw_kuro.js'], ['settings', '基本设置', 'tw_kuro_conf.js'],
+		['access', '连接来源', 'tw_kuro_conf.js'], ['filter', '广告过滤', 'tw_kuro_conf.js'], ['cdn', 'CDN 台湾节点', 'tw_kuro_conf.js'],
+		['community', '社群', 'tw_kuro_comm.js'], ['advanced', '高端', 'tw_kuro_conf.js'], ['log', '日志', 'tw_kuro_log.js']
 	];
 	var PAGES = {}, cur = 'status', pageHooks = {}, loaded = {}, timers = [];
 	function page(id, o) { PAGES[id] = o; }
@@ -681,13 +681,13 @@ var KURO = (function () {
 			var s = document.createElement('script');
 			s.src = '/' + src;
 			s.onload = res;
-			s.onerror = function () { delete loaded[src]; rej(new Error('讀不到 ' + src)); };
+			s.onerror = function () { delete loaded[src]; rej(new Error('读不到 ' + src)); };
 			document.head.appendChild(s);
 		}));
 	}
 	/*
-	 * 黑潮 3.3.0 起的共用純函式（KuroshioUiCore：恢復預設清單的比對等，LuCI 與 Windows 設定頁用同一份）
-	 * 韌體的 /usr/share/kuroshio/shared，www 用連結 kuroshio-shared 指過去；3.2.x 沒有這個檔，回 null 讓各頁用自己的一份
+	 * 黑潮 3.3.0 起的共用纯函数（KuroshioUiCore：恢复缺省清单的比对等，LuCI 与 Windows 设置页用同一份）
+	 * 固件的 /usr/share/kuroshio/shared，www 用链接 kuroshio-shared 指过去；3.2.x 没有这个档，回 null 让各页用自己的一份
 	 */
 	var coreP = null;
 	function core() {
@@ -702,8 +702,8 @@ var KURO = (function () {
 		}));
 	}
 	/*
-	 * 複製長文字（3.6.8，照 LuCI ui.js 的 copyText）：後台是 http，瀏覽器不給剪貼簿權限，依序試
-	 * Clipboard API（https 才有）→ execCommand → 跳出已經全選的文字框讓人手動複製
+	 * 拷贝长文本（3.6.8，照 LuCI ui.js 的 copyText）：后台是 http，浏览器不给剪贴板权限，依序试
+	 * Clipboard API（https 才有）→ execCommand → 跳出已经全选的文本框让人手动拷贝
 	 */
 	function tryCopy(text) {
 		var legacy = function () {
@@ -719,11 +719,11 @@ var KURO = (function () {
 	}
 	function copyText(text) {
 		return tryCopy(text).then(function (ok) {
-			if (ok) { U.toast('已複製（' + fmtNum(text.length) + ' 字）', 'ok'); return true; }
-			U.dialog({ title: '手動複製', cancel: false, ok: '關閉', body: '<p>這個瀏覽器不讓網頁直接複製。文字已經全選，請按 Ctrl+C（手機長按「複製」）。</p><textarea readonly id="kr-copy-text" class="kr-mono" rows="12" aria-label="要複製的文字"></textarea>' });
+			if (ok) { U.toast('已拷贝（' + fmtNum(text.length) + ' 字）', 'ok'); return true; }
+			U.dialog({ title: '手动拷贝', cancel: false, ok: '关闭', body: '<p>这个浏览器不让网页直接拷贝。文本已经全选，请按 Ctrl+C（手机长按「拷贝」）。</p><textarea readonly id="kr-copy-text" class="kr-mono" rows="12" aria-label="要拷贝的文本"></textarea>' });
 			var t = U.$('kr-copy-text');
 			t.value = text;
-			setTimeout(function () { t.focus(); t.select(); }, 60);	/* 晚於 U.dialog 自己的 focus */
+			setTimeout(function () { t.focus(); t.select(); }, 60);	/* 晚于 U.dialog 自己的 focus */
 			return false;
 		});
 	}
@@ -738,16 +738,16 @@ var KURO = (function () {
 	function stopTimers() { timers.forEach(function (p) { p.stop(); }); timers = []; }
 
 	function tabsHtml() {
-		return '<nav class="kr-tabs" aria-label="黑潮 DNS 分頁"><ul>' + TABS.map(function (t) {
+		return '<nav class="kr-tabs" aria-label="黑潮 DNS 分页"><ul>' + TABS.map(function (t) {
 			return '<li><a href="#' + t[0] + '"' + (t[0] == cur ? ' aria-current="page" class="active"' : '') + '>' + esc(t[1]) + '</a></li>';
 		}).join('') + '</ul></nav>';
 	}
 	function headHtml() {
 		var st = statusLine;
 		var pro = isPro();
-		var seg = '<div class="tw-seg kr-mode" role="group" aria-label="介面模式"><button type="button" data-kact="mode" data-arg="simple" aria-pressed="' + !pro + '">簡易</button><button type="button" data-kact="mode" data-arg="pro" aria-pressed="' + pro + '">專業</button></div>';
-		return U.pageHead({ crumbs: [{ label: '網際網路', href: 'tw_internet.asp' }, { label: '黑潮 DNS' }], title: '黑潮 DNS', chip: st ? U.chip(st[1] == 'unknown' ? 'unknown' : st[1], st[0]) : '',
-			sub: '台灣 CDN 節點、每天挑最快且沒有汙染的上游、過濾廣告與詐騙網站、加密 DNS。', actions: seg });
+		var seg = '<div class="tw-seg kr-mode" role="group" aria-label="接口模式"><button type="button" data-kact="mode" data-arg="simple" aria-pressed="' + !pro + '">简易</button><button type="button" data-kact="mode" data-arg="pro" aria-pressed="' + pro + '">专业</button></div>';
+		return U.pageHead({ crumbs: [{ label: '互联网', href: 'tw_internet.asp' }, { label: '黑潮 DNS' }], title: '黑潮 DNS', chip: st ? U.chip(st[1] == 'unknown' ? 'unknown' : st[1], st[0]) : '',
+			sub: '台湾 CDN 节点、每天挑最快且没有污染的上游、过滤广告与诈骗网站、加密 DNS。', actions: seg });
 	}
 	var statusLine = null;
 
@@ -755,17 +755,17 @@ var KURO = (function () {
 		var p = PAGES[cur];
 		stopTimers();
 		FIELDS = {}; GRIDS = {}; pageHooks = {}; errors = {};
-		var h = headHtml() + tabsHtml() + (noUci() && cur != 'status' && cur != 'log' && cur != 'dashboard' ? U.stateBox('unavailable', '黑潮 DNS 的設定檔還沒建立（第一次啟用時會從預設值建立）：先在「基本設定」啟用並套用，之後才能修改這頁的進階設定。') : '') + '<div id="kr-body" class="kr-body">' + U.stateBox('loading') + '</div>' +
-			'<div class="kr-savebar" id="kr-savebar" hidden><span id="kr-save-text"></span><span class="kr-savebar-btns">' + btn('放棄', 'revert', { small: false }) + ' ' +
-			'<button type="button" class="tw-btn tw-btn-primary" id="kr-save-btn" data-kact="save">儲存並套用</button></span></div>' + footerHtml();
+		var h = headHtml() + tabsHtml() + (noUci() && cur != 'status' && cur != 'log' && cur != 'dashboard' ? U.stateBox('unavailable', '黑潮 DNS 的设置档还没创建（第一次激活时会从默认值创建）：先在「基本设置」激活并套用，之后才能修改这页的高端设置。') : '') + '<div id="kr-body" class="kr-body">' + U.stateBox('loading') + '</div>' +
+			'<div class="kr-savebar" id="kr-savebar" hidden><span id="kr-save-text"></span><span class="kr-savebar-btns">' + btn('放弃', 'revert', { small: false }) + ' ' +
+			'<button type="button" class="tw-btn tw-btn-primary" id="kr-save-btn" data-kact="save">保存并套用</button></span></div>' + footerHtml();
 		U.mount(h);
 		if (!p) {
 			var t = TABS.filter(function (x) { return x[0] == cur; })[0];
-			loadScript(t[2]).then(function () { if (PAGES[cur]) render(); else U.set('kr-body', U.stateBox('error', '這個分頁還沒有內容')); },
+			loadScript(t[2]).then(function () { if (PAGES[cur]) render(); else U.set('kr-body', U.stateBox('error', '这个分页还没有内容')); },
 				function (e) { U.set('kr-body', U.stateBox('error', e.message)); });
 			return;
 		}
-		/* needCore：先等 ui-core.js（黑潮附的共用文字，例如 DNS 業者的說明）；讀不到照樣畫，各頁自己退回簡短的文字 */
+		/* needCore：先等 ui-core.js（黑潮附的共用文本，例如 DNS 业者的说明）；读不到照样画，各页自己退回简短的文本 */
 		var need = Promise.all([p.needDefaults ? loadDefaults() : null, p.needCore ? core() : null]);
 		need.then(function () {
 			pageHooks = p.hooks || {};
@@ -774,7 +774,7 @@ var KURO = (function () {
 				if (typeof out == 'string') U.set('kr-body', out);
 				if (p.after) p.after();
 			} catch (e) {
-				U.set('kr-body', U.stateBox('error', '頁面發生錯誤：' + e.message));
+				U.set('kr-body', U.stateBox('error', '页面发生错误：' + e.message));
 				if (window.console) console.error(e);
 			}
 			refresh();
@@ -786,16 +786,16 @@ var KURO = (function () {
 		if (!TABS.some(function (t) { return t[0] == id; })) id = 'status';
 		cur = id;
 		render();
-		/* 目前的分頁捲進可見範圍（只左右捲，不動整頁） */
+		/* 目前的分页卷进可见范围（只左右卷，不动整页） */
 		var a = document.querySelector('.kr-tabs a.active'), nav = document.querySelector('.kr-tabs');
 		if (a && nav) nav.scrollLeft = Math.max(0, a.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2);
 	}
 
-	/* ---------- 頁尾：版本、授權、原始碼 ---------- */
+	/* ---------- 页脚：版本、授权、原代码 ---------- */
 	var about = null;
 	function footerHtml() {
-		return '<footer class="kr-footer" id="kr-footer"><span id="kr-about-line">黑潮 DNS 核心 讀取中…</span>' +
-			'<details class="kr-about"><summary>關於</summary><div id="kr-about-body"></div></details></footer>';
+		return '<footer class="kr-footer" id="kr-footer"><span id="kr-about-line">黑潮 DNS 内核 读取中…</span>' +
+			'<details class="kr-about"><summary>关于</summary><div id="kr-about-body"></div></details></footer>';
 	}
 	function loadAbout() {
 		var p = about ? Promise.resolve(about) : api('about').then(function (a) { about = (a && a.ok !== false && a.version) ? a : { _none: true }; return about; });
@@ -804,24 +804,24 @@ var KURO = (function () {
 			if (!line) return;
 			var src = /^https?:\/\//.test(a.source || '') ? a.source : 'https://github.com/candy999/kuroshio-dns';
 			var lic = /^https?:\/\//.test(a.licenseUrl || '') ? a.licenseUrl : 'https://www.gnu.org/licenses/gpl-3.0.html';
-			line.innerHTML = '黑潮 DNS 核心 ' + esc(a._none ? '未回應' : 'v' + a.version) + ' · <a href="' + esc(lic) + '" target="_blank" rel="noopener noreferrer">' + esc(a.license || 'GPL-3.0-or-later') + '</a> · <a href="' + esc(src) + '" target="_blank" rel="noopener noreferrer">原始碼</a>';
-			var FEAT = { doh: 'DoH', doh3: 'DoH3', dot: 'DoT', doq: 'DoQ', cdn: 'CDN 台灣節點', community: '好友社群', filter: '過濾', acme: '自動憑證' };
+			line.innerHTML = '黑潮 DNS 内核 ' + esc(a._none ? '未回应' : 'v' + a.version) + ' · <a href="' + esc(lic) + '" target="_blank" rel="noopener noreferrer">' + esc(a.license || 'GPL-3.0-or-later') + '</a> · <a href="' + esc(src) + '" target="_blank" rel="noopener noreferrer">原代码</a>';
+			var FEAT = { doh: 'DoH', doh3: 'DoH3', dot: 'DoT', doq: 'DoQ', cdn: 'CDN 台湾节点', community: '好友社群', filter: '过滤', acme: '自动凭证' };
 			var qr = '';
 			if (typeof a.qrSource == 'string' && a.qrSource.indexOf('svg') > 0) {
-				try { qr = '<img class="kr-qr" alt="原始碼網址 QR 碼" width="140" height="140" src="data:image/svg+xml;base64,' + btoa(a.qrSource) + '">'; } catch (e) { qr = ''; }
+				try { qr = '<img class="kr-qr" alt="原代码网址 QR 码" width="140" height="140" src="data:image/svg+xml;base64,' + btoa(a.qrSource) + '">'; } catch (e) { qr = ''; }
 			}
 			body.innerHTML = '<div class="kr-about-grid"><div>' + kv([
-				['核心', esc((a.name || '黑潮 DNS') + ' ' + (a._none ? '未回應' : 'v' + a.version))],
-				['程式語言 / 平台', esc([a.language, a.target].filter(Boolean).join(' · '))],
-				a.features ? ['編入的功能', esc([].concat(a.features).map(function (f) { return FEAT[f] || f; }).join(' · '))] : null,
-				['後台介面', 'padavan-tw（移植自 luci-app-kuroshio，跟到 3.6.11）'],
-				['授權', '<a href="' + esc(lic) + '" target="_blank" rel="noopener noreferrer">' + esc(a.license || 'GPL-3.0-or-later') + '</a>'],
-				['原始碼', '<a href="' + esc(src) + '" target="_blank" rel="noopener noreferrer">' + esc(src) + '</a>']
-			]) + '<p class="tw-small tw-muted">黑潮 DNS 是開放原始碼軟體，採用 GPL-3.0-or-later 授權：可以自由使用、修改與分享；如果把修改過的版本散布給別人，必須用同樣的授權一併提供原始碼。</p></div>' + qr + '</div>';
+				['内核', esc((a.name || '黑潮 DNS') + ' ' + (a._none ? '未回应' : 'v' + a.version))],
+				['编程语言 / 平台', esc([a.language, a.target].filter(Boolean).join(' · '))],
+				a.features ? ['编入的功能', esc([].concat(a.features).map(function (f) { return FEAT[f] || f; }).join(' · '))] : null,
+				['后台接口', 'padavan-tw（移植自 luci-app-kuroshio，跟到 3.6.11）'],
+				['授权', '<a href="' + esc(lic) + '" target="_blank" rel="noopener noreferrer">' + esc(a.license || 'GPL-3.0-or-later') + '</a>'],
+				['原代码', '<a href="' + esc(src) + '" target="_blank" rel="noopener noreferrer">' + esc(src) + '</a>']
+			]) + '<p class="tw-small tw-muted">黑潮 DNS 是开放原代码软件，采用 GPL-3.0-or-later 授权：可以自由使用、修改与分享；如果把修改过的版本散布给别人，必须用同样的授权一并提供原代码。</p></div>' + qr + '</div>';
 		});
 	}
 
-	/* ---------- 啟動 ---------- */
+	/* ---------- 启动 ---------- */
 	function start(o) {
 		nv.orig = o.nv || {};
 		uci.load(o.uci || '');
@@ -840,13 +840,13 @@ var KURO = (function () {
 		root.addEventListener('click', onClick);
 		window.addEventListener('hashchange', go);
 		window.addEventListener('beforeunload', function (e) { if (changes()) { e.preventDefault(); e.returnValue = ''; } });
-		/* 標題旁的狀態 */
+		/* 标题旁的状态 */
 		api('status').then(function (s) {
-			if (!s || s.ok === false) statusLine = ['讀不到狀態', 'unknown'];
-			else if (!s.enabled) statusLine = ['已停用', 'off'];
-			else if (!s.running) statusLine = ['沒有執行', 'bad'];
-			else if (s.use == 'fallback') statusLine = ['暫時改用業者 DNS', 'warn'];
-			else statusLine = ['運作中', 'ok'];
+			if (!s || s.ok === false) statusLine = ['读不到状态', 'unknown'];
+			else if (!s.enabled) statusLine = ['已禁用', 'off'];
+			else if (!s.running) statusLine = ['没有运行', 'bad'];
+			else if (s.use == 'fallback') statusLine = ['暂时改用业者 DNS', 'warn'];
+			else statusLine = ['运作中', 'ok'];
 			var h = document.querySelector('.tw-head h1');
 			if (h) h.innerHTML = '黑潮 DNS ' + U.chip(statusLine[1], statusLine[0]);
 		});
@@ -864,99 +864,99 @@ var KURO = (function () {
 })();
 
 /* =====================================================================
- * 狀態（移植自 LuCI status.js）
+ * 状态（移植自 LuCI status.js）
  * ===================================================================== */
-var KR_MORE = false, KR_MORE_CH = false, KR_MORE_POP = false, KR_MORE_HEALTH = false, FINDS_TEXT = '';	/* 狀態頁「更多細節」的開合（每次重新整理會重畫） */
+var KR_MORE = false, KR_MORE_CH = false, KR_MORE_POP = false, KR_MORE_HEALTH = false, FINDS_TEXT = '';	/* 状态页「更多细节」的开合（每次刷新会重画） */
 (function (K) {
 	var U = TW, esc = U.esc;
 	/*
-	 * 黑潮 3.5.0 起的共用顯示函式（ui-core.js：發現、資料新鮮度、線路、CDN 驗證節流與資料、上游的地區與 SERVFAIL、評測範圍、對照組），
-	 * 跟 LuCI 的 status.js 用同一份。ui-core.js 還沒載入、或韌體附的是舊版（沒有這個函式）時回 null，那一塊就不顯示
+	 * 黑潮 3.5.0 起的共用显示函数（ui-core.js：发现、数据新鲜度、线路、CDN 验证节流与数据、上游的地区与 SERVFAIL、评测范围、对照组），
+	 * 跟 LuCI 的 status.js 用同一份。ui-core.js 还没加载、或固件附的是旧版（没有这个函数）时回 null，那一块就不显示
 	 */
 	function C(fn) { var c = window.KuroshioUiCore; return c && typeof c[fn] === 'function' ? c : null; }
 	function s(x) { return esc(x == null ? '' : String(x)); }
-	/* 時間長度（小時，可以是小數）→ 10 分鐘 / 24 小時 / 1.5 小時（「最久未存」的上限：記憶體或磁碟上是 10 分鐘，3.5.0） */
+	/* 时间长度（小时，可以是小数）→ 10 分钟 / 24 小时 / 1.5 小时（「最久未存」的上限：内存或磁盘上是 10 分钟，3.5.0） */
 	function fmtHours(h) {
 		if (h == null) return '-';
 		var sec = Math.round(h * 3600);
-		if (sec < 3600) return Math.max(1, Math.round(sec / 60)) + ' 分鐘';
+		if (sec < 3600) return Math.max(1, Math.round(sec / 60)) + ' 分钟';
 		var x = sec / 3600;
-		return (x % 1 === 0 ? String(x) : x.toFixed(1)) + ' 小時';
+		return (x % 1 === 0 ? String(x) : x.toFixed(1)) + ' 小时';
 	}
 	K.ACT.copyFinds = function () { return K.copyText(FINDS_TEXT); };
-	/* 每日評測的對照組與評測範圍（3.5.0）：讀 /api/benchmark，只在評測時間變了才重讀（狀態每 10 秒更新，評測一天一次） */
+	/* 每日评测的对照组与评测范围（3.5.0）：读 /api/benchmark，只在评测时间变了才重读（状态每 10 秒更新，评测一天一次） */
 	var bench = { at: null, ctl: null, scope: null };
 	function benchLine(api) {
 		var at = api && api.autoUpstreams ? api.autoUpstreams.generatedAt || '' : '';
 		if (bench.at === at || !C('controlSummary')) return Promise.resolve();
-		/* K.view 回的是拆好的 result（讀不到是 null） */
+		/* K.view 回的是拆好的 result（读不到是 null） */
 		return K.view('/api/benchmark').then(function (r) {
 			var c = window.KuroshioUiCore;
 			bench = { at: at, ctl: r ? c.controlSummary(r.protected) : null, scope: r && C('benchScope') ? c.benchScope(r) : null };
 		}, function () { bench.at = at; });
 	}
-	var JOBS = { 'dns-benchmark': 'DNS 評測', 'cdn-ranges': 'CDN IP 範圍', 'cdn-scan': 'CDN 網段分類', 'cdn-pool': '台灣節點池', 'tw-ip': '台灣 IP 清單' };
-	var MODE = { jffs2: 'Flash（Kuroshio 分割區）', rwfs: 'Flash（RWFS）', ram: '記憶體（每天備份到 /etc/storage）' };
+	var JOBS = { 'dns-benchmark': 'DNS 评测', 'cdn-ranges': 'CDN IP 范围', 'cdn-scan': 'CDN 网段分类', 'cdn-pool': '台湾节点池', 'tw-ip': '台湾 IP 清单' };
+	var MODE = { jffs2: 'Flash（Kuroshio 分割区）', rwfs: 'Flash（RWFS）', ram: '内存（每天备份到 /etc/storage）' };
 	function mb(kb) { return kb != null ? K.fmtNum(Math.round(kb / 1024)) : '-'; }
-	function age(s) { if (s == null) return '-'; if (s <= 0) return '全部已存'; if (s < 3600) return Math.max(1, Math.round(s / 60)) + ' 分鐘'; return (s / 3600).toFixed(1) + ' 小時'; }
-	function uptime(s) { if (s == null) return '-'; var d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return (d ? d + ' 天 ' : '') + h + ' 小時 ' + m + ' 分'; }
+	function age(s) { if (s == null) return '-'; if (s <= 0) return '全部已存'; if (s < 3600) return Math.max(1, Math.round(s / 60)) + ' 分钟'; return (s / 3600).toFixed(1) + ' 小时'; }
+	function uptime(s) { if (s == null) return '-'; var d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return (d ? d + ' 天 ' : '') + h + ' 小时 ' + m + ' 分'; }
 	function memSizes(z) {
 		if (!z) return '';
 		var out = [];
-		if (z.cacheEntries != null) out.push('快取 ' + K.fmtNum(z.cacheEntries) + ' / ' + K.fmtNum(z.cacheMax) + ' 筆');
-		if (z.cdnInRam != null) out.push('CDN ' + K.fmtNum(z.cdnInRam) + ' 筆' + (z.cdnOnDiskOnly ? '（另 ' + K.fmtNum(z.cdnOnDiskOnly) + ' 筆在 Flash）' : ''));
-		if (z.filterListRules != null) out.push('清單 ' + K.fmtNum(z.filterListRules) + ' 條');
+		if (z.cacheEntries != null) out.push('缓存 ' + K.fmtNum(z.cacheEntries) + ' / ' + K.fmtNum(z.cacheMax) + ' 笔');
+		if (z.cdnInRam != null) out.push('CDN ' + K.fmtNum(z.cdnInRam) + ' 笔' + (z.cdnOnDiskOnly ? '（另 ' + K.fmtNum(z.cdnOnDiskOnly) + ' 笔在 Flash）' : ''));
+		if (z.filterListRules != null) out.push('清单 ' + K.fmtNum(z.filterListRules) + ' 条');
 		if (z.otherBytes) out.push('其他 ' + K.bytes(z.otherBytes));	/* 3.4.1 */
 		return out.join(' · ');
 	}
 
 	function body(st, api) {
 		var h = '';
-		/* 結論 */
+		/* 结论 */
 		var c;
-		if (!st || st.ok === false) c = { state: 'unknown', title: '讀不到黑潮 DNS 的狀態', sub: esc((st && st.error) || '') };
-		else if (!st.enabled) c = { state: 'off', title: '黑潮 DNS 已停用，使用業者的 DNS', sub: '到「基本設定」打開。' };
-		else if (!st.running) c = { state: 'bad', title: '黑潮 DNS 沒有執行', sub: '區網暫時使用業者的 DNS，原因請看「日誌」。' };
-		else if (st.use == 'fallback') c = { state: 'warn', title: '黑潮 DNS 沒有回應，暫時改用業者的 DNS', sub: '這段期間沒有過濾與 CDN 加速；恢復回答後會自動切回。' };
-		else if (api && api.reload && api.reload.usingPrevious) c = { state: 'warn', title: '新設定無法套用，黑潮 DNS 繼續用原本的設定', sub: esc(api.reload.error || '') + '（改好設定再存一次就會換上）' };
-		else c = { state: (api && api.warnings && api.warnings.length) ? 'warn' : 'ok', title: (api && api.warnings && api.warnings.length) ? '黑潮 DNS 運作中，但有需要注意的事' : '黑潮 DNS 運作中',
-			sub: '區網的 DNS 查詢由黑潮 DNS 回答' + (api && api.stats ? '，這一輪已執行 ' + uptime(api.stats.uptimeSec) : '') + '。' };
+		if (!st || st.ok === false) c = { state: 'unknown', title: '读不到黑潮 DNS 的状态', sub: esc((st && st.error) || '') };
+		else if (!st.enabled) c = { state: 'off', title: '黑潮 DNS 已禁用，使用业者的 DNS', sub: '到「基本设置」打开。' };
+		else if (!st.running) c = { state: 'bad', title: '黑潮 DNS 没有运行', sub: '区网暂时使用业者的 DNS，原因请看「日志」。' };
+		else if (st.use == 'fallback') c = { state: 'warn', title: '黑潮 DNS 没有回应，暂时改用业者的 DNS', sub: '这段期间没有过滤与 CDN 加速；恢复回答后会自动切回。' };
+		else if (api && api.reload && api.reload.usingPrevious) c = { state: 'warn', title: '新设置无法套用，黑潮 DNS 继续用原本的设置', sub: esc(api.reload.error || '') + '（改好设置再存一次就会换上）' };
+		else c = { state: (api && api.warnings && api.warnings.length) ? 'warn' : 'ok', title: (api && api.warnings && api.warnings.length) ? '黑潮 DNS 运作中，但有需要注意的事' : '黑潮 DNS 运作中',
+			sub: '区网的 DNS 查找由黑潮 DNS 回答' + (api && api.stats ? '，这一轮已运行 ' + uptime(api.stats.uptimeSec) : '') + '。' };
 		h += U.conclusion(c);
-		/* 3.3.2：清單下載失敗、存取控制資料讀不到、時間沒對時、重新載入失敗等都在 warnings */
+		/* 3.3.2：清单下载失败、访问控制数据读不到、时间没对时、重新加载失败等都在 warnings */
 		if (api && api.warnings && api.warnings.length) h += K.note('<b>需要注意：</b><br>' + api.warnings.map(esc).join('<br>'), 'warn');
-		if (st && st.area_note) h += K.note('<b>學習資料區：</b>' + esc(st.area_note) + (/RWFS/.test(st.area_note) ? ' <a href="Advanced_kuroshio.asp">到舊版頁面處理</a>' : ''), 'warn');
-		/* 版面：原本的「服務」卡片只有三行，收成結論下面的一行小字 */
-		if (st && st.ok !== false) h += '<p class="tw-small tw-muted kr-svc">' + esc(st.version || '-') + ' · 作為 dnsmasq 的上游（DHCP 與區網主機名稱照常由 dnsmasq 處理） · 學習資料存在' + esc(MODE[st.mode] || st.mode || '-') + '</p>';
-		if (!api) return h + (st && st.running ? U.stateBox('error', '讀不到黑潮 DNS 的管理 API') : '');
+		if (st && st.area_note) h += K.note('<b>学习数据区：</b>' + esc(st.area_note) + (/RWFS/.test(st.area_note) ? ' <a href="Advanced_kuroshio.asp">到旧版页面处理</a>' : ''), 'warn');
+		/* 版面：原本的「服务」卡片只有三行，收成结论下面的一行小字 */
+		if (st && st.ok !== false) h += '<p class="tw-small tw-muted kr-svc">' + esc(st.version || '-') + ' · 作为 dnsmasq 的上游（DHCP 与区网主机名称照常由 dnsmasq 处理） · 学习数据存在' + esc(MODE[st.mode] || st.mode || '-') + '</p>';
+		if (!api) return h + (st && st.running ? U.stateBox('error', '读不到黑潮 DNS 的管理 API') : '');
 
 		var d = (api.stats && api.stats.today) || {}, q = d.query || 0, cdn = (api.cdn && api.cdn.stats) || {}, ra = 0, rn = 0;
 		Object.keys(d.route || {}).forEach(function (k) { ra += d.route[k].acc || 0; rn += d.route[k].n || 0; });
 		h += K.card('今天', K.tiles([
-			['查詢', K.fmtNum(q), '快取命中 ' + K.pct(d.hit || 0, q)],
-			['攔截', K.fmtNum(d.blocked), '廣告 ' + K.fmtNum(d.blockedAds) + ' · 遙測 ' + K.fmtNum(d.blockedTelemetry) + ' · 惡意 ' + K.fmtNum(d.blockedMalware)],
-			['拉回台灣', K.fmtNum(ra), 'CDN 連線的 ' + K.pct(ra, rn)],
-			['CDN 置換', K.fmtNum(cdn.rewrites), 'ECS ' + K.fmtNum(cdn.ecsRewrites) + ' · 跨 CDN ' + K.fmtNum(cdn.crossRewrites)],
-			['快取筆數', K.fmtNum(api.cacheEntries), 'CDN 網域庫 ' + K.fmtNum(api.cdn && api.cdn.domains)],
-			['過濾規則', K.fmtNum(api.filter && (api.filter.lists + api.filter.custom)), '自訂 ' + K.fmtNum(api.filter && api.filter.custom) +
-				(api.filter && api.filter.update && api.filter.update.state === 'running' ? ' · 清單更新中…' : '')],
-			/* 串接中：3.4.2 chainBypass（上游黑潮擋掉、這台自己解析）、3.4.3 chainRetry（上游解析不到、這台自己再問一次） */
-			api.chain && api.chain.state === 'chained' ? ['串接時自己解析', K.fmtNum((d.chainBypass || 0) + (d.chainRetry || 0)), '上游擋掉的 ' + K.fmtNum(d.chainBypass || 0) + ' · 上游解析不到的 ' + K.fmtNum(d.chainRetry || 0)] : null
+			['查找', K.fmtNum(q), '缓存命中 ' + K.pct(d.hit || 0, q)],
+			['拦截', K.fmtNum(d.blocked), '广告 ' + K.fmtNum(d.blockedAds) + ' · 遥测 ' + K.fmtNum(d.blockedTelemetry) + ' · 恶意 ' + K.fmtNum(d.blockedMalware)],
+			['拉回台湾', K.fmtNum(ra), 'CDN 连接的 ' + K.pct(ra, rn)],
+			['CDN 置换', K.fmtNum(cdn.rewrites), 'ECS ' + K.fmtNum(cdn.ecsRewrites) + ' · 跨 CDN ' + K.fmtNum(cdn.crossRewrites)],
+			['缓存笔数', K.fmtNum(api.cacheEntries), 'CDN 网域库 ' + K.fmtNum(api.cdn && api.cdn.domains)],
+			['过滤规则', K.fmtNum(api.filter && (api.filter.lists + api.filter.custom)), '自订 ' + K.fmtNum(api.filter && api.filter.custom) +
+				(api.filter && api.filter.update && api.filter.update.state === 'running' ? ' · 清单更新中…' : '')],
+			/* 串接中：3.4.2 chainBypass（上游黑潮挡掉、这台自己解析）、3.4.3 chainRetry（上游解析不到、这台自己再问一次） */
+			api.chain && api.chain.state === 'chained' ? ['串接时自己解析', K.fmtNum((d.chainBypass || 0) + (d.chainRetry || 0)), '上游挡掉的 ' + K.fmtNum(d.chainBypass || 0) + ' · 上游解析不到的 ' + K.fmtNum(d.chainRetry || 0)] : null
 		]));
 
-		/* 發現與資料新鮮度（3.5.0 E1、E2，ui-core.js 的 findingsView、freshnessView）：舊版核心沒有這兩個欄位時不顯示；跟上面的「需要注意」（warnings）分開 */
+		/* 发现与数据新鲜度（3.5.0 E1、E2，ui-core.js 的 findingsView、freshnessView）：旧版内核没有这两个字段时不显示；跟上面的「需要注意」（warnings）分开 */
 		if (C('findingsView') && Array.isArray(api.findings)) {
 			var finds = window.KuroshioUiCore.findingsView(api.findings);
-			h += K.card('發現', finds.length ? finds.map(function (f) {
-				return '<p class="kr-find"' + (f.dim ? ' style="opacity:.55"' : '') + '>' + K.badge(f.sev === 'warn' ? '注意' : '資訊', f.sev === 'warn' ? 'warn' : 'off') + ' ' + s(f.text) +
+			h += K.card('发现', finds.length ? finds.map(function (f) {
+				return '<p class="kr-find"' + (f.dim ? ' style="opacity:.55"' : '') + '>' + K.badge(f.sev === 'warn' ? '注意' : '信息', f.sev === 'warn' ? 'warn' : 'off') + ' ' + s(f.text) +
 					' <span class="tw-small tw-muted">' + s(f.meta) + '</span></p>';
-			}).join('') + '<div class="tw-actions" style="margin-top:8px">' + K.btn('複製發現（給 AI）', 'copyFinds') + '</div>' : '<p class="tw-muted">目前沒有觀察到特別的現象</p>', { id: 'kuroshio-findings' });
-			FINDS_TEXT = ['黑潮 DNS 狀態的「發現」（版本 ' + (api.version || '-') + '，' + K.time(Date.now(), 'sec') + '）'].concat(finds.map(function (f) {
+			}).join('') + '<div class="tw-actions" style="margin-top:8px">' + K.btn('拷贝发现（给 AI）', 'copyFinds') + '</div>' : '<p class="tw-muted">目前没有观察到特别的现象</p>', { id: 'kuroshio-findings' });
+			FINDS_TEXT = ['黑潮 DNS 状态的「发现」（版本 ' + (api.version || '-') + '，' + K.time(Date.now(), 'sec') + '）'].concat(finds.map(function (f) {
 				return '- ' + (f.sev === 'warn' ? '[注意] ' : '') + f.text + '（' + f.meta + '）';
 			})).join('\n');
 		}
 		if (C('freshnessView') && Array.isArray(api.freshness)) {
 			var fresh = window.KuroshioUiCore.freshnessView(api.freshness);
-			if (fresh.length) h += K.card('資料新鮮度', K.table(['項目', '上次成功', '狀態', '下次'], fresh.map(function (r) {
+			if (fresh.length) h += K.card('数据新鲜度', K.table(['项目', '上次成功', '状态', '下次'], fresh.map(function (r) {
 				return [s(r.label + (r.note ? '（' + r.note + '）' : '')), s(r.last), K.badge(r.state, r.kind), s(r.next)];
 			})), { id: 'kuroshio-freshness' });
 		}
@@ -965,237 +965,237 @@ var KR_MORE = false, KR_MORE_CH = false, KR_MORE_POP = false, KR_MORE_HEALTH = f
 		var ms = function (x) { return x && x.p50 != null ? x.p50 + ' / ' + (x.p95 != null ? x.p95 : '>1000') + ' ms' : '-'; };
 		var protos = ['doh', 'doh3', 'dot', 'doq'].filter(function (k) { return ls[k]; }).map(function (k) { return { doh: 'DoH', doh3: 'DoH3', dot: 'DoT', doq: 'DoQ' }[k] + ':' + ls[k]; });
 		var sp = per.space || {};
-		/* 版面：磚塊只放一眼要看的數字，說明縮短；其他細節收進「更多細節」（重新整理時記住開合） */
-		var memState = mem.enabled ? (mem.stateLabel || mem.state || '') + (mem.pressure && mem.pressure !== 'normal' ? '（當下' + ({ low: '偏低', critical: '嚴重不足' }[mem.pressure] || mem.pressure) + '）' : '') : '';
-		h += K.card('效能', K.tiles([
-			['系統可用記憶體', mem.availKB != null ? mb(mem.availKB) + ' MB' : (sys.memAvailableMB != null ? sys.memAvailableMB + ' MB' : '-'), memState],
-			/* system.rssKB 讀不到時退回 memory.rssKB（3.5.0 F6） */
-			['黑潮 DNS 記憶體', (sys.rssKB || mem.rssKB) ? ((sys.rssKB || mem.rssKB) / 1024).toFixed(1) + ' MB' : '-', mem.jobs && mem.jobs.running ? '執行中：' + (JOBS[mem.jobs.running] || mem.jobs.running) : ''],
-			['快取命中率', d.hitRate != null ? d.hitRate + '%' : '-', '預取 ' + K.fmtNum(d.prefetch)],
-			['回應時間 p50 / p95', ms(lat.hit), '問上游 ' + ms(lat.miss)],
-			/* 3.6.7：寫出中（persist.busy）顯示「寫入中…」 */
-			['Flash 寫入（今天）', per.busy ? '寫入中…' : per.bytesToday != null ? (per.bytesToday / 1024).toFixed(0) + ' KB' : '-', per.estimatedDailyBytes != null ? '預估每天 ' + (per.estimatedDailyBytes / 1024).toFixed(0) + ' KB' : ''],
-			sp.reserveBytes != null ? ['儲存空間可用', sp.freeBytes != null ? K.fmtNum(Math.round(sp.freeBytes / 1024)) + ' KB' : '-', sp.keepingOptional === false ? '空間吃緊：只留核心資料' : '保留 ' + K.fmtNum(Math.round(sp.reserveBytes / 1024)) + ' KB'] : null
-		]) + '<details class="kr-more"' + (KR_MORE ? ' open' : '') + ' ontoggle="KR_MORE=this.open"><summary>更多細節</summary>' + K.kv([
-			['硬體', esc((sys.memTotalMB ? sys.memTotalMB + ' MB · ' : '') + (sys.cores || '?') + ' 核 · ' + (sys.arch || ''))],
-			['系統記憶體', esc('保留 ' + mb(mem.reserveKB) + ' MB（' + (mem.reserveAuto ? '自動' : '設定') + '）' + (mem.headroomKB != null ? ' · 保留以上 ' + mb(mem.headroomKB) + ' MB' : '') +
-				(mem.growth === false ? ' · 不再長大' : '') + (mem.psi ? ' · PSI ' + mem.psi.someAvg10 + '%' : '') +
-				(mem.holdUntil && mem.holdUntil > Date.now() ? ' · 已先讓出記憶體（到 ' + K.time(mem.holdUntil, 'time') + ' 前不長大）' : ''))],
-			['黑潮 DNS 記憶體的組成', esc(memSizes(mem.sizes) || '-') + (mem.jobs && mem.jobs.running && mem.jobs.rawBytes ? esc(' · 背景工作原始答案約 ' + (mem.jobs.rawBytes / 1048576).toFixed(1) + ' MB' + (mem.jobs.openConnections ? '、' + K.fmtNum(mem.jobs.openConnections) + ' 條連線' : '')) : '')],
-			['快取', esc('預取 ' + K.fmtNum(d.prefetch) + ' · 斷線回舊資料 ' + K.fmtNum(d.stale))],
-			['儲存學習資料', esc((per.storage || '') + ' · 間隔 ' + (per.effectiveIntervalMin != null ? per.effectiveIntervalMin : (per.intervalMin || '-')) + ' 分 · 最久未存 ' + age(per.oldestUnsavedSec) +
-				(per.maxAgeHours != null ? '（上限 ' + fmtHours(per.maxAgeHours) + '）' : '') + (per.forcedByAge ? ' · 到期強制寫入 ' + K.fmtNum(per.forcedByAge) + ' 次' : '') + (per.lowSpace ? ' · 儲存空間不足（只寫核心資料）' : ''))],
-			sp.reserveBytes != null ? ['儲存空間', esc('保留 ' + K.fmtNum(Math.round(sp.reserveBytes / 1024)) + ' KB（' + (sp.reserveAuto ? '自動' : '設定') + '）' + (sp.optionalBytes ? ' · 可重建的資料 ' + K.fmtNum(Math.round(sp.optionalBytes / 1024)) + ' KB' : ''))] : null,
-			/* 3.6.7：工作執行緒晚 1 秒以上回應的次數與最長（system.workerLag；lastAt 是 Unix 秒）；舊版核心沒有時不顯示 */
-			sys.workerLag ? ['工作執行緒延遲', esc(sys.workerLag.stalls ? K.fmtNum(sys.workerLag.stalls) + ' 次 · 最長 ' + (sys.workerLag.maxMs / 1000).toFixed(1) + ' 秒' +
-				(sys.workerLag.lastMs != null ? ' · 最近一次 ' + (sys.workerLag.lastMs / 1000).toFixed(1) + ' 秒' + (sys.workerLag.lastAt ? '（' + K.time(sys.workerLag.lastAt * 1000) + '）' : '') : '') : '沒有發生過（晚 1 秒以上才算）')] : null,
-			['加密協定', esc(protos.length ? protos.join(' · ') + (ls.ddr ? ' · DDR' : '') : '未開啟')],
-			['過濾', esc(api.filter && api.filter.memoryBytes != null ? '記憶體 ' + (api.filter.memoryBytes / 1048576).toFixed(1) + ' MB' + (api.filter.domains != null ? ' · ' + K.fmtNum(api.filter.domains) + ' 個網域' : '') : '-')]
+		/* 版面：砖块只放一眼要看的数字，说明缩短；其他细节收进「更多细节」（刷新时记住开合） */
+		var memState = mem.enabled ? (mem.stateLabel || mem.state || '') + (mem.pressure && mem.pressure !== 'normal' ? '（当下' + ({ low: '偏低', critical: '严重不足' }[mem.pressure] || mem.pressure) + '）' : '') : '';
+		h += K.card('性能', K.tiles([
+			['系统可用内存', mem.availKB != null ? mb(mem.availKB) + ' MB' : (sys.memAvailableMB != null ? sys.memAvailableMB + ' MB' : '-'), memState],
+			/* system.rssKB 读不到时退回 memory.rssKB（3.5.0 F6） */
+			['黑潮 DNS 内存', (sys.rssKB || mem.rssKB) ? ((sys.rssKB || mem.rssKB) / 1024).toFixed(1) + ' MB' : '-', mem.jobs && mem.jobs.running ? '运行中：' + (JOBS[mem.jobs.running] || mem.jobs.running) : ''],
+			['缓存命中率', d.hitRate != null ? d.hitRate + '%' : '-', '预取 ' + K.fmtNum(d.prefetch)],
+			['回应时间 p50 / p95', ms(lat.hit), '问上游 ' + ms(lat.miss)],
+			/* 3.6.7：写出中（persist.busy）显示「写入中…」 */
+			['Flash 写入（今天）', per.busy ? '写入中…' : per.bytesToday != null ? (per.bytesToday / 1024).toFixed(0) + ' KB' : '-', per.estimatedDailyBytes != null ? '预估每天 ' + (per.estimatedDailyBytes / 1024).toFixed(0) + ' KB' : ''],
+			sp.reserveBytes != null ? ['保存空间可用', sp.freeBytes != null ? K.fmtNum(Math.round(sp.freeBytes / 1024)) + ' KB' : '-', sp.keepingOptional === false ? '空间吃紧：只留内核数据' : '保留 ' + K.fmtNum(Math.round(sp.reserveBytes / 1024)) + ' KB'] : null
+		]) + '<details class="kr-more"' + (KR_MORE ? ' open' : '') + ' ontoggle="KR_MORE=this.open"><summary>更多细节</summary>' + K.kv([
+			['硬件', esc((sys.memTotalMB ? sys.memTotalMB + ' MB · ' : '') + (sys.cores || '?') + ' 核 · ' + (sys.arch || ''))],
+			['系统内存', esc('保留 ' + mb(mem.reserveKB) + ' MB（' + (mem.reserveAuto ? '自动' : '设置') + '）' + (mem.headroomKB != null ? ' · 保留以上 ' + mb(mem.headroomKB) + ' MB' : '') +
+				(mem.growth === false ? ' · 不再长大' : '') + (mem.psi ? ' · PSI ' + mem.psi.someAvg10 + '%' : '') +
+				(mem.holdUntil && mem.holdUntil > Date.now() ? ' · 已先让出内存（到 ' + K.time(mem.holdUntil, 'time') + ' 前不长大）' : ''))],
+			['黑潮 DNS 内存的组成', esc(memSizes(mem.sizes) || '-') + (mem.jobs && mem.jobs.running && mem.jobs.rawBytes ? esc(' · 背景工作原始答案约 ' + (mem.jobs.rawBytes / 1048576).toFixed(1) + ' MB' + (mem.jobs.openConnections ? '、' + K.fmtNum(mem.jobs.openConnections) + ' 条连接' : '')) : '')],
+			['缓存', esc('预取 ' + K.fmtNum(d.prefetch) + ' · 断线回旧数据 ' + K.fmtNum(d.stale))],
+			['保存学习数据', esc((per.storage || '') + ' · 间隔 ' + (per.effectiveIntervalMin != null ? per.effectiveIntervalMin : (per.intervalMin || '-')) + ' 分 · 最久未存 ' + age(per.oldestUnsavedSec) +
+				(per.maxAgeHours != null ? '（上限 ' + fmtHours(per.maxAgeHours) + '）' : '') + (per.forcedByAge ? ' · 到期强制写入 ' + K.fmtNum(per.forcedByAge) + ' 次' : '') + (per.lowSpace ? ' · 保存空间不足（只写内核数据）' : ''))],
+			sp.reserveBytes != null ? ['保存空间', esc('保留 ' + K.fmtNum(Math.round(sp.reserveBytes / 1024)) + ' KB（' + (sp.reserveAuto ? '自动' : '设置') + '）' + (sp.optionalBytes ? ' · 可重建的数据 ' + K.fmtNum(Math.round(sp.optionalBytes / 1024)) + ' KB' : ''))] : null,
+			/* 3.6.7：工作线程晚 1 秒以上回应的次数与最长（system.workerLag；lastAt 是 Unix 秒）；旧版内核没有时不显示 */
+			sys.workerLag ? ['工作线程延迟', esc(sys.workerLag.stalls ? K.fmtNum(sys.workerLag.stalls) + ' 次 · 最长 ' + (sys.workerLag.maxMs / 1000).toFixed(1) + ' 秒' +
+				(sys.workerLag.lastMs != null ? ' · 最近一次 ' + (sys.workerLag.lastMs / 1000).toFixed(1) + ' 秒' + (sys.workerLag.lastAt ? '（' + K.time(sys.workerLag.lastAt * 1000) + '）' : '') : '') : '没有发生过（晚 1 秒以上才算）')] : null,
+			['加密协定', esc(protos.length ? protos.join(' · ') + (ls.ddr ? ' · DDR' : '') : '未打开')],
+			['过滤', esc(api.filter && api.filter.memoryBytes != null ? '内存 ' + (api.filter.memoryBytes / 1048576).toFixed(1) + ' MB' + (api.filter.domains != null ? ' · ' + K.fmtNum(api.filter.domains) + ' 个网域' : '') : '-')]
 		]) + '</details>');
 
 		var shed = mem.shed || [], fl = api.filter || {}, sim = mem.simulated;
-		if (shed.length || fl.notice || mem.floor || sim || mem.futile) h += K.card('記憶體控制',
-			/* 測試開關（3.5.0，system.testHooks）：模擬記憶體不足中 */
-			(sim ? K.note('測試模式：模擬系統可用記憶體只剩 ' + s(sim.availMB) + ' MB（還有 ' + Math.ceil((sim.remainingSec || 0) / 60) + ' 分鐘，到期自動恢復）。不是測試的話請把設定的 system.testHooks 關掉。', 'warn') : '') +
-			/* 退讓於事無補（3.5.0）：缺口是其他程式造成，黑潮全部讓出也補不了 */
-			(mem.futile ? K.note('系統可用記憶體不足是其他程式造成，黑潮讓出也補不了：只停止長大、照樣寫出快照，不縮快取、不停用過濾清單。', 'warn') : '') +
-			(mem.protectedSuspended ? K.note('記憶體嚴重不足：連保護清單（惡意 / 反詐騙）都暫停了，只剩自訂規則；DNS 照常轉送。記憶體回來後自動恢復。', 'bad')
-				: (mem.floor ? K.note('記憶體不足：只轉送 DNS（暫停 CDN 調整、快取最小）。記憶體回來後自動恢復。', 'bad') : '')) +
+		if (shed.length || fl.notice || mem.floor || sim || mem.futile) h += K.card('内存控制',
+			/* 测试开关（3.5.0，system.testHooks）：仿真内存不足中 */
+			(sim ? K.note('测试模式：仿真系统可用内存只剩 ' + s(sim.availMB) + ' MB（还有 ' + Math.ceil((sim.remainingSec || 0) / 60) + ' 分钟，到期自动恢复）。不是测试的话请把设置的 system.testHooks 关掉。', 'warn') : '') +
+			/* 退让于事无补（3.5.0）：缺口是其他程序造成，黑潮全部让出也补不了 */
+			(mem.futile ? K.note('系统可用内存不足是其他程序造成，黑潮让出也补不了：只停止长大、照样写出快照，不缩缓存、不禁用过滤清单。', 'warn') : '') +
+			(mem.protectedSuspended ? K.note('内存严重不足：连保护清单（恶意 / 反诈骗）都暂停了，只剩自订规则；DNS 照常转送。内存回来后自动恢复。', 'bad')
+				: (mem.floor ? K.note('内存不足：只转送 DNS（暂停 CDN 调整、缓存最小）。内存回来后自动恢复。', 'bad') : '')) +
 			(fl.notice ? K.note(esc(fl.notice), 'warn') : '') +
-			'<p>目前：' + esc(mem.stateLabel || mem.state || '-') + '（系統可用 ' + mb(mem.availKB) + ' MB / 保留 ' + mb(mem.reserveKB) + ' MB）' + (mem.waiting ? ' · ' + esc(mem.waiting) : '') + '</p>' +
-			K.table(['已釋出', '內容', '約', '時間'], shed.map(function (x) { return [esc(x.label), esc(x.detail || ''), (x.freedBytes / 1024).toFixed(0) + ' KB', K.time(x.at)]; }), '', [2]), { id: 'kuroshio-memory' });
+			'<p>目前：' + esc(mem.stateLabel || mem.state || '-') + '（系统可用 ' + mb(mem.availKB) + ' MB / 保留 ' + mb(mem.reserveKB) + ' MB）' + (mem.waiting ? ' · ' + esc(mem.waiting) : '') + '</p>' +
+			K.table(['已发布', '内容', '约', '时间'], shed.map(function (x) { return [esc(x.label), esc(x.detail || ''), (x.freedBytes / 1024).toFixed(0) + ' KB', K.time(x.at)]; }), '', [2]), { id: 'kuroshio-memory' });
 
 		var ac = api.access;
-		if (ac) h += K.card('連線來源',
-			(ac.failOpen ? K.note('台灣 IP 資料讀不到，現在不擋任何來源（封鎖名單照樣有效）' + (ac.warning ? '：' + esc(ac.warning) : ''), 'bad') : (ac.warning ? K.note(esc(ac.warning), 'warn') : '')) +
-			'<p><b>' + esc({ taiwan: '只開放台灣', custom: '自訂 ISP', open: '全開放' }[ac.mode] || ac.mode || '-') + '</b> · 已拒絕 ' + K.fmtNum(ac.denied && ac.denied.total) + ' 次（啟動後）' +
-			(ac.generatedAt ? ' · 台灣 IP 資料 ' + esc(ac.generatedAt) : '') + ' · <a href="#access">設定</a></p>', { id: 'kuroshio-access' });
+		if (ac) h += K.card('连接来源',
+			(ac.failOpen ? K.note('台湾 IP 数据读不到，现在不挡任何来源（封锁名单照样有效）' + (ac.warning ? '：' + esc(ac.warning) : ''), 'bad') : (ac.warning ? K.note(esc(ac.warning), 'warn') : '')) +
+			'<p><b>' + esc({ taiwan: '只开放台湾', custom: '自订 ISP', open: '全开放' }[ac.mode] || ac.mode || '-') + '</b> · 已拒绝 ' + K.fmtNum(ac.denied && ac.denied.total) + ' 次（启动后）' +
+			(ac.generatedAt ? ' · 台湾 IP 数据 ' + esc(ac.generatedAt) : '') + ' · <a href="#access">设置</a></p>', { id: 'kuroshio-access' });
 
 		var detail = [].concat(api.listenersDetail || []);
-		if (detail.length) h += K.card('加密監聽', listenerTable(detail), { id: 'kuroshio-listeners' });
+		if (detail.length) h += K.card('加密监听', listenerTable(detail), { id: 'kuroshio-listeners' });
 
-		/* 這條線到得了哪些台灣機房（3.5.0 E3～E7，ui-core.js 的 reachView）：一句話＋摺疊的機房表；CDN 關、舊版核心時不顯示 */
+		/* 这条线到得了哪些台湾机房（3.5.0 E3～E7，ui-core.js 的 reachView）：一句话＋折叠的机房表；CDN 关、旧版内核时不显示 */
 		var rv = C('reachView') && api.cdn ? window.KuroshioUiCore.reachView(api.cdn) : null;
 		if (rv) {
 			var hl = rv.health || { rows: [] };
-			h += K.card('線路', rv.lines.map(function (l) { return '<p>' + s(l) + '</p>'; }).join('') +
+			h += K.card('线路', rv.lines.map(function (l) { return '<p>' + s(l) + '</p>'; }).join('') +
 				[rv.note, rv.unconfirmed, rv.audit].filter(function (x) { return !!x; }).map(function (l) { return '<p class="tw-small tw-muted">' + s(l) + '</p>'; }).join('') +
 				(rv.fuse ? K.note(s(rv.fuse), 'warn') : '') +
-				(rv.pops.length ? '<details class="kr-more"' + (KR_MORE_POP ? ' open' : '') + ' ontoggle="KR_MORE_POP=this.open"><summary>機房明細</summary>' +
-					K.table(['家族', '機房', '節點', '網段', 'CDN', '延遲'], rv.pops.map(function (p) {
+				(rv.pops.length ? '<details class="kr-more"' + (KR_MORE_POP ? ' open' : '') + ' ontoggle="KR_MORE_POP=this.open"><summary>机房明细</summary>' +
+					K.table(['家族', '机房', '节点', '网段', 'CDN', '延迟'], rv.pops.map(function (p) {
 						return [s(p.family), s(p.pop + (p.city ? ' ' + p.city : '')), s(p.nodes), s(p.prefixes), s(p.providers), s(p.ms)];
 					}), '', [2, 3, 5]) + '</details>' : '') +
-				(hl.text || (hl.rows || []).length ? '<details class="kr-more"' + (KR_MORE_HEALTH ? ' open' : '') + ' ontoggle="KR_MORE_HEALTH=this.open"><summary>機房健康</summary>' +
+				(hl.text || (hl.rows || []).length ? '<details class="kr-more"' + (KR_MORE_HEALTH ? ' open' : '') + ' ontoggle="KR_MORE_HEALTH=this.open"><summary>机房健康</summary>' +
 					(hl.text ? '<p class="tw-small tw-muted">' + s(hl.text) + '</p>' : '') +
-					((hl.rows || []).length ? K.table(['CDN', '家族', '機房', '節點', '壞的', '失敗率', '延遲', ''], hl.rows.map(function (x) {
+					((hl.rows || []).length ? K.table(['CDN', '家族', '机房', '节点', '坏的', '失败率', '延迟', ''], hl.rows.map(function (x) {
 						return [s(x.provider), s(x.family), s(x.pop), s(x.nodes), s(x.bad), s(x.failRate), s(x.ms), s(x.held)];
 					}), '', [3, 4, 5, 6]) : '') + '</details>' : ''), { id: 'kuroshio-reach' });
 		}
-		/* CDN 驗證節流與網域資料的磁碟用量（3.5.0 F12、F8，ui-core.js 的 paceView、cdnStoreText）：舊版核心沒有這些欄位時不顯示 */
+		/* CDN 验证节流与网域数据的磁盘用量（3.5.0 F12、F8，ui-core.js 的 paceView、cdnStoreText）：旧版内核没有这些字段时不显示 */
 		var pv = C('paceView') && api.cdn ? window.KuroshioUiCore.paceView(api.cdn.pace) : null;
 		var store = C('cdnStoreText') && api.cdn ? window.KuroshioUiCore.cdnStoreText(api.cdn) : null;
-		/* 積極台灣節點（3.5.2）：開著時一句話＋各家 IPv4 台灣節點塞不塞；舊版核心沒有 cdn.twFirst 時不顯示 */
+		/* 积极台湾节点（3.5.2）：开着时一句话＋各家 IPv4 台湾节点塞不塞；旧版内核没有 cdn.twFirst 时不显示 */
 		var tw1 = api.cdn && api.cdn.twFirst, tw1h = '';
 		if (tw1) {
 			var cs = api.cdn.stats || {}, busy = (tw1.providers || []).filter(function (x) { return x.busy; });
-			tw1h = tw1.enabled === false ? '<p class="tw-small tw-muted">積極台灣節點：關閉（IPv6 照上游回答，跟 3.5.1 一樣）</p>' :
-				'<p>積極台灣節點：IPv6 換不到台灣時先不回、讓裝置走 IPv4 的台灣節點，啟動後 ' + K.fmtNum(cs.aaaaSuppressed || 0) + ' 次' +
-				(cs.aaaaKeptBusy ? '；IPv4 很塞或還沒量過、照常回 IPv6 ' + K.fmtNum(cs.aaaaKeptBusy) + ' 次' : '') + '</p>' +
-				(tw1.slowerFuse ? K.note('「比原本慢」的保險絲跳了：所有 CDN 都照常回 IPv6，直到恢復。', 'warn') : '') +
-				(busy.length ? '<p class="tw-small tw-muted">IPv4 台灣節點很塞、照常回 IPv6：' + busy.map(function (x) {
+			tw1h = tw1.enabled === false ? '<p class="tw-small tw-muted">积极台湾节点：关闭（IPv6 照上游回答，跟 3.5.1 一样）</p>' :
+				'<p>积极台湾节点：IPv6 换不到台湾时先不回、让设备走 IPv4 的台湾节点，启动后 ' + K.fmtNum(cs.aaaaSuppressed || 0) + ' 次' +
+				(cs.aaaaKeptBusy ? '；IPv4 很塞或还没量过、照常回 IPv6 ' + K.fmtNum(cs.aaaaKeptBusy) + ' 次' : '') + '</p>' +
+				(tw1.slowerFuse ? K.note('「比原本慢」的保险丝跳了：所有 CDN 都照常回 IPv6，直到恢复。', 'warn') : '') +
+				(busy.length ? '<p class="tw-small tw-muted">IPv4 台湾节点很塞、照常回 IPv6：' + busy.map(function (x) {
 					return esc(x.provider) + (x.text ? '（' + esc(x.text) + '）' : '');
 				}).join('、') + '</p>' : '');
 		}
-		if (pv || store || tw1h) h += K.card('CDN 驗證與資料', (pv ? (pv.warn ? K.note(s(pv.text), 'warn') : '<p>' + s(pv.text) + '</p>') : '') +
+		if (pv || store || tw1h) h += K.card('CDN 验证与数据', (pv ? (pv.warn ? K.note(s(pv.text), 'warn') : '<p>' + s(pv.text) + '</p>') : '') +
 			tw1h + (store ? '<p class="tw-small tw-muted">' + s(store) + '</p>' : ''), { id: 'kuroshio-cdn-info' });
 
-		/* 3.4.0 串接：前面有另一台黑潮（例如主路由器）時自動串接，共用它的評測結果與 CDN 節點 */
+		/* 3.4.0 串接：前面有另一台黑潮（例如主路由器）时自动串接，共用它的评测结果与 CDN 节点 */
 		var ch = api.chain;
 		if (ch && (ch.state !== 'none' || (ch.serving && (ch.serving.downstreams || []).length))) h += chainCard(ch);
 		else chainPending = null;
-		/* 3.5.3：公開頁的詳細頁（照 LuCI status.js 放在串接後面、上游前面） */
+		/* 3.5.3：公开页的详细页（照 LuCI status.js 放在串接后面、上游前面） */
 		if (api.site && api.site.detailPath) h += siteCard(api.site);
-		/* 上游（照 LuCI status.js）：角色後面括號放選上的原因與地區（3.5.0：國別是 IP 的註冊地，「鄰近（註冊地 GB）」）；
-		 * 最後一欄：從未成功先不用、暫停中、路徑不通、經由攔截者，以及 SERVFAIL 與來不及回答（3.5.0 F4，成功率照舊用成功 ÷（成功＋失敗）） */
+		/* 上游（照 LuCI status.js）：角色后面括号放选上的原因与地区（3.5.0：国别是 IP 的注册地，「邻近（注册地 GB）」）；
+		 * 最后一栏：从未成功先不用、暂停中、路径不通、经由拦截者，以及 SERVFAIL 与来不及回答（3.5.0 F4，成功率照旧用成功 ÷（成功＋失败）） */
 		var au = api.autoUpstreams, region = C('regionLabel'), extra = C('upstreamExtra');
-		h += K.card('上游', '<p class="tw-small tw-muted">' + (au && au.source === 'default-list' ? '自動上游來自預設名單（還沒評測，' + K.fmtNum(au.count || 0) + ' 台）：第一次評測完成後換成評測結果'
-				: au ? (au.source === 'chain' ? '自動上游來自上游黑潮 ' + esc(K.time(au.generatedAt)) + ' 的評測（串接的共用結果）' : '自動上游來自 ' + esc(K.time(au.generatedAt)) + ' 的評測') + '（最快 = 速度最好；覆蓋 = 補足 CDN 節點涵蓋）'
-				: '還沒有每日評測結果，暫時使用固定上游與備援。') + '</p>' +
-			K.table(['上游', '角色', '成功', '失敗', '平均延遲', ''], (api.upstreams || []).map(function (u) {
-				var role = { pinned: '固定', auto: '自動', fallback: '備援', chain: '串接（上游黑潮）' }[u.role] || u.role;
+		h += K.card('上游', '<p class="tw-small tw-muted">' + (au && au.source === 'default-list' ? '自动上游来自缺省名单（还没评测，' + K.fmtNum(au.count || 0) + ' 台）：第一次评测完成后换成评测结果'
+				: au ? (au.source === 'chain' ? '自动上游来自上游黑潮 ' + esc(K.time(au.generatedAt)) + ' 的评测（串接的共用结果）' : '自动上游来自 ' + esc(K.time(au.generatedAt)) + ' 的评测') + '（最快 = 速度最好；覆盖 = 补足 CDN 节点涵盖）'
+				: '还没有每日评测结果，暂时使用固定上游与备援。') + '</p>' +
+			K.table(['上游', '角色', '成功', '失败', '平均延迟', ''], (api.upstreams || []).map(function (u) {
+				var role = { pinned: '固定', auto: '自动', fallback: '备援', chain: '串接（上游黑潮）' }[u.role] || u.role;
 				var why = [u.reason, region ? region.regionLabel(u) : u.region].filter(function (x) { return !!x; }).join(' · ');
 				var note = [];
-				if (u.benched) note.push(K.badge('從未成功，先不用', 'warn'));
-				else if (u.paused) note.push(K.badge('暫停中', 'warn'));
-				if (u.pathBlocked) note.push(K.badge('路徑不通，先不用', 'warn'));
-				if (u.via === 'interceptor') note.push(s('經由攔截者'));
+				if (u.benched) note.push(K.badge('从未成功，先不用', 'warn'));
+				else if (u.paused) note.push(K.badge('暂停中', 'warn'));
+				if (u.pathBlocked) note.push(K.badge('路径不通，先不用', 'warn'));
+				if (u.via === 'interceptor') note.push(s('经由拦截者'));
 				var more = extra ? extra.upstreamExtra(u) : '';
 				if (more) note.push('<span class="tw-small tw-muted">' + s(more) + '</span>');
 				return ['<span class="kr-break">' + esc(u.id) + '</span>', s(role) + (why ? '<div class="tw-small tw-muted">' + s(why) + '</div>' : ''),
-					K.fmtNum(u.ok), K.fmtNum(u.fail), u.avgMs != null ? esc(u.avgMs + ' ms') : '-', note.join(' ')];	/* 3.5.3：延遲也跳脫 */
-			}), '沒有上游', [2, 3, 4]) +
+					K.fmtNum(u.ok), K.fmtNum(u.fail), u.avgMs != null ? esc(u.avgMs + ' ms') : '-', note.join(' ')];	/* 3.5.3：延迟也跳脱 */
+			}), '没有上游', [2, 3, 4]) +
 			(bench.scope ? '<p class="tw-small tw-muted" id="kuroshio-bench-scope">' + s(bench.scope) + '</p>' : '') +
-			(bench.ctl ? '<p class="tw-small tw-muted" id="kuroshio-control">' + s(bench.ctl) + '（有過濾的大型 DNS，用來確認評測判得出過濾；永遠不選）</p>' : ''), { id: 'kuroshio-upstreams' });
+			(bench.ctl ? '<p class="tw-small tw-muted" id="kuroshio-control">' + s(bench.ctl) + '（有过滤的大型 DNS，用来确认评测判得出过滤；永远不选）</p>' : ''), { id: 'kuroshio-upstreams' });
 
 		var jobs = api.jobs || {};
-		h += K.card('排程工作', K.table(['工作', '排程', '上次結束', '結果', ''], Object.keys(jobs.config || {}).map(function (n) {
+		h += K.card('调度工作', K.table(['工作', '调度', '上次结束', '结果', ''], Object.keys(jobs.config || {}).map(function (n) {
 			var c = jobs.config[n], s = (jobs.state || {})[n] || {}, run = jobs.running && jobs.running.name === n;
 			return [esc(JOBS[n] || n),
-				esc((c.monthDays ? '每月 ' + [].concat(c.monthDays).join(',') + ' 日' + (c.jitterDays ? '起（每台錯開）' : '') + ' ' : '') + [].concat(c.at || []).join(', ') + (c.weekdays ? '（' + [].concat(c.weekdays).map(function (w) { return '週' + ('日一二三四五六'.charAt(+w) || w); }).join('、') + '）' : '') + (c.enabled === false ? ' 已停用' : '')),
-				run ? K.badge('執行中…', 'info') : K.time(s.lastEnd),
-				/* 3.4.0 catchUpWaiting、3.4.2 catchUpProvided（串接中由上游提供的工作不補跑） */
-				esc((jobs.detail && jobs.detail[n] && jobs.detail[n].text) || ((jobs.catchUpProvided || []).indexOf(n) >= 0 ? '由上游黑潮提供，暫不補跑' :
-					(jobs.catchUpWaiting || []).indexOf(n) >= 0 ? '等補跑時段（' + (jobs.catchUpWindow || '-') + '）' : '') || (s.lastCode === 0 ? '成功' : (s.lastCode == null ? '-' : '失敗（' + s.lastCode + '）'))),
-				K.btn('立即執行', 'job', { arg: n, disabled: run })];
-		}), '沒有排程工作') + ((jobs.queue || []).length ? '<p class="tw-small tw-muted">排隊中：' + esc(jobs.queue.map(function (x) { return (JOBS[x.name] || x.name) + (x.reason ? '（' + x.reason + '）' : ''); }).join('、')) + '</p>' : ''));
+				esc((c.monthDays ? '每月 ' + [].concat(c.monthDays).join(',') + ' 日' + (c.jitterDays ? '起（每台错开）' : '') + ' ' : '') + [].concat(c.at || []).join(', ') + (c.weekdays ? '（' + [].concat(c.weekdays).map(function (w) { return '周' + ('日一二三四五六'.charAt(+w) || w); }).join('、') + '）' : '') + (c.enabled === false ? ' 已禁用' : '')),
+				run ? K.badge('运行中…', 'info') : K.time(s.lastEnd),
+				/* 3.4.0 catchUpWaiting、3.4.2 catchUpProvided（串接中由上游提供的工作不补跑） */
+				esc((jobs.detail && jobs.detail[n] && jobs.detail[n].text) || ((jobs.catchUpProvided || []).indexOf(n) >= 0 ? '由上游黑潮提供，暂不补跑' :
+					(jobs.catchUpWaiting || []).indexOf(n) >= 0 ? '等补跑时段（' + (jobs.catchUpWindow || '-') + '）' : '') || (s.lastCode === 0 ? '成功' : (s.lastCode == null ? '-' : '失败（' + s.lastCode + '）'))),
+				K.btn('立即运行', 'job', { arg: n, disabled: run })];
+		}), '没有调度工作') + ((jobs.queue || []).length ? '<p class="tw-small tw-muted">排队中：' + esc(jobs.queue.map(function (x) { return (JOBS[x.name] || x.name) + (x.reason ? '（' + x.reason + '）' : ''); }).join('、')) + '</p>' : ''));
 
 		var extra = [];
-		if (api.ownIp) extra.push(['網域目前指向', esc((api.ownIp.ips || []).join(', ') + (api.ownIp.changedAt ? '（' + K.time(api.ownIp.changedAt) + ' 變更）' : ''))]);
-		if (api.tls && api.tls.info) { var ti = api.tls.info; extra.push(['憑證', esc((ti.san || ti.subject || '') + ' · 到期 ' + ti.validTo + '（剩 ' + ti.daysLeft + ' 天）')]); }
+		if (api.ownIp) extra.push(['网域目前指向', esc((api.ownIp.ips || []).join(', ') + (api.ownIp.changedAt ? '（' + K.time(api.ownIp.changedAt) + ' 变更）' : ''))]);
+		if (api.tls && api.tls.info) { var ti = api.tls.info; extra.push(['凭证', esc((ti.san || ti.subject || '') + ' · 到期 ' + ti.validTo + '（剩 ' + ti.daysLeft + ' 天）')]); }
 		if (extra.length) h += K.card('其他', K.kv(extra));
 
 		var errs = (api.errors && api.errors.recent) || [];
-		if (errs.length) h += K.card('最近的錯誤（共 ' + api.errors.count + ' 次）', K.pre(errs.slice(0, 10).map(function (e) { return K.time(e.at, 'sec') + '  ' + e.msg; }).join('\n')));
+		if (errs.length) h += K.card('最近的错误（共 ' + api.errors.count + ' 次）', K.pre(errs.slice(0, 10).map(function (e) { return K.time(e.at, 'sec') + '  ' + e.msg; }).join('\n')));
 		return h;
 	}
-	/* 串接卡片（比照黑潮 LuCI ui-core.js 的 chainView，3.4.4）：句子照 API 的 text 整句顯示，
-	 * 這裡只把狀態做成標籤、把其他欄位整理成「標籤：值」。原因代碼放在句子後面的括號，給回報問題時用 */
+	/* 串接卡片（比照黑潮 LuCI ui-core.js 的 chainView，3.4.4）：句子照 API 的 text 整句显示，
+	 * 这里只把状态做成标签、把其他字段整理成「标签：值」。原因代码放在句子后面的括号，给回报问题时用 */
 	var CHAIN_CALM = { 'not-allowed': 1, 'upstream-too-old': 1, 'unsupported': 1, 'gone': 1 };
-	var CHAIN_KIND = { upstreams: '上游評測結果', 'cdn-pools': 'CDN 節點池', 'cdn-v6': 'CDN IPv6 節點', 'cdn-ranges': 'CDN 官方範圍', 'filter-copy': '過濾清單副本' };
+	var CHAIN_KIND = { upstreams: '上游评测结果', 'cdn-pools': 'CDN 节点池', 'cdn-v6': 'CDN IPv6 节点', 'cdn-ranges': 'CDN 官方范围', 'filter-copy': '过滤清单副本' };
 	var CHAIN_ERR = {
-		'no-room': '這台留不下副本', 'not-subscribed': '這台沒有訂閱這份清單', 'newer-format': '格式比這台新', 'hash-mismatch': '內容跟清單對不上',
-		'too-large': '太大', 'memory': '記憶體不夠，這次沒有同步', 'no-share': '上游還沒有共用結果', 'no-response': '上游沒有回應', 'no-tcp': '上游不能用 TCP 傳',
-		'key-changed': '上游換了節點金鑰', 'import-failed': '匯入失敗', 'own-newer': '這台自己的比較新（不算失敗）'
+		'no-room': '这台留不下副本', 'not-subscribed': '这台没有订阅这份清单', 'newer-format': '格式比这台新', 'hash-mismatch': '内容跟清单对不上',
+		'too-large': '太大', 'memory': '内存不够，这次没有同步', 'no-share': '上游还没有共用结果', 'no-response': '上游没有回应', 'no-tcp': '上游不能用 TCP 传',
+		'key-changed': '上游换了节点密钥', 'import-failed': '导入失败', 'own-newer': '这台自己的比较新（不算失败）'
 	};
 	function chainCard(c) {
 		var rows = [], more = [], u = c.upstream, sv = c.serving || {}, ds = sv.downstreams || [], sh = c.shared, au = c.audit;
 		var row = function (l, v) { if (v !== null && v !== undefined && v !== '') rows.push([l, v]); };
-		/* 版面：常看的留在外面，其餘收進「更多細節」 */
+		/* 版面：常看的留在外面，其余收进「更多细节」 */
 		var row2 = function (l, v) { if (v !== null && v !== undefined && v !== '') more.push([l, v]); };
 		var errText = function (e) { return esc(CHAIN_ERR[e] ? CHAIN_ERR[e] + '（' + e + '）' : e); };
 		var keyChanged = !!(u && u.keyChangedAt && Date.now() - u.keyChangedAt < 86400000);
 		var b;
-		if (c.enabled === false) b = ['已關閉', 'off'];
-		else if (c.state === 'chained') b = c.backupActive ? ['串接中（暫時用自己的上游）', 'warn'] : ['串接中', 'ok'];
-		else if (c.state === 'detected' || c.state === 'verifying') b = ['驗證中', 'warn'];
-		/* 3.5.3：上游黑潮的金鑰換了、沒設 chain_pin：先暫停串接（用自己的加密上游），等使用者確認 */
-		else if (c.state === 'released' && c.reason === 'key-unconfirmed') b = ['金鑰換了，等你確認', 'warn'];
-		else if (c.state === 'released') b = ['沒有串接', CHAIN_CALM[c.reason] ? 'off' : 'warn'];
-		else b = ['沒有偵測到', 'off'];
-		/* 3.5.3：等待確認的新金鑰 { fingerprint, previousFingerprint, at }（沒有是 null） */
+		if (c.enabled === false) b = ['已关闭', 'off'];
+		else if (c.state === 'chained') b = c.backupActive ? ['串接中（暂时用自己的上游）', 'warn'] : ['串接中', 'ok'];
+		else if (c.state === 'detected' || c.state === 'verifying') b = ['验证中', 'warn'];
+		/* 3.5.3：上游黑潮的密钥换了、没设 chain_pin：先暂停串接（用自己的加密上游），等用户确认 */
+		else if (c.state === 'released' && c.reason === 'key-unconfirmed') b = ['密钥换了，等你确认', 'warn'];
+		else if (c.state === 'released') b = ['没有串接', CHAIN_CALM[c.reason] ? 'off' : 'warn'];
+		else b = ['没有侦测到', 'off'];
+		/* 3.5.3：等待确认的新密钥 { fingerprint, previousFingerprint, at }（没有是 null） */
 		var pk = c.pendingKey && c.pendingKey.fingerprint ? c.pendingKey : null;
-		var warn = b[1] === 'warn' || keyChanged || !!pk || /重複/.test(c.text || '');
+		var warn = b[1] === 'warn' || keyChanged || !!pk || /重复/.test(c.text || '');
 		if (u) {
-			row('上游', u.address ? esc(u.address) + (u.via === 'intercept' ? '（經攔截）' : '') + (u.proto ? ' · ' + esc(String(u.proto).toUpperCase()) : '') + (u.version ? ' · 黑潮 ' + esc(u.version) : '') : null);
-			row2('上游指紋', u.fingerprint ? '<code>' + esc(u.fingerprint) + '</code>' : null);
-			if (keyChanged) row('換過的舊指紋', '<code>' + esc(u.previousFingerprint || '?') + '</code>（' + K.time(u.keyChangedAt) + ' 換過）');
+			row('上游', u.address ? esc(u.address) + (u.via === 'intercept' ? '（经拦截）' : '') + (u.proto ? ' · ' + esc(String(u.proto).toUpperCase()) : '') + (u.version ? ' · 黑潮 ' + esc(u.version) : '') : null);
+			row2('上游指纹', u.fingerprint ? '<code>' + esc(u.fingerprint) + '</code>' : null);
+			if (keyChanged) row('换过的旧指纹', '<code>' + esc(u.previousFingerprint || '?') + '</code>（' + K.time(u.keyChangedAt) + ' 换过）');
 			if (c.state === 'chained') {
-				row2('串接層數', esc((u.depth || 2) + ' 層（上限 4 層）') + (u.viaNat ? ' · 經 NAT' : ''));	/* 3.5.3：數字也跳脫 */
-				row2('串接開始', u.since ? K.time(u.since) : null);
-				row('上游最後確認（心跳）', u.lastOkAt ? K.time(u.lastOkAt, 'sec') : null);
+				row2('串接层数', esc((u.depth || 2) + ' 层（上限 4 层）') + (u.viaNat ? ' · 经 NAT' : ''));	/* 3.5.3：数字也跳脱 */
+				row2('串接开始', u.since ? K.time(u.since) : null);
+				row('上游最后确认（心跳）', u.lastOkAt ? K.time(u.lastOkAt, 'sec') : null);
 			}
-			if (u.failures) row('連續失敗', esc(u.failures + ' 次'));	/* 3.5.3 */
-			/* 3.4.4：鎖定的指紋（chain_pin）不符時不會向上游登記 */
+			if (u.failures) row('连续失败', esc(u.failures + ' 次'));	/* 3.5.3 */
+			/* 3.4.4：锁定的指纹（chain_pin）不符时不会向上游登记 */
 			var r = u.registered;
-			if (r) row('向上游登記', r.ok ? '已登記 ' + K.fmtNum(r.names || 0) + ' 個主機名稱，到期 ' + K.time(r.expiresAt) : '登記失敗' + (r.error ? '：' + esc(r.error) : ''));
-			/* 3.5.3：經攔截綁定、沒設 chain_pin 時的提醒（建議鎖定指紋或改成直連），整句照 API 顯示 */
+			if (r) row('向上游登记', r.ok ? '已登记 ' + K.fmtNum(r.names || 0) + ' 个主机名称，到期 ' + K.time(r.expiresAt) : '登记失败' + (r.error ? '：' + esc(r.error) : ''));
+			/* 3.5.3：经拦截绑定、没设 chain_pin 时的提醒（建议锁定指纹或改成直连），整句照 API 显示 */
 			if (u.hint) row('提醒', esc(u.hint));
 		}
-		/* 3.5.3：等待確認的新指紋（同 ui-core.js chainView 的「等待確認的新指紋」） */
+		/* 3.5.3：等待确认的新指纹（同 ui-core.js chainView 的「等待确认的新指纹」） */
 		if (pk) {
 			chainPending = { fp: String(pk.fingerprint), prev: pk.previousFingerprint ? String(pk.previousFingerprint) : '?' };
-			row('等待確認的新指紋', '<code>' + esc(chainPending.fp) + '</code>（' + K.time(pk.at) + ' 出現；之前的 <code>' + esc(chainPending.prev) + '</code>）');
+			row('等待确认的新指纹', '<code>' + esc(chainPending.fp) + '</code>（' + K.time(pk.at) + ' 出现；之前的 <code>' + esc(chainPending.prev) + '</code>）');
 		} else chainPending = null;
-		if (c.backupActive) row('目前的上游', '暫時用自己的加密上游');
-		if (c.retryAt) row('下次重試', K.time(c.retryAt, 'sec'));
+		if (c.backupActive) row('目前的上游', '暂时用自己的加密上游');
+		if (c.retryAt) row('下次重试', K.time(c.retryAt, 'sec'));
 		if (sh) {
-			row2('共用結果上次同步', sh.lastSyncAt ? K.time(sh.lastSyncAt) + (sh.error ? ' · ' + errText(sh.error) : '') : (sh.error ? errText(sh.error) : '還沒同步'));
+			row2('共用结果上次同步', sh.lastSyncAt ? K.time(sh.lastSyncAt) + (sh.error ? ' · ' + errText(sh.error) : '') : (sh.error ? errText(sh.error) : '还没同步'));
 			var objs = (sh.objects || []).map(function (o) {
-				return esc(CHAIN_KIND[o.kind] || o.kind) + ' ' + (o.error ? K.badge('沒有匯入', 'warn') + ' ' + errText(o.error) : (o.fresh ? K.badge('新鮮', 'ok') : K.badge('過期（照排程自己做）', 'off')));
+				return esc(CHAIN_KIND[o.kind] || o.kind) + ' ' + (o.error ? K.badge('没有导入', 'warn') + ' ' + errText(o.error) : (o.fresh ? K.badge('新鲜', 'ok') : K.badge('过期（照调度自己做）', 'off')));
 			});
-			if (objs.length) row2('共用的內容', objs.join('<br>'));
-			if ((sh.skippedJobs || []).length) row2('這台跳過的工作', esc(sh.skippedJobs.map(function (j) { return JOBS[j] || j; }).join('、')) + '（由上游提供）');
+			if (objs.length) row2('共用的内容', objs.join('<br>'));
+			if ((sh.skippedJobs || []).length) row2('这台跳过的工作', esc(sh.skippedJobs.map(function (j) { return JOBS[j] || j; }).join('、')) + '（由上游提供）');
 		}
-		/* 3.4.2：抽查上游給的 CDN 節點 */
-		if (au && au.sampled) row2('抽查上游的答案', '抽查 ' + K.fmtNum(au.sampled) + ' 筆：正確 ' + K.fmtNum(au.valid) + ' · 無法驗證 ' + K.fmtNum(au.unverified) +
-			(au.siteInvalid ? ' · 網站本身異常 ' + K.fmtNum(au.siteInvalid) : '') + ' · 可疑 ' + K.fmtNum(au.suspicious) + (au.releases ? ' · 因此解除串接 ' + K.fmtNum(au.releases) + ' 次' : ''));
-		var text = esc(c.text || '沒有串接的資料') + (c.reason ? ' <span class="tw-small tw-muted">（' + esc(c.reason) + '）</span>' : '');
+		/* 3.4.2：抽查上游给的 CDN 节点 */
+		if (au && au.sampled) row2('抽查上游的答案', '抽查 ' + K.fmtNum(au.sampled) + ' 笔：正确 ' + K.fmtNum(au.valid) + ' · 无法验证 ' + K.fmtNum(au.unverified) +
+			(au.siteInvalid ? ' · 网站本身异常 ' + K.fmtNum(au.siteInvalid) : '') + ' · 可疑 ' + K.fmtNum(au.suspicious) + (au.releases ? ' · 因此解除串接 ' + K.fmtNum(au.releases) + ' 次' : ''));
+		var text = esc(c.text || '没有串接的数据') + (c.reason ? ' <span class="tw-small tw-muted">（' + esc(c.reason) + '）</span>' : '');
 		return K.card('串接', '<p>' + K.badge(b[0], b[1]) + '</p>' + (warn ? K.note(text, 'warn') : '<p>' + text + '</p>') + (rows.length ? K.kv(rows) : '') +
-			(more.length ? '<details class="kr-more"' + (KR_MORE_CH ? ' open' : '') + ' ontoggle="KR_MORE_CH=this.open"><summary>更多細節</summary>' + K.kv(more) + '</details>' : '') +
+			(more.length ? '<details class="kr-more"' + (KR_MORE_CH ? ' open' : '') + ' ontoggle="KR_MORE_CH=this.open"><summary>更多细节</summary>' + K.kv(more) + '</details>' : '') +
 			(sv.text ? '<p class="tw-small tw-muted">' + esc(sv.text) + (ds.length ? '：' + ds.map(function (d) { return esc(d.address || d.ip || d.nodeId || ''); }).join('、') : '') + '</p>' : '') +
-			/* 3.5.0：立刻重新偵測上游黑潮（跟路徑檢查後的重新偵測一樣），不改任何設定。
-			 * 3.5.3：上游黑潮的金鑰換了時多一個「接受新的金鑰」（串接唯一要按的按鈕；指紋放在 data-arg，送出時要跟等待確認的相同） */
-			'<div class="tw-actions" style="margin-top:8px">' + (chainPending ? K.btn('接受新的金鑰', 'chainAccept', { primary: true, id: 'kuroshio-chain-accept', arg: chainPending.fp }) : '') +
-			K.btn('重新檢查上游黑潮', 'chainRecheck', { id: 'kuroshio-chain-recheck' }) + '</div>', { id: 'kuroshio-chain' });
+			/* 3.5.0：立刻重新侦测上游黑潮（跟路径检查后的重新侦测一样），不改任何设置。
+			 * 3.5.3：上游黑潮的密钥换了时多一个「接受新的密钥」（串接唯一要按的按钮；指纹放在 data-arg，送出时要跟等待确认的相同） */
+			'<div class="tw-actions" style="margin-top:8px">' + (chainPending ? K.btn('接受新的密钥', 'chainAccept', { primary: true, id: 'kuroshio-chain-accept', arg: chainPending.fp }) : '') +
+			K.btn('重新检查上游黑潮', 'chainRecheck', { id: 'kuroshio-chain-recheck' }) + '</div>', { id: 'kuroshio-chain' });
 	}
 	var chainPending = null;
-	/* 公開頁的詳細頁（3.5.3）：公開頁對外開放（公開頁、DoH 都開、有網域）時，預設的 /detail 換成自動產生的隨機路徑，
-	 * 這裡顯示完整網址，可以「重新產生網址」（舊的立刻失效）。公開頁關著（site 是 null）、舊版核心沒有 site 時不顯示 */
+	/* 公开页的详细页（3.5.3）：公开页对外开放（公开页、DoH 都开、有网域）时，缺省的 /detail 换成自动产生的随机路径，
+	 * 这里显示完整网址，可以「重新产生网址」（旧的立刻失效）。公开页关着（site 是 null）、旧版内核没有 site 时不显示 */
 	function siteCard(site) {
 		var url = site.detailUrl || (site.detailPath + '/');
-		var line = esc((site.public ? '對外開放，' : '只在區網，') + '詳細頁（不出現在首頁的連結，只靠網址保護，請勿轉傳）：') + '<code class="kr-break">' + esc(url) + '</code>' +
-			esc(site.detailRandom ? '（自動產生的隨機路徑）' : site.detailGuessable ? '（路徑很容易猜到，建議改成不好猜的路徑，或改回 /detail 讓黑潮自動換成隨機路徑）' : '');
-		return K.card('公開頁的詳細頁', (site.detailGuessable ? K.note(line, 'warn') : '<p id="kuroshio-site-detail">' + line + '</p>') +
-			(site.detailRandom ? '<div class="tw-actions">' + K.btn('重新產生網址', 'siteRegen', { id: 'kuroshio-site-regen' }) + '</div>' : ''), { id: 'kuroshio-site' });
+		var line = esc((site.public ? '对外开放，' : '只在区网，') + '详细页（不出现在首页的链接，只靠网址保护，请勿转传）：') + '<code class="kr-break">' + esc(url) + '</code>' +
+			esc(site.detailRandom ? '（自动产生的随机路径）' : site.detailGuessable ? '（路径很容易猜到，建议改成不好猜的路径，或改回 /detail 让黑潮自动换成随机路径）' : '');
+		return K.card('公开页的详细页', (site.detailGuessable ? K.note(line, 'warn') : '<p id="kuroshio-site-detail">' + line + '</p>') +
+			(site.detailRandom ? '<div class="tw-actions">' + K.btn('重新产生网址', 'siteRegen', { id: 'kuroshio-site-regen' }) + '</div>' : ''), { id: 'kuroshio-site' });
 	}
 	function listenerTable(detail) {
 		var P = { doh: 'DoH（TCP）', doh3: 'DoH3（UDP）', dot: 'DoT（TCP）', doq: 'DoQ（UDP）' };
-		return K.table(['協定', '位址', '埠號', '狀態'], [].concat(detail || []).map(function (x) {
-			return [esc(P[x.proto] || x.proto), esc(x.bind), esc(x.port), x.ok ? K.badge(x.proto == 'doh' ? (x.tls ? '執行中（TLS）' : '執行中（純 HTTP）') : '執行中', 'ok')
-				: K.badge('綁定失敗', 'err') + '<div class="tw-small" style="color:var(--bad)">' + esc(x.error || '原因不明（請看日誌）') + '</div>'];
-		}), '沒有開啟任何加密協定（DoH / DoT / DoQ）', [2]);
+		return K.table(['协定', '地址', '端口号', '状态'], [].concat(detail || []).map(function (x) {
+			return [esc(P[x.proto] || x.proto), esc(x.bind), esc(x.port), x.ok ? K.badge(x.proto == 'doh' ? (x.tls ? '运行中（TLS）' : '运行中（纯 HTTP）') : '运行中', 'ok')
+				: K.badge('绑定失败', 'err') + '<div class="tw-small" style="color:var(--bad)">' + esc(x.error || '原因不明（请看日志）') + '</div>'];
+		}), '没有打开任何加密协定（DoH / DoT / DoQ）', [2]);
 	}
 	K.listenerTable = listenerTable;
 
 	function actions() {
 		var ddnsOn = K.nvGet('kuroshio_ddns') == '1';
-		return K.card('操作', '<div class="tw-actions">' + K.btn('清除快取', 'flushCache') + K.btn('更新過濾清單', 'updateLists') + K.btn('立即更新 DDNS', 'ddns', { disabled: !ddnsOn }) +
-			(ddnsOn ? '' : '<span class="tw-cost">DDNS 沒有開啟（在「基本設定」設定）</span>') + '</div>' +
-			'<div class="tw-actions" style="margin-top:12px">' + K.btn('立即儲存學習資料', 'persist', { primary: true, id: 'kuroshio-persist-flush' }) +
-			'<span class="tw-cost">更新韌體或要斷電前先按一下，學到的資料會馬上寫進儲存空間</span></div><div id="kr-persist-out" class="tw-small" role="status"></div>');
+		return K.card('操作', '<div class="tw-actions">' + K.btn('清除缓存', 'flushCache') + K.btn('更新过滤清单', 'updateLists') + K.btn('立即更新 DDNS', 'ddns', { disabled: !ddnsOn }) +
+			(ddnsOn ? '' : '<span class="tw-cost">DDNS 没有打开（在「基本设置」设置）</span>') + '</div>' +
+			'<div class="tw-actions" style="margin-top:12px">' + K.btn('立即保存学习数据', 'persist', { primary: true, id: 'kuroshio-persist-flush' }) +
+			'<span class="tw-cost">更新固件或要断电前先按一下，学到的数据会马上写进保存空间</span></div><div id="kr-persist-out" class="tw-small" role="status"></div>');
 	}
 	function draw() {
-		/* 3.5.0 起的區塊用 ui-core.js 畫：先等它載入（只載一次）；對照組摘要另外讀 /api/benchmark（評測時間變了才重讀） */
+		/* 3.5.0 起的区块用 ui-core.js 画：先等它加载（只载一次）；对照组摘要另外读 /api/benchmark（评测时间变了才重读） */
 		return Promise.all([K.api('status'), K.view('/api/status', { lite: 1 }), K.core()]).then(function (r) {
 			return benchLine(r[1]).then(function () {
 				var el = U.$('kr-status');
@@ -1207,35 +1207,35 @@ var KR_MORE = false, KR_MORE_CH = false, KR_MORE_POP = false, KR_MORE_HEALTH = f
 		render: function () { return '<div id="kr-status">' + U.stateBox('loading') + '</div>' + actions(); },
 		after: function () { K.every(draw, 10000); },
 		hooks: { act: {
-			job: function (n) { return K.action('/api/jobs/run', { name: n }).then(function (r) { if (K.done(r, '已排入背景執行')) draw(); }); },
-			flushCache: function () { return K.action('/api/cache/flush').then(function (r) { K.done(r, '快取已清除'); }); },
+			job: function (n) { return K.action('/api/jobs/run', { name: n }).then(function (r) { if (K.done(r, '已排入背景运行')) draw(); }); },
+			flushCache: function () { return K.action('/api/cache/flush').then(function (r) { K.done(r, '缓存已清除'); }); },
 			updateLists: function () { return K.updateLists(); },
 			ddns: function () { return K.action('/api/ddns/update').then(function (r) { K.done(r, 'DDNS 已更新'); }); },
-			chainRecheck: function () { return K.action('/api/chain/recheck').then(function (r) { if (K.done(r, '已重新檢查上游黑潮，幾秒後就看得到結果')) setTimeout(draw, 3000); }); },
-			/* 3.5.3：接受上游黑潮換過的金鑰（POST /api/chain/accept-key?fp=…；指紋要跟等待確認的相同，不同時黑潮回 400） */
+			chainRecheck: function () { return K.action('/api/chain/recheck').then(function (r) { if (K.done(r, '已重新检查上游黑潮，几秒后就看得到结果')) setTimeout(draw, 3000); }); },
+			/* 3.5.3：接受上游黑潮换过的密钥（POST /api/chain/accept-key?fp=…；指纹要跟等待确认的相同，不同时黑潮回 400） */
 			chainAccept: function (fp) {
 				var prev = chainPending && chainPending.fp === fp ? chainPending.prev : '?';
-				return U.dialog({ title: '接受上游黑潮的新金鑰？', ok: '接受新的金鑰',
-					body: '<p>確定上游黑潮的新金鑰是你自己換的（重灌、換機器）嗎？</p><p>新指紋：<code class="kr-break">' + esc(fp) + '</code><br>之前的指紋：<code class="kr-break">' + esc(prev) + '</code></p>' +
-						'<p class="tw-small tw-muted">不確定的話請先不要接受（這段時間用自己的加密上游，什麼都不會壞），或在「進階」填「只串接這個指紋的上游」（chain_pin）。</p>' }).then(function (y) {
+				return U.dialog({ title: '接受上游黑潮的新密钥？', ok: '接受新的密钥',
+					body: '<p>确定上游黑潮的新密钥是你自己换的（重装、换机器）吗？</p><p>新指纹：<code class="kr-break">' + esc(fp) + '</code><br>之前的指纹：<code class="kr-break">' + esc(prev) + '</code></p>' +
+						'<p class="tw-small tw-muted">不确定的话请先不要接受（这段时间用自己的加密上游，什么都不会坏），或在「高端」填「只串接这个指纹的上游」（chain_pin）。</p>' }).then(function (y) {
 					if (!y) return;
-					return K.action('/api/chain/accept-key', { fp: fp }).then(function (r) { if (K.done(r, '已接受新的金鑰，重新串接中；幾秒後就看得到結果')) setTimeout(draw, 3000); });
+					return K.action('/api/chain/accept-key', { fp: fp }).then(function (r) { if (K.done(r, '已接受新的密钥，重新串接中；几秒后就看得到结果')) setTimeout(draw, 3000); });
 				});
 			},
-			/* 3.5.3：重新產生詳細頁的隨機路徑（舊網址立刻失效，黑潮重新載入設定後生效） */
+			/* 3.5.3：重新产生详细页的随机路径（旧网址立刻失效，黑潮重新加载设置后生效） */
 			siteRegen: function () {
-				return U.dialog({ title: '重新產生詳細頁的網址？', ok: '重新產生', danger: true, body: '<p>重新產生後，舊的詳細頁網址立刻失效（黑潮 DNS 會重新載入設定，幾秒）。</p>' }).then(function (y) {
+				return U.dialog({ title: '重新产生详细页的网址？', ok: '重新产生', danger: true, body: '<p>重新产生后，旧的详细页网址立刻失效（黑潮 DNS 会重新加载设置，几秒）。</p>' }).then(function (y) {
 					if (!y) return;
-					return K.action('/api/site/regenerate-detail').then(function (r) { if (K.done(r, '已重新產生，幾秒後就看得到新的網址')) setTimeout(draw, 4000); });
+					return K.action('/api/site/regenerate-detail').then(function (r) { if (K.done(r, '已重新产生，几秒后就看得到新的网址')) setTimeout(draw, 4000); });
 				});
 			},
-			/* 3.2.0：立即儲存學習資料（POST /api/persist/flush），顯示時間、寫了幾份、多大 */
+			/* 3.2.0：立即保存学习数据（POST /api/persist/flush），显示时间、写了几份、多大 */
 			persist: function () {
 				return K.action('/api/persist/flush').then(function (r) {
 					var x = K.done(r);
 					if (!x) return;
 					var at = K.time(x.at, 'sec');
-					var t = x.files ? '已儲存學習資料（' + at + '）：寫了 ' + x.files + ' 份快照，共 ' + K.bytes(x.bytes) : '已儲存學習資料（' + at + '）：沒有新的變動，不需要寫入';
+					var t = x.files ? '已保存学习数据（' + at + '）：写了 ' + x.files + ' 份快照，共 ' + K.bytes(x.bytes) : '已保存学习数据（' + at + '）：没有新的变动，不需要写入';
 					U.toast(t, 'ok');
 					U.set('kr-persist-out', esc(t) + (x.dir ? '<br>位置：<code>' + esc(x.dir) + '</code>' : ''));
 				});
@@ -1244,7 +1244,7 @@ var KR_MORE = false, KR_MORE_CH = false, KR_MORE_POP = false, KR_MORE_HEALTH = f
 	});
 
 	/* =====================================================================
-	 * 儀表板：跟 LuCI 共用黑潮 DNS 的 dashboard.js（韌體的 /usr/share/kuroshio/dashboard，www 用連結指過去）
+	 * 仪表板：跟 LuCI 共用黑潮 DNS 的 dashboard.js（固件的 /usr/share/kuroshio/dashboard，www 用链接指过去）
 	 * ===================================================================== */
 	var dashP = null;
 	function loadDash() {
@@ -1261,7 +1261,7 @@ var KR_MORE = false, KR_MORE_CH = false, KR_MORE_POP = false, KR_MORE_HEALTH = f
 			document.head.appendChild(s);
 		}));
 	}
-	/* 儀表板的顏色跟著後台的主題（淺色／深色） */
+	/* 仪表板的颜色跟着后台的主题（浅色／深色） */
 	function theme(root) {
 		var cs = getComputedStyle(document.documentElement), v = function (n) { return cs.getPropertyValue(n).trim(); };
 		var map = { '--text': v('--text'), '--text-2': v('--text'), '--text-3': v('--muted'), '--bg': v('--bg'), '--glass': v('--surface'), '--glass-2': v('--surface-2'),
@@ -1273,19 +1273,19 @@ var KR_MORE = false, KR_MORE_CH = false, KR_MORE_POP = false, KR_MORE_HEALTH = f
 	var mounted = null;
 	K.page('dashboard', {
 		render: function () {
-			return '<p class="tw-lead">查詢量、加速成效、上游、CDN 台灣節點與網域資料庫、過濾規則、排程工作。資料直接從路由器上的黑潮 DNS 讀取（完整資料，不受公開頁的人數門檻限制），不需要開任何埠。</p><div id="kr-dash" class="kd-theme kr-dash">' + U.stateBox('loading') + '</div>';
+			return '<p class="tw-lead">查找量、加速成效、上游、CDN 台湾节点与网域数据库、过滤规则、调度工作。数据直接从路由器上的黑潮 DNS 读取（完整数据，不受公开页的人数门槛限制），不需要开任何端口。</p><div id="kr-dash" class="kd-theme kr-dash">' + U.stateBox('loading') + '</div>';
 		},
 		after: function () {
 			loadDash().then(function (ok) {
 				var root = U.$('kr-dash');
 				if (!root) return;
-				if (!ok) { root.innerHTML = U.stateBox('unavailable', '讀不到儀表板程式（/kuroshio/dashboard.js），這個韌體可能沒有附帶，請更新韌體'); return; }
+				if (!ok) { root.innerHTML = U.stateBox('unavailable', '读不到仪表板程序（/kuroshio/dashboard.js），这个固件可能没有附带，请更新固件'); return; }
 				root.innerHTML = '';
 				theme(root);
 				var KD = window.KuroshioDashboard;
 				var call = function (path, params) {
 					return K.api('api', path, params).then(function (r) {
-						if (!r || r.ok === false) throw new Error((r && r.error) || '服務沒有回應（可能尚未啟動）');
+						if (!r || r.ok === false) throw new Error((r && r.error) || '服务没有回应（可能尚未启动）');
 						return r.result;
 					});
 				};
@@ -1296,7 +1296,7 @@ var KR_MORE = false, KR_MORE_CH = false, KR_MORE_POP = false, KR_MORE_HEALTH = f
 		}
 	});
 	window.addEventListener('hashchange', function () {
-		/* 離開儀表板就停止自動更新 */
+		/* 离开仪表板就停止自动更新 */
 		if (location.hash != '#dashboard' && mounted) { try { if (mounted.destroy) mounted.destroy(); else if (mounted.stop) mounted.stop(); } catch (e) {} mounted = null; }
 	});
 })(KURO);

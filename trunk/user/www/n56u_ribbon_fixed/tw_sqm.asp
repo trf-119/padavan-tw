@@ -19,7 +19,7 @@
 <script type="text/javascript" src="/qrcode.js"></script>
 <script type="text/javascript" src="/tw_ui.js"></script>
 <script>
-/* padavan-tw：封包排序（SQM）。設計：核心移植試編/SQM頁面選項說明.md；腳本 /usr/bin/tw-sqm、tw-sqm-auto */
+/* padavan-tw：封包排序（SQM）。设计：内核移植试编/SQM页面选项说明.md；脚本 /usr/bin/tw-sqm、tw-sqm-auto */
 <% login_state_hook(); %>
 var NV = {
 	twq_mode: "<% nvram_get_x("", "twq_mode"); %>",

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-<title><#Web_Title#> - 診斷</title>
+<title><#Web_Title#> - 诊断</title>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="-1">
@@ -19,7 +19,7 @@
 <script type="text/javascript" src="/qrcode.js"></script>
 <script type="text/javascript" src="/tw_ui.js"></script>
 <script>
-/* padavan-tw：診斷：哪裡出問題？怎麼辦？（docs/HANDOFF-UI.md 5.5） */
+/* padavan-tw：诊断：哪里出问题？怎么办？（docs/HANDOFF-UI.md 5.5） */
 <% login_state_hook(); %>
 var NV = {
 	productid: "<% nvram_get_x("", "productid"); %>",

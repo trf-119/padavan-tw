@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-<title><#Web_Title#> - 網際網路</title>
+<title><#Web_Title#> - 互联网</title>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="-1">
@@ -19,7 +19,7 @@
 <script type="text/javascript" src="/qrcode.js"></script>
 <script type="text/javascript" src="/tw_ui.js"></script>
 <script>
-/* padavan-tw：網際網路：連線方式對不對？（docs/HANDOFF-UI.md 5.5） */
+/* padavan-tw：互联网：连接方式对不对？（docs/HANDOFF-UI.md 5.5） */
 <% login_state_hook(); %>
 var NV = {
 	wan_proto: "<% nvram_get_x("", "wan_proto"); %>",
@@ -45,7 +45,7 @@ var NV = {
 	kuro_doq: "<% nvram_get_x("", "kuroshio_doq"); %>",
 	kuro_wan: "<% nvram_get_x("", "kuroshio_wan"); %>",
 	sw_mode: "<% nvram_get_x("", "sw_mode"); %>",
-	/* MOD／IPTV（中華電信 MOD 機上盒孔、VLAN、群播） */
+	/* MOD／IPTV（中华电信 MOD 机上盒孔、VLAN、群播） */
 	stb: "<% nvram_get_x("", "wan_stb_x"); %>",
 	stb_iso: "<% nvram_get_x("", "wan_stb_iso"); %>",
 	vlan_on: "<% nvram_get_x("", "vlan_filter"); %>",

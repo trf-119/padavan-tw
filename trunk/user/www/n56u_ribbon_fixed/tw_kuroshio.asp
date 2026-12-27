@@ -19,7 +19,7 @@
 <script type="text/javascript" src="/tw_ui.js"></script>
 <script type="text/javascript" src="/tw_kuro.js"></script>
 <script>
-/* padavan-tw：黑潮 DNS 子頁組（docs/HANDOFF-UI.md 第 13 節，移植自黑潮 DNS v3.2.0 的 LuCI 介面） */
+/* padavan-tw：黑潮 DNS 子页组（docs/HANDOFF-UI.md 第 13 节，移植自黑潮 DNS v3.2.0 的 LuCI 接口） */
 <% login_state_hook(); %>
 var KURO_NV = {
 	kuroshio_enable: "<% nvram_get_x("", "kuroshio_enable"); %>",
@@ -34,24 +34,24 @@ var KURO_NV = {
 	kuroshio_wan: "<% nvram_get_x("", "kuroshio_wan"); %>",
 	kuroshio_access: "<% nvram_get_x("", "kuroshio_access"); %>",
 	kuroshio_log: "<% nvram_get_x("", "kuroshio_log"); %>",
-	/* DNS 接管方式：空白 = dnsmasq 上游；hijack = 積極劫持 */
+	/* DNS 接管方式：空白 = dnsmasq 上游；hijack = 积极劫持 */
 	kuroshio_takeover: "<% nvram_get_x("", "kuroshio_takeover"); %>",
-	/* 黑潮 3.6.0 起的 DNS 業者（Dynu 3.6.1）；Dynu 的 Client ID 不是密鑰，照常顯示 */
+	/* 黑潮 3.6.0 起的 DNS 业者（Dynu 3.6.1）；Dynu 的 Client ID 不是密钥，照常显示 */
 	kuroshio_dns_provider: "<% nvram_get_x("", "kuroshio_dns_provider"); %>",
 	kuroshio_acme_provider: "<% nvram_get_x("", "kuroshio_acme_provider"); %>",
 	kuroshio_dynu_id: "<% nvram_get_x("", "kuroshio_dynu_id"); %>",
-	/* Token 不送到瀏覽器，只告訴頁面有沒有設定 */
+	/* Token 不送到浏览器，只告诉页面有没有设置 */
 	token_set: ('<% nvram_match_x("", "kuroshio_cf_token", "", "0"); %>' == '0') ? '0' : '1'
 };
-/* 各家 DNS 業者的 token 有沒有設定（值不送到瀏覽器） */
+/* 各家 DNS 业者的 token 有没有设置（值不送到浏览器） */
 var KURO_SET = {
 	cloudflare: KURO_NV.token_set,
 	duckdns: ('<% nvram_match_x("", "kuroshio_duckdns_token", "", "0"); %>' == '0') ? '0' : '1',
 	dynu: ('<% nvram_match_x("", "kuroshio_dynu_secret", "", "0"); %>' == '0') ? '0' : '1',
 	desec: ('<% nvram_match_x("", "kuroshio_desec_token", "", "0"); %>' == '0') ? '0' : '1'
 };
-/* 路由器內建的 DDNS（「DDNS」頁）：跟黑潮的 DDNS 不要同時更新同一個名稱 */
-/* 積極劫持的 IPv6 目的位址（rc 算好的區網 ULA；沒開或沒有 IPv6 時空白）、IPv6 有沒有開、DHCP 頁的設定 */
+/* 路由器内置的 DDNS（「DDNS」页）：跟黑潮的 DDNS 不要同时更新同一个名称 */
+/* 积极劫持的 IPv6 目的地址（rc 算好的区网 ULA；没开或没有 IPv6 时空白）、IPv6 有没有开、DHCP 页的设置 */
 var KURO_NET = {
 	ula: "<% nvram_get_x("", "kuroshio_ula"); %>",
 	ip6: "<% nvram_get_x("", "ip6_service"); %>",
@@ -87,7 +87,7 @@ function page_init() {
 	</div>
 	<div id="Loading" class="popup_bg"></div>
 	<iframe name="hidden_frame" id="hidden_frame" src="" width="0" height="0" frameborder="0"></iframe>
-	<!-- 設定檔原文（xmp 不解析 HTML 實體，內容原樣保留） -->
+	<!-- 设置档原文（xmp 不解析 HTML 实体，内容原样保留） -->
 	<xmp id="kuro-uci" hidden>
 <% nvram_dump("kuroshio.kuroshio.uci",""); %></xmp>
 	<xmp id="kuro-rules" hidden>
