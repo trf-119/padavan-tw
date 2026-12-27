@@ -1,4 +1,4 @@
-/* padavan-tw 远程与分享：外出怎么连回家？外面怎么连进来？（docs/HANDOFF-UI.md 5.5） */
+/* padavan-tw 远程与分享：外出怎幺连回家？外面怎幺连进来？（docs/HANDOFF-UI.md 5.5） */
 var RM = { cgnat: null, devices: [], purpose: null };
 var RM_PURPOSE = [
 	{ id: 'ps', title: 'PlayStation', ports: '3478:3480', proto: 'BOTH', desc: 'PS5／PS4 在线对战（NAT 类型 2）' },
@@ -6,7 +6,7 @@ var RM_PURPOSE = [
 	{ id: 'switch', title: 'Nintendo Switch', ports: '45000:65535', proto: 'UDP', desc: '任天堂建议的 UDP 范围' },
 	{ id: 'nas', title: 'NAS 远程访问', ports: '5001', proto: 'TCP', desc: 'Synology DSM HTTPS（QNAP 常用 8081）' },
 	{ id: 'cam', title: '监视器／NVR', ports: '8000', proto: 'TCP', desc: '依机型而定，常见 8000、37777、554' },
-	{ id: 'custom', title: '自订', ports: '', proto: 'TCP', desc: '自己填连接端口' }
+	{ id: 'custom', title: '自定义', ports: '', proto: 'TCP', desc: '自己填连接端口' }
 ];
 
 function page_init() {
@@ -20,7 +20,7 @@ function page_init() {
 			'<div id="dmz">' + rm_tier(3, '其他所有连接', '上面都没有符合的连接') + '<div id="rm-dmz">' + U.stateBox('loading') + '</div></div>',
 		extra: '<a href="Advanced_VirtualServer_Content.asp">转送完整清单</a> · <a href="Advanced_Exposed_Content.asp">DMZ</a>' });
 	h += '<div class="tw-grid-2">' + U.card({ id: 'upnp', title: 'UPnP（自动开连接端口）', body: rm_upnp() }) +
-		U.card({ id: 'domain', title: '网域与凭证', bodyId: 'rm-domain', body: U.stateBox('loading') }) + '</div>';
+		U.card({ id: 'domain', title: '域名与凭据', bodyId: 'rm-domain', body: U.stateBox('loading') }) + '</div>';
 	U.mount(h);
 	Promise.all([U.api('cgnat'), U.api('devices')]).then(function (a) {
 		RM.cgnat = a[0]; RM.devices = (a[1].devices || []).filter(function (d) { return d.ip && d.conn != 'guest'; });
@@ -32,8 +32,8 @@ function page_init() {
 function rm_cgnat_note() {
 	var U = TW, c = RM.cgnat;
 	if (!c || !c.cgnat) { U.set('rm-cgnat', ''); return; }
-	U.set('rm-cgnat', '<div class="tw-note tw-s-' + (c.kind == 'double_nat' ? 'warn' : 'bad') + '"><b>' + (c.kind == 'double_nat' ? '前面还有一台路由器（双层 NAT）' : '业者没有给公网 IP（CGNAT）') +
-		'：</b>从外面连回家（WireGuard、连接端口转送）' + (c.kind == 'double_nat' ? '要先在前面那台设置 DMZ 或改成桥接模式' : '不会通，要向业者申请公网 IP') + '。<a href="tw_internet.asp#cgnat">看说明</a></div>');
+	U.set('rm-cgnat', '<div class="tw-note tw-s-' + (c.kind == 'double_nat' ? 'warn' : 'bad') + '"><b>' + (c.kind == 'double_nat' ? '前面还有一台路由器（双层 NAT）' : '运营商没有给公网 IP（CGNAT）') +
+		'：</b>从外面连回家（WireGuard、连接端口转送）' + (c.kind == 'double_nat' ? '要先在前面那台设置 DMZ 或改成桥接模式' : '不会通，要向运营商申请公网 IP') + '。<a href="tw_internet.asp#cgnat">看说明</a></div>');
 }
 function rm_endpoint() {
 	if (NV.wgs_host) return NV.wgs_host;
@@ -51,17 +51,17 @@ function rm_vpn(r) {
 	h += '<div class="tw-inline">' + U.dot(down ? 'bad' : (on ? 'ok' : 'off')) + '<b>' + (down ? 'VPN 服务器没有在运行' : (on ? 'VPN 服务器打开中' : 'VPN 服务器关闭')) + '</b>' +
 		(on ? '<span class="tw-small tw-muted">连接地址 ' + U.esc(rm_endpoint() || '（未设置）') + ':' + U.esc(NV.wgs_port || '51820') + '</span>' : '') + '</div>';
 	if (!on) {
-		h += '<p class="tw-small">打开后，手机、笔电在外面也能连回家里的 NAS、摄影机，或通过家里的网络上网。</p>';
+		h += '<p class="tw-small">打开后，手机、笔记本在外面也能连回家里的 NAS、摄影机，或通过家里的网络上网。</p>';
 		h += '<div class="tw-actions">' + U.button('打开 VPN 服务器', { primary: true, onclick: 'rm_vpn_enable()' }) + '<span class="tw-cost">防火墙重新加载约 2 秒</span></div>';
 		U.set('rm-vpn', h);
 		return;
 	}
 	var ep = rm_endpoint();
-	if (ep && !NV.wgs_host && ep == NV.wan_ip) h += '<div class="tw-note tw-s-warn">用的是目前的 IP（' + U.esc(ep) + '），浮动 IP 会变。建议在 <a href="tw_kuroshio.asp#settings">黑潮 DNS</a> 设置网域并打开 DDNS。</div>';
+	if (ep && !NV.wgs_host && ep == NV.wan_ip) h += '<div class="tw-note tw-s-warn">用的是目前的 IP（' + U.esc(ep) + '），浮动 IP 会变。建议在 <a href="tw_kuroshio.asp#settings">智能 DNS</a> 设置域名并打开 DDNS。</div>';
 	/* 依名称对应 WGSPeerList，名称对不到时用 VPN 地址 */
 	var byName = {}, byIp = {};
 	if (hasLive) r.peers.forEach(function (p) { byName[p.name] = p; if (p.ip) byIp[p.ip] = p; });
-	if (down) h += '<div class="tw-note tw-s-bad">设置是打开的，但启动失败。请看 <a href="Main_LogStatus_Content.asp">系统记录</a> 里「WireGuard」的消息，或到完整设置重新套用一次。</div>';
+	if (down) h += '<div class="tw-note tw-s-bad">设置是打开的，但启动失败。请看 <a href="Main_LogStatus_Content.asp">系统记录</a> 里「WireGuard」的消息，或到完整设置重新应用一次。</div>';
 	var nOnline = 0;
 	var rows = WGPEERS.map(function (p) {
 		var ip = rm_vpn_net() + '.' + p[3], L = byName[p[0]] || byIp[ip];
@@ -99,7 +99,7 @@ function rm_vpn_enable() {
 function rm_vpn_add() {
 	var U = TW;
 	if (!tw_wg.supported()) { U.toast('这个浏览器不支持产生密钥，请改用较新的浏览器', 'bad'); return; }
-	if (!NV.wgs_pub) { U.toast('还没有服务器密钥：请先套用一次 VPN 设置', 'bad'); return; }
+	if (!NV.wgs_pub) { U.toast('还没有服务器密钥：请先应用一次 VPN 设置', 'bad'); return; }
 	if (!rm_endpoint()) { U.toast('请先在完整设置填「设备连接地址」', 'bad'); return; }
 	var body = '<div class="tw-field"><label for="rm-wg-n">设备名称</label><input type="text" id="rm-wg-n" maxlength="32" placeholder="例如：我的手机"></div>' +
 		'<div class="tw-field"><span class="tw-field-label">这台设备的网络</span><div class="tw-seg" role="group"><button type="button" id="rm-wg-lan" aria-pressed="true" onclick="rm_wg_mode(0)">只连家里（建议）</button>' +
@@ -144,11 +144,11 @@ function rm_own_ports() {
 	if (NV.wgs_on == '1') add('WireGuard（外出连回家）', 'UDP', NV.wgs_port || 51820, '#vpn');
 	if (NV.kuro_on == '1' && NV.kuro_wan == '1') {
 		if (NV.kuro_doh == '1') {
-			add('黑潮 DNS 加密 DNS（DoH）', 'BOTH', NV.kuro_doh_wan || 443, 'tw_kuroshio.asp');
-			if ((NV.kuro_doh_port || 8443) != (NV.kuro_doh_wan || 443)) add('黑潮 DNS DoH（路由器上的端口）', 'BOTH', NV.kuro_doh_port || 8443, 'tw_kuroshio.asp');
+			add('智能 DNS 加密 DNS（DoH）', 'BOTH', NV.kuro_doh_wan || 443, 'tw_kuroshio.asp');
+			if ((NV.kuro_doh_port || 8443) != (NV.kuro_doh_wan || 443)) add('智能 DNS DoH（路由器上的端口）', 'BOTH', NV.kuro_doh_port || 8443, 'tw_kuroshio.asp');
 		}
-		if (NV.kuro_dot == '1') add('黑潮 DNS 加密 DNS（DoT）', 'TCP', 853, 'tw_kuroshio.asp');
-		if (NV.kuro_doq == '1') add('黑潮 DNS 加密 DNS（DoQ）', 'UDP', 853, 'tw_kuroshio.asp');
+		if (NV.kuro_dot == '1') add('智能 DNS 加密 DNS（DoT）', 'TCP', 853, 'tw_kuroshio.asp');
+		if (NV.kuro_doq == '1') add('智能 DNS 加密 DNS（DoQ）', 'UDP', 853, 'tw_kuroshio.asp');
 	}
 	if ((hp == 0 || hp == 2) && NV.http_wopen == '1') add('从外面管理路由器（HTTP）', 'TCP', NV.http_wport, 'Advanced_Services_Content.asp');
 	if ((hp == 1 || hp == 2) && NV.https_wopen == '1') add('从外面管理路由器（HTTPS）', 'TCP', NV.https_wport, 'Advanced_Services_Content.asp');
@@ -160,9 +160,9 @@ function rm_own_render() {
 	var U = TW, own = rm_own_ports();
 	U.set('rm-own', own.length ? U.table({ cols: [{ key: 'n', label: '服务', cls: 'tw-cell-main' }, { key: 'p', label: '连接端口' }],
 		rows: own.map(function (x) { return { n: '<a href="' + x.href + '">' + U.esc(x.name) + '</a>', p: '<span class="tw-num">' + x.port + '</span> ' + rm_proto_text(x.proto) }; }) }) :
-		'<p class="tw-small tw-muted">目前没有。开了 WireGuard、黑潮 DNS 对外服务或远程管理，会列在这里。</p>');
+		'<p class="tw-small tw-muted">目前没有。开了 WireGuard、智能 DNS 对外服务或远程管理，会列在这里。</p>');
 }
-/* 外面的连接端口（8080、3478:3480、80,443）跟路由器自己的撞到：回传撞到的服务 */
+/* 外面的连接端口（8080、3478:3480、80,443）跟路由器自己的撞到：回程撞到的服务 */
 function rm_ranges(port) { return String(port).split(',').map(function (x) { var a = x.split(':'), p = +a[0], q = +(a[1] || a[0]); return [Math.min(p, q), Math.max(p, q)]; }); }
 function rm_overlap(p1, proto1, p2, proto2) {
 	if (!(proto1 == 'BOTH' || proto2 == 'BOTH' || proto1 == proto2)) return false;
@@ -218,7 +218,7 @@ function rm_pf_add(i) {
 		'<div class="tw-field"><label for="rm-pf-proto">协定</label><select id="rm-pf-proto"><option value="TCP">TCP</option><option value="UDP">UDP</option><option value="BOTH">TCP＋UDP</option></select></div>' +
 		'<div class="tw-field"><label for="rm-pf-name">名称</label><input type="text" id="rm-pf-name" maxlength="20"></div></div><div id="rm-pf-err" class="tw-small" style="color:var(--bad)"></div>';
 	var extra = NV.vts_on != '1' ? { vts_num_x_0: VSLIST.length, vts_enable_x: '1' } : { vts_num_x_0: VSLIST.length };
-	var o = { sid: 'IPConnection;', group: 'VSList', title: v ? '修改转送规则' : '让外面连到家里的设备', body: body, ok: v ? '保存修改' : '添加并套用',
+	var o = { sid: 'IPConnection;', group: 'VSList', title: v ? '修改转送规则' : '让外面连到家里的设备', body: body, ok: v ? '保存修改' : '添加并应用',
 		impacts: ['防火墙重新加载约 2 秒', '外面的人可以连到这台设备的这些连接端口：请确认设备有设密码'].concat(NV.vts_on != '1' ? ['同时打开连接端口转送功能'] : []),
 		extra: extra,
 		onOk: function () {
@@ -267,7 +267,7 @@ function rm_dmz_render() {
 	if (!ip) {
 		h = U.conclusion({ state: 'ok', title: '挡掉（建议）', sub: '外面的人连不进来；家里的设备照常上网，不受影响' }) +
 			'<p class="tw-small">也可以改成「全部转给一台设备」（DMZ）。适合：这台路由器后面还接了<b>另一台路由器</b>，或游戏主机要开放式 NAT 但查不到要开哪些连接端口。' +
-			'第 1、2 层照样优先，WireGuard、黑潮 DNS 和上面的转送规则都不受影响。</p>' +
+			'第 1、2 层照样优先，WireGuard、智能 DNS 和上面的转送规则都不受影响。</p>' +
 			'<div class="tw-actions">' + U.button('改成全部转给一台设备（DMZ）', { onclick: 'rm_dmz_set()' }) + '</div>';
 	} else {
 		var d = RM.devices.filter(function (x) { return x.ip == ip; })[0], n = d ? (d.name || d.hostname || '') : '';
@@ -285,7 +285,7 @@ function rm_dmz_set() {
 	var body = '<div class="tw-field"><label for="rm-dmz-dev">全部转给哪台设备</label><select id="rm-dmz-dev">' + devs.map(function (d) {
 		return '<option value="' + U.esc(d.ip) + '"' + (d.ip == NV.dmz_ip ? ' selected' : '') + '>' + U.esc((d.name || d.hostname || d.mac) + '（' + d.ip + '）') + (d.online === false ? '　脱机' : (d.static_ip === false ? '　未固定 IP' : '')) + '</option>';
 	}).join('') + '</select><div class="tw-help">这台设备最好先 <a href="tw_devices.asp#static">固定 IP</a>，不然地址变了 DMZ 会转给别台。</div></div>';
-	U.apply({ sid: 'IPConnection;', title: '其他所有连接都转给一台设备？', body: body, ok: '套用', danger: true,
+	U.apply({ sid: 'IPConnection;', title: '其他所有连接都转给一台设备？', body: body, ok: '应用', danger: true,
 		impacts: ['防火墙重新加载约 2 秒', '外面所有没有符合第 1、2 层的连接，都会转到这台设备'], confirmText: '我知道这台设备会直接暴露在互联网上',
 		onOk: function () { RM.dmz = U.$('rm-dmz-dev').value; return true; }, fields: function () { return { dmz_ip: RM.dmz }; } });
 }
@@ -293,27 +293,27 @@ function rm_dmz_off() {
 	TW.apply({ sid: 'IPConnection;', fields: { dmz_ip: '' }, title: '改回挡掉？', body: '<p>没有转送规则的连接改回挡掉；第 1、2 层不受影响。</p>', impacts: ['防火墙重新加载约 2 秒'] });
 }
 
-/* ---------- UPnP、网域 ---------- */
+/* ---------- UPnP、域名 ---------- */
 function rm_upnp() {
 	var U = TW, on = NV.upnp == '1';
 	return '<div class="tw-inline">' + U.dot(on ? 'ok' : 'off') + '<b>' + (on ? '打开' : '关闭') + '</b></div>' +
-		'<p class="tw-small">游戏机、BT、视频软件会自己请路由器开连接端口，不用手动设置。方便但比较不安全：家里的任何程序都能开。</p>' +
+		'<p class="tw-small">游戏机、BT、视频软件会自己请路由器开连接端口，不用手动设置。方便但比较不安全：家里的任何进程都能开。</p>' +
 		'<label class="tw-switch"><input type="checkbox" id="rm-upnp"' + (on ? ' checked' : '') + '><span class="tw-track"></span>允许设备自动开连接端口</label>' +
-		'<div class="tw-actions">' + U.button('套用', { onclick: 'rm_upnp_apply()' }) + '</div>' +
+		'<div class="tw-actions">' + U.button('应用', { onclick: 'rm_upnp_apply()' }) + '</div>' +
 		'<div class="tw-small tw-muted">目前由 UPnP 打开的连接端口可以在 <a href="Main_IPTStatus_Content.asp">转送状态</a> 查看。</div>';
 }
 function rm_upnp_apply() {
 	var v = TW.$('rm-upnp').checked ? '1' : '0';
 	if (v == NV.upnp) { TW.toast('没有变更'); return; }
-	TW.apply({ sid: 'IPConnection;', fields: { upnp_enable_x: v }, title: v == '1' ? '打开 UPnP？' : '关闭 UPnP？', impacts: ['UPnP 服务重新启动', v == '1' ? '家里的程序可以自己开连接端口' : '靠 UPnP 开的连接端口会关闭，游戏 NAT 类型可能变严格'] });
+	TW.apply({ sid: 'IPConnection;', fields: { upnp_enable_x: v }, title: v == '1' ? '打开 UPnP？' : '关闭 UPnP？', impacts: ['UPnP 服务重新启动', v == '1' ? '家里的进程可以自己开连接端口' : '靠 UPnP 开的连接端口会关闭，游戏 NAT 类型可能变严格'] });
 }
 function rm_domain(r) {
 	var U = TW, h = '<dl class="tw-kv">';
 	var dom = NV.kuro_on == '1' && NV.kuro_domain ? NV.kuro_domain : (NV.ddns_on == '1' ? NV.ddns_host : '');
-	h += '<dt>网域</dt><dd>' + (dom ? U.esc(dom) : '没有设置') + '</dd>';
-	h += '<dt>自动更新 IP</dt><dd>' + (NV.kuro_on == '1' && NV.kuro_ddns == '1' ? '黑潮 DNS DDNS 打开' : NV.ddns_on == '1' ? 'DDNS 打开' : '关闭') + '</dd>';
-	if (r && r.cert_expiry_ts) h += '<dt>凭证</dt><dd>' + Math.round((r.cert_expiry_ts - Date.now() / 1000) / 86400) + ' 天后到期（自动更新）</dd>';
-	else h += '<dt>凭证</dt><dd class="tw-muted">' + (r && r.available === false ? '--' : (r && r.running === false ? '黑潮 DNS 没有运行' : '读不到到期日（还没有凭证，或黑潮 DNS 暂时没有回应）')) + '</dd>';
-	h += '</dl><p class="tw-small">有了网域，WireGuard 和连接端口转送就不怕浮动 IP 改变。</p><div class="tw-actions">' + U.button('设置网域与 DDNS', { small: true, href: 'tw_kuroshio.asp#settings' }) + '</div>';
+	h += '<dt>域名</dt><dd>' + (dom ? U.esc(dom) : '没有设置') + '</dd>';
+	h += '<dt>自动更新 IP</dt><dd>' + (NV.kuro_on == '1' && NV.kuro_ddns == '1' ? '智能 DNS DDNS 打开' : NV.ddns_on == '1' ? 'DDNS 打开' : '关闭') + '</dd>';
+	if (r && r.cert_expiry_ts) h += '<dt>凭据</dt><dd>' + Math.round((r.cert_expiry_ts - Date.now() / 1000) / 86400) + ' 天后到期（自动更新）</dd>';
+	else h += '<dt>凭据</dt><dd class="tw-muted">' + (r && r.available === false ? '--' : (r && r.running === false ? '智能 DNS 没有运行' : '读不到到期日（还没有凭据，或智能 DNS 暂时没有回应）')) + '</dd>';
+	h += '</dl><p class="tw-small">有了域名，WireGuard 和连接端口转送就不怕浮动 IP 改变。</p><div class="tw-actions">' + U.button('设置域名与 DDNS', { small: true, href: 'tw_kuroshio.asp#settings' }) + '</div>';
 	U.set('rm-domain', h);
 }

@@ -1,5 +1,5 @@
 /*
- * padavan-tw：AP 拓朴图（docs/MULTI-AP.md）。总览与「多台 AP」共用；页面要提供 AP.draw（重画）
+ * padavan-tw：AP 拓扑图（docs/MULTI-AP.md）。总览与「多台 AP」共用；页面要提供 AP.draw（重画）
  */
 var AP = { r: null, w: null, scan: null, sel: null, draw: null, v: null, drag: 0 };
 
@@ -22,7 +22,7 @@ function ap_up(a) { return ap_name(ap_by(a.parent)) || (a.up_bssid ? '主路由�
 /* ---------- 状态判断 ---------- */
 function ap_issue(a) {
 	if (!a.online) return { s: 'bad', t: '脱机', d: '超过 20 秒没有回报。检查电源与网络线；如果已经拆走，可以把它从图上移除。' };
-	if (a.failover != null) return { s: 'warn', t: '改用备援', d: '网络线断了，' + TW.fmtDur(a.failover) + '前自动改用 Wi-Fi 接到「' + ap_up(a) + '」。线接好约 30 秒后会自动换回来。' };
+	if (a.failover != null) return { s: 'warn', t: '改用备用', d: '网络线断了，' + TW.fmtDur(a.failover) + '前自动改用 Wi-Fi 接到「' + ap_up(a) + '」。线接好约 30 秒后会自动换回来。' };
 	if (a.loop) return { s: 'warn', t: '已挡下循环', d: '网络线和 Wi-Fi 接到同一个网络，已自动禁用 Wi-Fi 那条。' };
 	if (a.uplink == 'wifi' && !a.up_band) return { s: 'bad', t: '还没接上', d: 'Wi-Fi 还没接上主路由器，正在自动搜索。一直接不上时，检查密码或移近一点。' };
 	if (a.uplink == 'wifi' && a.up_rssi < -70) return { s: 'warn', t: '接回信号弱', d: '接回的信号只有 ' + a.up_rssi + ' dBm。往上一台移近一点，或改用网络线。' };
@@ -30,7 +30,7 @@ function ap_issue(a) {
 	return null;
 }
 /*
- * ---------- 拓朴图：像地图一样可以拖曳、缩放 ----------
+ * ---------- 拓扑图：像地图一样可以拖曳、缩放 ----------
  * 世界座标用 px（一台占 COL 宽），整张图用 transform 移动与缩放；AP.v＝目前的位置与倍率，每 5 秒重画时沿用。
  * 台数多、又都直接接主路由器时排成交错的两排，图不会变成一长条。
  */
@@ -79,7 +79,7 @@ function ap_map() {
 	h += '<span class="tw-ap-net0' + (off ? ' off' : '') + '" style="left:' + r.px + 'px">' + U.icon('globe', 18) + (off ? '互联网断线' : '互联网') + '</span>';
 	AP.dim = { w: W, h: H, x: r.px };
 	setTimeout(ap_mount, 0);
-	return '<div class="tw-ap-stage" id="ap-stage" role="group" aria-label="AP 拓朴图，可以拖曳和缩放"' + (AP.sh ? ' style="height:' + AP.sh + 'px"' : '') + '><div class="tw-ap-world" id="ap-world" style="width:' + W + 'px;height:' + H + 'px;' + ap_css() + '">' +
+	return '<div class="tw-ap-stage" id="ap-stage" role="group" aria-label="AP 拓扑图，可以拖曳和缩放"' + (AP.sh ? ' style="height:' + AP.sh + 'px"' : '') + '><div class="tw-ap-world" id="ap-world" style="width:' + W + 'px;height:' + H + 'px;' + ap_css() + '">' +
 		'<svg width="' + W + '" height="' + H + '" aria-hidden="true"><defs><linearGradient id="ap-lg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="' + W + '" y2="' + H + '"><stop offset="0" class="s1"/><stop offset="1" class="s2"/></linearGradient></defs>' + p + f + '</svg>' + h + '</div>' +
 		'<div class="tw-ap-zoom"><button type="button" onclick="ap_zoom(1.3)" aria-label="放大">' + '+' + '</button><button type="button" onclick="ap_zoom(1/1.3)" aria-label="缩小">−</button><button type="button" class="all" onclick="ap_home()">全部</button></div>' +
 		'<span class="tw-ap-hint">' + (window.matchMedia('(pointer: coarse)').matches ? '拖曳移动 · 双指缩放' : '拖曳移动 · 点一下后用滚轮缩放') + '</span></div>' +
@@ -192,7 +192,7 @@ function ap_detail() {
 	if (!a) return '';
 	var is = a.role == 'router' ? null : ap_issue(a), kv = [];
 	if (a.role != 'router') kv.push(['接回方式', a.uplink == 'wifi' && !a.up_band ? 'Wi-Fi，还没接上' : a.uplink == 'wifi' ? 'Wi-Fi ' + a.up_band + 'G → ' + U.esc(ap_up(a)) + '，信号' + U.signal(a.up_rssi).label + '（' + a.up_rssi + ' dBm）' : '网络线']);
-	if (a.backup) kv.push(['Wi-Fi 备援', a.backup.on ? (a.failover != null ? '使用中' : '待命' + (a.backup.ready === false ? '（还没连上）' : a.up_bssid || a.backup.to ? '，会接到 ' + U.esc(ap_name(ap_by(a.backup.to)) || ap_up(a)) : '')) : '关闭']);
+	if (a.backup) kv.push(['Wi-Fi 备用', a.backup.on ? (a.failover != null ? '使用中' : '待命' + (a.backup.ready === false ? '（还没连上）' : a.up_bssid || a.backup.to ? '，会接到 ' + U.esc(ap_name(ap_by(a.backup.to)) || ap_up(a)) : '')) : '关闭']);
 	kv.push(['Wi-Fi 频道', '2.4G：' + a.ch24 + '、5G：' + a.ch5], ['MAC', '<span class="tw-num">' + U.esc(a.id) + '</span>'], ['IP', '<span class="tw-num">' + U.esc(a.ip) + '</span>'], ['机型／固件', U.esc(a.model) + (a.fw ? ' · ' + U.esc(a.fw) : '')]);
 	var devs = a.devs || [];
 	return '<div class="tw-ap-panel"><div class="tw-ap-panel-h"><h3>' + U.esc(a.name) + '</h3>' + (is ? U.chip(is.s, is.t) : U.chip('ok', '正常')) +

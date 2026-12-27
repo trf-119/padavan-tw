@@ -1,4 +1,4 @@
-/* padavan-tw 总览：网络现在好不好？要注意什么？（docs/HANDOFF-UI.md 5.5） */
+/* padavan-tw 总览：网络现在好不好？要注意什幺？（docs/HANDOFF-UI.md 5.5） */
 var HM = { health: null, open: null, tick: 0 };
 
 function page_init() {
@@ -36,7 +36,7 @@ function page_init() {
 	}, 5000);
 }
 
-/* ---------- AP 拓朴图：找到两台以上才显示 ---------- */
+/* ---------- AP 拓扑图：找到两台以上才显示 ---------- */
 function hm_ap() {
 	var U = TW, e = U.$('hm-ap'), n = ap_list().length;
 	e.hidden = n < 2;
@@ -131,7 +131,7 @@ function hm_wan_now(r) {
 	}
 	var meta = [];
 	if (r.connected) meta.push((r.isp ? r.isp + ' ' : '') + (r.proto_label || '') + ' 已连接 ' + U.fmtDur(r.uptime_s));
-	if (r.ip4) meta.push((U.isPrivateIp(r.ip4) || U.isCgnatIp(r.ip4) ? '业者给的地址 ' + r.ip4 + '（不是公网 IP）' : '公网 IP ' + r.ip4));
+	if (r.ip4) meta.push((U.isPrivateIp(r.ip4) || U.isCgnatIp(r.ip4) ? '运营商给的地址 ' + r.ip4 + '（不是公网 IP）' : '公网 IP ' + r.ip4));
 	if (meta.length) h += '<div class="tw-small tw-muted">' + U.esc(meta.join(' · ')) + '</div>';
 	U.set('hm-wan', h);
 }
@@ -218,18 +218,18 @@ function hm_dev_row(d) {
 
 /* ---------- DNS ---------- */
 function hm_dns(r) {
-	var U = TW, g = U.guard(r, { unavailable: '这个固件没有黑潮 DNS' });
+	var U = TW, g = U.guard(r, { unavailable: '这个固件没有智能 DNS' });
 	if (g) { U.set('hm-dns', g); return; }
 	var st = !r.enabled ? 'off' : (r.healthy ? 'ok' : (r.running ? 'warn' : 'bad'));
-	var title = !r.enabled ? '使用业者的 DNS' : (r.healthy ? '黑潮 DNS 运作中' : (r.running ? '黑潮 DNS 暂时改用业者 DNS' : '黑潮 DNS 没有运行'));
+	var title = !r.enabled ? '使用运营商的 DNS' : (r.healthy ? '智能 DNS 运作中' : (r.running ? '智能 DNS 暂时改用运营商 DNS' : '智能 DNS 没有运行'));
 	var h = '<div class="tw-inline">' + U.dot(st) + '<b>' + title + '</b></div>';
 	if (r.queries != null) {
 		h += '<div class="tw-grid-metrics">' +
 			U.metric({ label: '今天查找', value: U.num(r.queries), ref: r.p50_ms != null ? '回应中位数 ' + r.p50_ms + ' ms' : (r.hit_pct != null ? '缓存命中 ' + r.hit_pct + ' %' : '') }) +
 			U.metric({ label: '挡下的广告与追踪', value: U.num(r.blocked), ref: r.queries ? '占 ' + Math.round(r.blocked / r.queries * 100) + ' %' : '' }) +
-			U.metric({ label: '换到台湾 CDN', value: U.num(r.cdn_rewrites), ref: '影音、更新下载更快' }) + '</div>';
+			U.metric({ label: '换到中国内地 CDN', value: U.num(r.cdn_rewrites), ref: '影音、更新下载更快' }) + '</div>';
 	} else if (r.enabled) {
-		h += '<div class="tw-partial">' + U.icon('info', 14) + '<span>' + (r.running ? '黑潮 DNS 的统计暂时读不到（可能正在重新启动）' : '黑潮 DNS 没有运行，没有统计') + '</span></div>';
+		h += '<div class="tw-partial">' + U.icon('info', 14) + '<span>' + (r.running ? '智能 DNS 的统计暂时读不到（可能正在重新启动）' : '智能 DNS 没有运行，没有统计') + '</span></div>';
 	}
 	U.set('hm-dns', h);
 }
@@ -259,7 +259,7 @@ function hm_vpn(r) {
 		h = '<div class="tw-inline">' + U.dot(on.length ? 'ok' : 'off') + '<b>' + (on.length ? on.length + ' 台设备连接中' : '目前没有设备连接') + '</b>' +
 			'<span class="tw-small tw-muted">共 ' + r.peers.length + ' 台</span></div>';
 		if (on.length) h += '<div class="tw-small">' + on.slice(0, 3).map(function (p) { return U.esc(p.name); }).join('、') + (on.length > 3 ? ' 等' : '') + '</div>';
-		else if (!r.peers.length) h += '<div class="tw-small tw-muted">还没有设备。<a href="tw_remote.asp#vpn">添加手机或笔电</a></div>';
+		else if (!r.peers.length) h += '<div class="tw-small tw-muted">还没有设备。<a href="tw_remote.asp#vpn">添加手机或笔记本</a></div>';
 		else {
 			var last = r.peers.reduce(function (a, p) { return p.last_handshake_ts > (a ? a.last_handshake_ts : 0) ? p : a; }, null);
 			h += '<div class="tw-small tw-muted">' + (last ? '最近一次：' + U.esc(last.name) + '（' + U.esc(U.fmtAgo(last.last_handshake_ts)) + '）' : '还没有设备连接过') + '</div>';

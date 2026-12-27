@@ -1,7 +1,7 @@
 /*
- * padavan-tw：黑潮 DNS 的「日志」分页（移植自 LuCI log.js，GPL-3.0-or-later，跟到 3.6.11）：
+ * padavan-tw：智能 DNS 的「日志」分页（移植自 LuCI log.js，GPL-3.0-or-later，跟到 3.6.11）：
  * 「出问题了」标记、查找纪录（筛选、一键拷贝给 AI）、运行纪录、带密钥的调试网址。
- * 网域、来源、规则、附注都是外来的文本：一律 esc，当纯文本显示
+ * 域名、来源、规则、附注都是外来的文本：一律 esc，当纯文本显示
  */
 (function (K) {
 	'use strict';
@@ -12,7 +12,7 @@
 	var RESULTS = [['', '全部结果'], ['blocked', '挡掉'], ['fail', '失败'], ['swap', 'CDN 换过节点'], ['miss', '上游'], ['hit', '缓存'], ['stale', '过期数据']];
 	var RANGES = [['5', '最近 5 分钟'], ['15', '15 分钟'], ['60', '60 分钟'], ['0', '全部']];
 	var SHOW = 200, MOST = 5000;	/* 画面上显示几笔；拷贝、下载一次最多几笔 */
-	var OLD = '读不到（黑潮 DNS 没有运行，或版本比 3.6.8 旧）';
+	var OLD = '读不到（智能 DNS 没有运行，或版本比 3.6.8 旧）';
 	var marks = [], last = null, quick = '0', openMark = null, version = '';
 
 	function val(id) { var e = U.$(id); return e ? String(e.value || '').trim() : ''; }
@@ -24,18 +24,18 @@
 	function markOf(id) { return marks.filter(function (m) { return String(m.id) === String(id); })[0] || null; }
 	function markName(m) { return K.time(m.at, 'sec') + (m.note ? '「' + m.note + '」' : ''); }
 
-	/* 给 AI 的文本：格式用黑潮附的 ui-core.js（设置页、LuCI、调试页同一份），这里只准备条件 */
+	/* 给 AI 的文本：格式用智能 DNS附的 ui-core.js（设置页、LuCI、调试页同一份），这里只准备条件 */
 	function output(d, opt, download, name) {
 		var c = window.KuroshioUiCore;
 		if (!d) { U.toast(OLD, 'bad'); return; }
-		if (!c || typeof c.qlogText !== 'function') { U.toast('黑潮 DNS 的版本太旧，没有这个功能（3.6.8 起）', 'bad'); return; }
+		if (!c || typeof c.qlogText !== 'function') { U.toast('智能 DNS 的版本太旧，没有这个功能（3.6.8 起）', 'bad'); return; }
 		opt.version = version || '-';
 		opt.now = Date.now();
 		opt.tz = -new Date().getTimezoneOffset();
 		var text = c.qlogText(d, opt);
 		if (download) K.download(text, name + '-' + stamp() + '.txt'); else return K.copyText(text);
 	}
-	var MARK_TITLE = '黑潮 DNS 查找纪录：「出问题了」标记（给 AI 调试用）';
+	var MARK_TITLE = '智能 DNS 查找纪录：「出问题了」标记（给 AI 调试用）';
 
 	/* ---------- 查找纪录 ---------- */
 	function query(limit) {
@@ -62,7 +62,7 @@
 		if (more > 0) t += ' +' + more;
 		if (e.original) t += '（原 ' + e.original + '）';
 		if (e.cname) t += (t ? '，' : '') + '经 CNAME';
-		/* 3.6.9：CDN 换节点的依据（「CDN 换过，已验证」），文本由黑潮的 ui-core.js 提供；内核还没加载时先不写 */
+		/* 3.6.9：CDN 换节点的依据（「CDN 换过，已验证」），文本由智能 DNS的 ui-core.js 提供；内核还没加载时先不写 */
 		var c = window.KuroshioUiCore;
 		if (e.cdnCheck && c && c.qlogCheck) t += '〔' + c.qlogCheck(e.cdnCheck) + '〕';
 		var res = (QRESULT[e.result] || e.result || '') + (e.rcode ? '（' + (RCODE[e.rcode] || 'rcode ' + e.rcode) + '）' : '');
@@ -85,7 +85,7 @@
 			}
 			var n = (d.entries || []).length;
 			cnt.textContent = n ? '显示最新 ' + K.fmtNum(n) + ' 笔' + (d.total > n ? '（符合的有 ' + K.fmtNum(d.total) + ' 笔）' : '') : '';
-			out.innerHTML = K.table(['时间', '次数', '来源', '网域', '类型', '结果', '延迟', '答案', '答案来源'], (d.entries || []).map(row),
+			out.innerHTML = K.table(['时间', '次数', '来源', '域名', '类型', '结果', '延迟', '答案', '答案来源'], (d.entries || []).map(row),
 				d.enabled || x.q.id ? '没有符合的纪录' : '还没有纪录：先按「暂时打开 60 分钟」', [1, 6]);
 		});
 	}
@@ -140,7 +140,7 @@
 	/* ---------- 带密钥的调试网址 ---------- */
 	function keyNeeds() {
 		var on = function (k) { return String(K.nvGet(k)) === '1'; }, a = ' <a href="#settings">到「基本设置」</a>';
-		if (!K.nvGet('kuroshio_domain') || !on('kuroshio_doh')) return K.note('还不能用：要先填绑定网域，并打开 DoH。' + a, 'warn');
+		if (!K.nvGet('kuroshio_domain') || !on('kuroshio_doh')) return K.note('还不能用：要先填绑定域名，并打开 DoH。' + a, 'warn');
 		if (!on('kuroshio_wan')) return K.note('还没打开「开放给外面使用」，网址只有在家里打得开。' + a, 'warn');
 		return '';
 	}
@@ -166,7 +166,7 @@
 			body: '<p>用手机扫 QR 码，或拷贝网址加入书签。关掉之后就看不到了。</p>' + (qr ? '<p style="text-align:center">' + qr + '</p>' : '') +
 				'<p><input type="text" readonly class="kr-mono" id="kr-key-url" aria-label="调试网址" value="' + esc(link) + '" style="width:100%;box-sizing:border-box"></p>' +
 				'<p><button type="button" class="tw-btn tw-btn-sm" id="kr-key-copy">拷贝网址</button></p>' +
-				(d.url ? '' : K.note('找不到这台的网域，或 DoH 没开：打开之后，在前面接上「https://你的网域:DoH 对外的端口」才能用。', 'warn')) +
+				(d.url ? '' : K.note('找不到这台的域名，或 DoH 没开：打开之后，在前面接上「https://你的域名:DoH 对外的端口」才能用。', 'warn')) +
 				K.note('网址等于钥匙，不要贴到公开的地方。不用了就作废。', 'warn') });
 		var b = U.$('kr-key-copy'), i = U.$('kr-key-url');
 		if (b) b.onclick = function () {
@@ -189,11 +189,11 @@
 					'<div class="tw-actions"><input type="text" id="kr-mark-note" maxlength="100" placeholder="附一句话（例如：某 App 打不开）" aria-label="附一句话" style="margin:0;flex:1 1 16em;max-width:28em">' +
 					K.btn('出问题了', 'markAdd', { primary: true, small: false }) + '</div><div id="kr-marks" style="margin-top:12px"></div>', { id: 'kuroshio-marks' }) +
 
-				K.card('查找纪录', '<p class="tw-lead">每一笔查找的网域、来源、结果与答案。只放在内存，重新开机就没了。要一直记录，到「<a href="#settings">基本设置</a>」打开「查找纪录一律保留」。</p>' +
+				K.card('查找纪录', '<p class="tw-lead">每一笔查找的域名、来源、结果与答案。只放在内存，重启就没了。要一直记录，到「<a href="#settings">基本设置</a>」打开「查找纪录一律保留」。</p>' +
 					'<p class="tw-small" id="kr-q-state" role="status">读取中…</p>' +
 					'<div class="tw-actions"><span id="kr-q-temp">' + K.btn('暂时打开 60 分钟', 'qOn', { arg: '60' }) + '</span><span id="kr-q-off" hidden>' + K.btn('取消暂时打开', 'qOn', { arg: '0' }) + '</span></div>' +
 					'<div class="tw-actions" style="margin-top:12px"><span hidden><select id="kr-q-mark" aria-label="看哪一份纪录" style="margin:0;width:auto;max-width:100%"></select></span>' +
-					inp('kr-q-name', '网域（包含这段文本）', '筛选网域', '16em') +
+					inp('kr-q-name', '域名（包含这段文本）', '筛选域名', '16em') +
 					'<select id="kr-q-result" aria-label="筛选结果" style="margin:0;width:auto">' + RESULTS.map(function (r) { return '<option value="' + r[0] + '">' + r[1] + '</option>'; }).join('') + '</select>' +
 					'<div class="tw-seg" id="kr-q-range" role="group" aria-label="时间范围">' + RANGES.map(function (r) { return '<button type="button" data-kact="qRange" data-arg="' + r[0] + '" aria-pressed="' + (r[0] === '0') + '">' + r[1] + '</button>'; }).join('') + '</div>' +
 					K.btn('刷新', 'qLoad') + '</div>' +
@@ -203,13 +203,13 @@
 					'<span class="tw-small tw-muted" id="kr-q-count"></span></div><div id="kr-qlog" class="kr-qlog" style="margin-top:12px"></div>', { id: 'kuroshio-querylog' }) +
 
 				K.card('运行纪录', '<div class="tw-toolbar"><label class="tw-switch"><input type="checkbox" id="kr-log-follow" checked><span class="tw-track"></span>自动卷到最新</label>' +
-					'<span class="tw-small tw-muted">系统日志里黑潮 DNS 的部分，每 5 秒更新。</span></div>' + K.pre('读取中…', 'kr-log')) +
+					'<span class="tw-small tw-muted">系统日志里智能 DNS 的部分，每 5 秒更新。</span></div>' + K.pre('读取中…', 'kr-log')) +
 
 				K.card('在外面用手机查', '<p class="tw-lead">产生一个带密钥的网址，手机在外面打开就能看查找纪录、按「出问题了」、拷贝给 AI。最多 10 组。</p>' + keyNeeds() +
 					'<div class="tw-actions"><input type="text" id="kr-k-name" maxlength="40" placeholder="名称（例如：我的手机）" aria-label="名称" style="margin:0;max-width:16em">' +
 					'<select id="kr-k-exp" aria-label="期限" style="margin:0;width:auto">' + [['1', '1 天'], ['7', '7 天'], ['30', '30 天'], ['90', '90 天'], ['0', '无期限'], ['until', '到指定时间']].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === '7' ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
 					'<input type="datetime-local" id="kr-k-until" aria-label="到期时间" style="margin:0" hidden>' +
-					'<label class="kr-inline-check"><input type="checkbox" id="kr-k-act" style="margin:0"> 可以操作（清缓存、暂时放行网域）</label>' + K.btn('产生网址', 'keyAdd', { primary: true }) + '</div>' +
+					'<label class="kr-inline-check"><input type="checkbox" id="kr-k-act" style="margin:0"> 可以操作（清缓存、暂时放行域名）</label>' + K.btn('产生网址', 'keyAdd', { primary: true }) + '</div>' +
 					'<div id="kr-dkeys" style="margin-top:12px"></div>', { id: 'kuroshio-dkeys' });
 		},
 		after: function () {

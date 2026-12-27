@@ -3,12 +3,12 @@
  *
  * - TW.api(名称)：依 docs/HANDOFF-UI.md 第 6 节的约定取得 JSON。
  *   先问 /tw_api.asp（B 阶段实作）；没有回应时，改用路由器现有的数据（tw_status.asp 等）组出能给的部分；
- *   都没有就回传 { available: false }，画面显示「功能未提供」，不显示假数据。
+ *   都没有就回程 { available: false }，画面显示「功能未提供」，不显示假数据。
  * - 组件：状态点、结论卡、指针卡、时间串行图（纯 SVG）、清单／卡片、事件时间轴、
- *   套用确认对话框、空状态／加载中／错误／功能未提供、QR 码、可拷贝字段。
+ *   应用确认对话框、空状态／加载中／错误／功能未提供、QR 码、可拷贝字段。
  * - 写入设置：TW.apply()／TW.listAdd()，沿用 /start_apply.htm 的表单机制。
  *
- * 注意：httpd 会处理 .js 里的范本标记，这个文件不能出现「小于号＋百分比」或「小于号＋井字号」的连续字符。
+ * 注意：httpd 会处理 .js 里的范本标记，这个文档不能出现「小于号＋百分比」或「小于号＋井字号」的连续字符。
  */
 var TW = (function () {
 	'use strict';
@@ -83,7 +83,7 @@ var TW = (function () {
 	/* nvram 清单里的 MAC 多半没有冒号（例如 dhcp_staticmac_x 只有 14 字符），比对前先统一 */
 	function macKey(mac) { return String(mac || '').toUpperCase().replace(/[^0-9A-F]/g, ''); }
 	function macColon(mac) { var k = macKey(mac); return k.length == 12 ? k.match(/../g).join(':') : String(mac || ''); }
-	/* 原本遮掉中间两段；家用后台是自己看的，设置固定 IP、跟业者对设备时要完整的（12/16 用户要求），一律完整显示 */
+	/* 原本遮掉中间两段；家用后台是自己看的，设置固定 IP、跟运营商对设备时要完整的（12/16 用户要求），一律完整显示 */
 	function maskMac(mac) { return macColon(mac); }
 	function isPrivateIp(ip) {
 		var a = String(ip || '').split('.').map(function (x) { return parseInt(x, 10); });
@@ -325,7 +325,7 @@ var TW = (function () {
 		var ic = { loading: 'clock', empty: 'info', error: 'alert', unavailable: 'info', warming: 'clock' }[kind] || 'info';
 		return '<div class="tw-state tw-state-' + kind + '" role="status">' + icon(ic, 18) + '<span>' + esc(text || def[kind]) + '</span>' + (extra || '') + '</div>';
 	}
-	/* 回应不能用时，回传对应的状态框；能用则回传 null */
+	/* 回应不能用时，回程对应的状态框；能用则回程 null */
 	function guard(r, opt) {
 		opt = opt || {};
 		if (!r) return stateBox('loading');
@@ -397,7 +397,7 @@ var TW = (function () {
 		return 'WIFI:T:' + t + ';S:' + e(ssid) + ';' + (t == 'nopass' ? '' : 'P:' + e(psk) + ';') + ';';
 	}
 
-	/* ---------- 对话框（套用前说清楚影响：5.3 原则 4） ---------- */
+	/* ---------- 对话框（应用前说清楚影响：5.3 原则 4） ---------- */
 	var dlgResolve = null;
 	function dialog(o) {
 		var d = $id('tw-dialog');
@@ -415,13 +415,13 @@ var TW = (function () {
 		var h = '<h2 id="tw-dialog-title">' + esc(o.title) + '</h2>';
 		if (o.body) h += '<div class="tw-dialog-body">' + o.body + '</div>';
 		if (o.impacts && o.impacts.length) {
-			h += '<div class="tw-impacts"><div class="tw-impacts-title">套用后会发生</div><ul>' +
+			h += '<div class="tw-impacts"><div class="tw-impacts-title">应用后会发生</div><ul>' +
 				o.impacts.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
 		}
 		if (o.confirmText) h += '<label class="tw-confirm-check"><input type="checkbox" id="tw-dialog-check"> ' + esc(o.confirmText) + '</label>';
 		h += '<div class="tw-dialog-actions">';
 		if (o.cancel !== false) h += '<button type="button" class="tw-btn" id="tw-dialog-cancel">' + esc(o.cancel || '取消') + '</button>';
-		h += '<button type="button" class="tw-btn ' + (o.danger ? 'tw-btn-danger' : 'tw-btn-primary') + '" id="tw-dialog-ok"' + (o.confirmText ? ' disabled' : '') + '>' + esc(o.ok || '套用') + '</button></div>';
+		h += '<button type="button" class="tw-btn ' + (o.danger ? 'tw-btn-danger' : 'tw-btn-primary') + '" id="tw-dialog-ok"' + (o.confirmText ? ' disabled' : '') + '>' + esc(o.ok || '应用') + '</button></div>';
 		box.innerHTML = h;
 		d.classList.add('open');
 		var ok = $id('tw-dialog-ok');
@@ -482,7 +482,7 @@ var TW = (function () {
 			return true;
 		};
 		if (o.noConfirm) return Promise.resolve(go());
-		return dialog({ title: o.title || '套用设置？', body: o.body, impacts: o.impacts, ok: o.ok, danger: o.danger, confirmText: o.confirmText, onOk: o.onOk })
+		return dialog({ title: o.title || '应用设置？', body: o.body, impacts: o.impacts, ok: o.ok, danger: o.danger, confirmText: o.confirmText, onOk: o.onOk })
 			.then(function (yes) { return yes ? go() : false; });
 	}
 	/*
@@ -532,7 +532,7 @@ var TW = (function () {
 			});
 		};
 		if (o.noConfirm) return run();
-		return dialog({ title: o.title || '添加项目？', body: o.body, impacts: o.impacts, ok: o.ok || '添加并套用', danger: o.danger, onOk: o.onOk })
+		return dialog({ title: o.title || '添加项目？', body: o.body, impacts: o.impacts, ok: o.ok || '添加并应用', danger: o.danger, onOk: o.onOk })
 			.then(function (yes) { return yes ? run() : false; });
 	}
 
@@ -674,7 +674,7 @@ var TW = (function () {
 			return base().then(function (b) {
 				/* wanlink_status()：0＝已连接，其他是原因代码（同 device-map/internet.asp 的 InetState） */
 				var WAN_ERR = { 1: '没有接上网络线（WAN 孔）', 2: '没有连上上游的 Wi-Fi 基地台', 3: '没有连上移动网络基地台', 4: '网络接口还没就绪',
-					5: '正在向业者取得 IP 地址', 6: '正在等待 PPPoE 拨号连接（账号密码错误也会停在这里）', 7: 'PPPoE 连接没有激活', 8: '没有默认网关',
+					5: '正在向运营商取得 IP 地址', 6: '正在等待 PPPoE 拨号连接（账号密码错误也会停在这里）', 7: 'PPPoE 连接没有激活', 8: '没有默认网关',
 					9: '互联网的网段和家里的局域网络冲突（例如两边都是 192.168.1.x），请改局域网络的 IP' };
 				var o = {
 					connected: b.wanlink_status === 0,
@@ -694,7 +694,7 @@ var TW = (function () {
 					tx_kbps: b.tx_kbps == null ? null : b.tx_kbps,
 					plan_down_kbps: null, plan_up_kbps: null,
 					series: null,
-					/* PPPoE 的 MAN（例如 eth2.2）从调制解调器拿到跟区网同一段的地址，固件没有套用（net_wan.c 的 udhcpc_bound） */
+					/* PPPoE 的 MAN（例如 eth2.2）从调制解调器拿到跟局域网同一段的地址，固件没有应用（net_wan.c 的 udhcpc_bound） */
 					man_conflict: (b.nv.man_err == '1' && b.nv.pppoe_man == '1' && /^\d+\.\d+\.\d+\.\d+$/.test(b.nv.man_ip || '') && b.nv.man_ip != '0.0.0.0') ? { ip: b.nv.man_ip, lan: b.nv.lan_ip || '' } : null
 				};
 				return rstats().then(function (r) {
@@ -792,7 +792,7 @@ var TW = (function () {
 					partial: true
 				};
 				if (!o.running) return withMeta(o, 'base');
-				/* 黑潮 DNS 自己的统计（/api/status 精简版）：查找、挡下、CDN 置换、上游、凭证 */
+				/* 智能 DNS 自己的统计（/api/status 精简版）：查找、挡下、CDN 置换、上游、凭据 */
 				return kuroStatus().then(function (k) {
 					if (!k) return withMeta(o, 'base');
 					var t = (k.stats && k.stats.today) || {}, lat = t.latency || {}, ti = k.tls && k.tls.info;
@@ -805,7 +805,7 @@ var TW = (function () {
 					o.version = k.version || null;
 					o.chained = !!(k.chain && k.chain.state == 'chained');
 					o.upstreams = (k.upstreams || []).map(function (u) {
-						var role = { pinned: '固定', auto: '自动', fallback: '备援', chain: '上游黑潮' }[u.role] || u.role || '';
+						var role = { pinned: '固定', auto: '自动', fallback: '备用', chain: '上游智能 DNS' }[u.role] || u.role || '';
 						return { name: u.id, addr: role, ok: !u.paused && (u.ok > 0 || !u.fail), ms: u.avgMs != null ? Math.round(u.avgMs) : null, paused: !!u.paused };
 					});
 					if (ti && ti.daysLeft != null) o.cert_expiry_ts = Math.round(Date.now() / 1000 + ti.daysLeft * 86400);
@@ -819,8 +819,8 @@ var TW = (function () {
 				var ip = b.wanlink_ip4_wan || '';
 				var o = { wan_ip: ip, public_ip: null, method: 'wan_ip' };
 				if (!ip || ip == '0.0.0.0') { o.cgnat = null; o.reason = '互联网还没有连接，无法判断'; }
-				else if (isCgnatIp(ip)) { o.cgnat = true; o.kind = 'cgnat'; o.reason = '路由器拿到的地址 ' + ip + ' 属于业者共用地址（100.64.0.0/10）'; }
-				else if (isPrivateIp(ip)) { o.cgnat = true; o.kind = 'double_nat'; o.reason = '路由器拿到的是私人地址 ' + ip + '：前面还有一台路由器或调制解调器在做路由（双层 NAT），也可能是业者共用地址'; }
+				else if (isCgnatIp(ip)) { o.cgnat = true; o.kind = 'cgnat'; o.reason = '路由器拿到的地址 ' + ip + ' 属于运营商共用地址（100.64.0.0/10）'; }
+				else if (isPrivateIp(ip)) { o.cgnat = true; o.kind = 'double_nat'; o.reason = '路由器拿到的是私人地址 ' + ip + '：前面还有一台路由器或调制解调器在做路由（双层 NAT），也可能是运营商共用地址'; }
 				else { o.cgnat = false; o.reason = '路由器直接拿到公网地址 ' + ip; }
 				return withMeta(o, 'base');
 			});
@@ -851,7 +851,7 @@ var TW = (function () {
 			});
 		}
 	};
-	/* 黑潮 DNS 的 /api/status 精简版（总览、互联网、远程页共用；25 秒内重用） */
+	/* 智能 DNS 的 /api/status 精简版（总览、互联网、远程页共用；25 秒内重用） */
 	var kuroCache = null;
 	function kuroStatus() {
 		if (kuroCache && Date.now() - kuroCache.t < 25000) return kuroCache.p;
@@ -894,7 +894,7 @@ var TW = (function () {
 		var ct = router.conntrack_count && router.conntrack_max ? router.conntrack_count / router.conntrack_max : 0;
 		if (ct > 0.9) { rs = 'bad'; rsum += '、连接追踪表快满了'; }
 		seg.push({ id: 'router', label: '路由器', state: rs, summary: rsum, evidence: '已运作 ' + fmtUp(router.uptime_s), actions: [] });
-		seg.push({ id: 'isp', label: '业者', state: wan.connected ? 'ok' : 'bad',
+		seg.push({ id: 'isp', label: '运营商', state: wan.connected ? 'ok' : 'bad',
 			summary: wan.connected ? '已连接 ' + fmtDur(wan.uptime_s) : '没有连接',
 			evidence: (wan.proto_label || '') + (wan.ip4 ? ' · ' + wan.ip4 : '') + (wan.ether ? ' · 网络线 ' + wan.ether : ''),
 			actions: wan.connected ? [] : [{ label: '检查互联网设置', href: 'tw_internet.asp' }] });
@@ -905,16 +905,16 @@ var TW = (function () {
 			if (ist == 'ok' && (lat.current_ms > lat.baseline_ms * 3 + 20 || lat.loss_pct >= 5)) ist = 'warn';
 		} else iev = lat && lat.warming_up ? '延迟数据收集中' : (lat && lat.reason == 'disabled' ? '延迟监测已关闭（诊断页可打开）' : '');
 		seg.push({ id: 'internet', label: '互联网', state: ist,
-			summary: wan.internet == 'ok' ? (ist == 'warn' ? '连得到外面，但延迟或掉包偏高' : '连得到外面') : (wan.internet == 'warn' ? '侦测中或不稳定' : '连不到外面'),
+			summary: wan.internet == 'ok' ? (ist == 'warn' ? '连得到外面，但延迟或掉包偏高' : '连得到外面') : (wan.internet == 'warn' ? '检测中或不稳定' : '连不到外面'),
 			evidence: iev, actions: ist == 'warn' ? [{ label: '看延迟纪录', href: 'tw_diag.asp#latency' }] : [] });
 		if (dns && dns.available !== false) {
 			var ds = !dns.enabled ? 'off' : (dns.healthy ? 'ok' : (dns.running ? 'warn' : 'bad'));
 			seg.push({ id: 'dns', label: 'DNS', state: ds,
-				summary: !dns.enabled ? '使用业者 DNS' : (dns.healthy ? '黑潮 DNS 运作中' : (dns.running ? '黑潮 DNS 暂时改用业者 DNS' : '黑潮 DNS 没有运行')),
+				summary: !dns.enabled ? '使用运营商 DNS' : (dns.healthy ? '智能 DNS 运作中' : (dns.running ? '智能 DNS 暂时改用运营商 DNS' : '智能 DNS 没有运行')),
 				evidence: dns.queries != null ? '今天 ' + dns.queries + ' 笔查找、挡下 ' + dns.blocked + ' 笔' + (dns.p50_ms != null ? '、回应中位数 ' + dns.p50_ms + ' ms' : '') : '',
 				actions: [{ label: 'DNS 设置', href: 'tw_internet.asp#dns' }] });
 		} else {
-			seg.push({ id: 'dns', label: 'DNS', state: 'unknown', summary: '使用业者 DNS', evidence: '', actions: [] });
+			seg.push({ id: 'dns', label: 'DNS', state: 'unknown', summary: '使用运营商 DNS', evidence: '', actions: [] });
 		}
 		var bad = seg.filter(function (s) { return s.state == 'bad'; }), warn = seg.filter(function (s) { return s.state == 'warn'; });
 		var headline, level;
@@ -938,7 +938,7 @@ var TW = (function () {
 
 	/*
 	 * 取得数据：先 B 阶段的 API，再路由器现有数据，最后「功能未提供」
-	 * 回传的对象一定有 ok／available／warming_up／ts／_source（api｜base｜none）
+	 * 回程的对象一定有 ok／available／warming_up／ts／_source（api｜base｜none）
 	 */
 	function api(name, params) {
 		return fromApi(name, params).catch(function () { return null; }).then(function (r) {
@@ -969,8 +969,8 @@ var TW = (function () {
 		});
 	}
 	function rebootRouter() {
-		return dialog({ title: '重新开机？', ok: '重新开机', danger: true,
-			impacts: ['路由器重新开机约 1～2 分钟', 'Wi-Fi 与互联网在这段时间都不能用', '开机完成后这个页面会自动重新加载'] }).then(function (yes) {
+		return dialog({ title: '重启？', ok: '重启', danger: true,
+			impacts: ['路由器重启约 1～2 分钟', 'Wi-Fi 与互联网在这段时间都不能用', '开机完成后这个页面会自动重新加载'] }).then(function (yes) {
 			if (!yes) return false;
 			if (typeof showLoading === 'function') showLoading(typeof board_boot_time == 'function' ? board_boot_time() : 60, 'waiting');
 			fetch('/apply.cgi', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'action_mode=+Reboot+' });
@@ -978,7 +978,7 @@ var TW = (function () {
 			return true;
 		});
 	}
-	/* 等路由器真的关掉又回来才重新加载（Padavan 的进度条只会在时间到时把遮罩收起来，不会重新加载） */
+	/* 等路由器真的关掉又回来才重新加载（Padavan 的进度条只会在时间到时把掩码收起来，不会重新加载） */
 	function waitRouterBack() {
 		var sawDown = false, t0 = Date.now();
 		function ping() {
@@ -1015,7 +1015,7 @@ var TW = (function () {
 	 * 上面的卡片加载后会把区块往下推，所以 0.4、1.2 秒再对齐一次；用户自己卷动了就不再拉回 */
 	function goHash(h) {
 		h = h || location.hash;
-		if (!h || h.length < 2 || window.TW_HASH_ROUTE) return;	/* 黑潮页用 # 切换分页，不是区块 */
+		if (!h || h.length < 2 || window.TW_HASH_ROUTE) return;	/* 智能 DNS页用 # 切换分页，不是区块 */
 		var id = decodeURIComponent(h.slice(1)), tries = 0, moved = false;
 		var stop = function () { moved = true; };
 		window.addEventListener('wheel', stop, { once: true, passive: true });

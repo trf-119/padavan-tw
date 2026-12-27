@@ -38,7 +38,7 @@ function as_stop() {
 	TW.dialog({ title: '停止同步？', ok: '停止', body: '<p>' + (src ? '各台保留现在的名称和密码，之后改这台不会再影响其他台。' : '这台保留现在的名称和密码，之后不再跟着来源改。') + '</p>' }).then(function (y) { if (y) as_set('off').then(function (ok) { if (ok) AP.draw(); }); });
 }
 
-var AS_ST = { ok: ['ok', '已同步'], wait: ['info', '更新中'], err: ['bad', '没有套用'], off: ['warn', '没有回应'] };
+var AS_ST = { ok: ['ok', '已同步'], wait: ['info', '更新中'], err: ['bad', '没有应用'], off: ['warn', '没有回应'] };
 function as_card(role) {
 	var U = TW, s = as_sync(), h, src, kids;
 	if (!s) return '';
@@ -64,16 +64,16 @@ function as_card(role) {
 	return U.card({ id: 'sync', title: 'Wi-Fi 同步', body: h + '</div>' });
 }
 
-/* ---------- 来源替其他台改名、换频道、重新开机（点图上那台） ---------- */
+/* ---------- 来源替其他台改名、换频道、重启（点图上那台） ---------- */
 function as_actions(a) {
 	var U = TW, m = as_member(a.id);
 	if (a.self || !a.online || !m || m.state == 'off') return '';
-	return '<div class="tw-actions">' + U.button('改名', { small: true, onclick: 'as_name()' }) + U.button('换频道', { small: true, onclick: 'as_chan()' }) + U.button('重新开机', { small: true, onclick: 'as_reboot()' }) + '</div>';
+	return '<div class="tw-actions">' + U.button('改名', { small: true, onclick: 'as_name()' }) + U.button('换频道', { small: true, onclick: 'as_chan()' }) + U.button('重启', { small: true, onclick: 'as_reboot()' }) + '</div>';
 }
 function as_cmd(o, msg) { return as_post(o).then(function (ok) { if (ok) TW.toast(msg, 'ok'); return ok; }); }
 function as_name() {
 	var a = ap_by(AP.sel);
-	TW.dialog({ title: '改名', ok: '保存', body: '<div class="tw-field"><label for="as-name">这台叫什么</label><input type="text" id="as-name" maxlength="10" value="' + TW.esc(a.name) + '"></div>', onOk: function () {
+	TW.dialog({ title: '改名', ok: '保存', body: '<div class="tw-field"><label for="as-name">这台叫什幺</label><input type="text" id="as-name" maxlength="10" value="' + TW.esc(a.name) + '"></div>', onOk: function () {
 		var v = TW.$('as-name').value.trim();
 		if (!v || new Blob([v]).size > 32) { TW.toast('请输入 1～10 个字', 'bad'); return false; }
 		as_cmd({ op: 'cmd', id: a.id, 'do': 'name', name: v }, '已送出，约 10 秒后更新');
@@ -83,7 +83,7 @@ var AS_CH5 = [36, 40, 44, 48, 52, 56, 60, 64, 100, 104, 108, 112, 116, 120, 124,
 function as_chan() {
 	var a = ap_by(AP.sel), U = TW, sel = function (id, l, cur) { return '<select id="' + id + '">' + l.map(function (c) { return '<option' + (c == cur ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select>'; };
 	var up = a.uplink == 'wifi' || (a.backup && a.backup.on) ? a.up_band : 0;
-	U.dialog({ title: '「' + ap_name(a) + '」换频道', ok: '套用', impacts: ['有改的频段会中断约 20 秒'],
+	U.dialog({ title: '「' + ap_name(a) + '」换频道', ok: '应用', impacts: ['有改的频段会中断约 20 秒'],
 		body: (up == 2 ? '' : '<div class="tw-field"><label for="as-c2">2.4G</label>' + sel('as-c2', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], a.ch24) + '</div>') + (up == 5 ? '' : '<div class="tw-field"><label for="as-c5">5G</label>' + sel('as-c5', AS_CH5, a.ch5) + '</div>') + (up ? '<p class="tw-small tw-muted">' + (up == 5 ? '5G' : '2.4G') + ' 用来接回上一台，频道跟着上一台。</p>' : ''),
 		onOk: function () {
 			var b2 = U.$('as-c2'), b5 = U.$('as-c5'), q = [];
@@ -97,10 +97,10 @@ function as_chan_send(q) {
 }
 function as_reboot() {
 	var a = ap_by(AP.sel);
-	TW.dialog({ title: '「' + ap_name(a) + '」重新开机？', ok: '重新开机', impacts: ['连在这台的设备会断线约 2 分钟'] }).then(function (y) { if (y) as_cmd({ op: 'cmd', id: a.id, 'do': 'reboot' }, '已送出'); });
+	TW.dialog({ title: '「' + ap_name(a) + '」重启？', ok: '重启', impacts: ['连在这台的设备会断线约 2 分钟'] }).then(function (y) { if (y) as_cmd({ op: 'cmd', id: a.id, 'do': 'reboot' }, '已送出'); });
 }
 
-/* ---------- 频道互相干扰：算出怎么错开，用户确认才换 ---------- */
+/* ---------- 频道互相干扰：算出怎幺错开，用户确认才换 ---------- */
 function as_block(b, ch) { return b == 2 ? (ch <= 3 ? 1 : ch <= 8 ? 6 : 11) : ch >= 149 ? 149 : 36 + Math.floor((ch - 36) / 16) * 16; }
 function as_plan() {
 	var plan = [], up = function (a, b) { return a.role != 'router' && a.up_band == b; };

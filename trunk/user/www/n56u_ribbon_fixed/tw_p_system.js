@@ -25,7 +25,7 @@ function sy_fw_card() {
 	var U = TW;
 	return U.card({ id: 'firmware', title: '固件更新', body: '<dl class="tw-kv"><dt>目前版本</dt><dd>' + U.esc(U.unent(NV.firmver)) + '</dd><dt>已运作</dt><dd id="sy-uptime">--</dd></dl>' +
 		'<div id="sy-fw"></div><div class="tw-actions">' + U.button('检查更新', { icon: 'search', id: 'sy-fw-btn', onclick: 'sy_fw_check()' }) +
-		U.button('选择文件更新', { icon: 'upload', href: 'tw_firmware.asp' }) + '</div>' +
+		U.button('选择文档更新', { icon: 'upload', href: 'tw_firmware.asp' }) + '</div>' +
 		'<div class="tw-small tw-muted">「检查更新」由这个浏览器向 GitHub 查找，路由器本身不需要连外。更新前请先备份设置。</div>' });
 }
 function sy_fw_show(r) {
@@ -35,7 +35,7 @@ function sy_fw_show(r) {
 	else if (r.error) h = U.stateBox('error', '无法连到 GitHub（' + r.error + '）。这台电脑要能上网才查得到。');
 	else if (r.none) h = U.stateBox('empty', '还没有发布正式版本。测试版可以在 GitHub Actions 下载。') + '<div class="tw-actions">' + U.button('打开 GitHub', { small: true, href: 'https://github.com/' + SY.repo + '/actions' }) + '</div>';
 	else {
-		// 版本字符串是「内核版本-编号_提交」，没有发布日期：用发布文件名里的提交编号（-<7 码>.trx）判断是不是同一版
+		// 版本字符串是「内核版本-编号_提交」，没有发布日期：用发布文档名里的提交编号（-<7 码>.trx）判断是不是同一版
 		var cur = U.unent(NV.firmver), tag = r.tag_name || '', m = /_([0-9a-f]{7})$/.exec(cur), sha = m && m[1];
 		var same = !!tag && (cur.indexOf(tag.replace(/^v/, '')) >= 0 || !!sha && (r.assets || []).some(function (a) { return String(a.name || '').indexOf('-' + sha + '.trx') >= 0; }));
 		// 测试版（GitHub Actions 编的）比最新正式版还新时不叫人「更新」回旧版（12/16 CR6608 刷 cc83912 后显示「有新版本」）
@@ -54,7 +54,7 @@ function sy_fw_check() {
 	var b = TW.$('sy-fw-btn'); b.disabled = true;
 	sy_fw_show({ loading: true });
 	TW.latestRelease(SY.repo).then(function (r) {
-		// 目前的提交跟最新正式版比（GitHub compare：ahead／identical／behind／diverged）；查不到就照旧只比文件名
+		// 目前的提交跟最新正式版比（GitHub compare：ahead／identical／behind／diverged）；查不到就照旧只比文档名
 		var m = /_([0-9a-f]{7})$/.exec(TW.unent(NV.firmver)), tag = r && r.tag_name;
 		if (!m || !tag) return r;
 		return fetch('https://api.github.com/repos/' + SY.repo + '/compare/' + encodeURIComponent(tag) + '...' + m[1], { cache: 'no-store', credentials: 'omit' })
@@ -87,7 +87,7 @@ function sy_pwd_apply() {
 	if (a != b) { err.textContent = '两次输入的密码不一样'; return; }
 	if (/[^\x21-\x7e]/.test(a)) { err.textContent = '只能用英文本母、数字与符号（不能有空白或中文）'; return; }
 	U.apply({ sid: 'General;', fields: { http_passwd: a }, title: '变更管理密码？', danger: true, ok: '变更密码',
-		impacts: ['套用后要用新密码重新登录这个后台', 'SSH 登录密码也会一起改', '忘记密码只能按路由器的 Reset 键恢复原厂设置'],
+		impacts: ['应用后要用新密码重新登录这个后台', 'SSH 登录密码也会一起改', '忘记密码只能按路由器的 Reset 键恢复原厂设置'],
 		confirmText: '我已经记下新密码' });
 }
 
@@ -95,13 +95,13 @@ function sy_pwd_apply() {
 function sy_reboot_card() {
 	var U = TW, s = NV.rb || '11111110400', on = NV.rb_on == '1';
 	var hh = s.substr(7, 2) || '04', mm = s.substr(9, 2) || '00';
-	var b = '<label class="tw-switch"><input type="checkbox" id="sy-rb"' + (on ? ' checked' : '') + '><span class="tw-track"></span>定时重新开机</label>' +
+	var b = '<label class="tw-switch"><input type="checkbox" id="sy-rb"' + (on ? ' checked' : '') + '><span class="tw-track"></span>定时重启</label>' +
 		'<div class="tw-field"><span class="tw-field-label">哪几天</span><div class="tw-inline">' + SY_DAYS.map(function (d, i) {
 			return '<label class="tw-small" style="display:inline-flex;gap:4px;align-items:center;min-height:36px"><input type="checkbox" id="sy-rb-d' + i + '"' + (s.charAt(i) == '1' ? ' checked' : '') + '>周' + d + '</label>';
 		}).join('') + '</div></div>' +
 		'<div class="tw-field"><label for="sy-rb-t">时间</label><input type="time" id="sy-rb-t" value="' + hh + ':' + mm + '" style="width:140px"></div>' +
 		'<div class="tw-help">长时间运作偶尔会变慢的话可以开。重开机约 1～2 分钟不能上网，建议挑半夜。</div>' +
-		'<div class="tw-actions">' + U.button('套用', { onclick: 'sy_reboot_apply()' }) + '</div>';
+		'<div class="tw-actions">' + U.button('应用', { onclick: 'sy_reboot_apply()' }) + '</div>';
 	return U.card({ id: 'reboot-sched', title: '定时重开机', body: b });
 }
 function sy_reboot_apply() {
@@ -109,8 +109,8 @@ function sy_reboot_apply() {
 	for (var i = 0; i < 7; i++) days += U.$('sy-rb-d' + i).checked ? '1' : '0';
 	if (on && days == '0000000') { U.toast('请至少选一天', 'bad'); return; }
 	var v = days + ('0' + t[0]).slice(-2) + ('0' + t[1]).slice(-2);
-	U.apply({ sid: 'General;', fields: { reboot_schedule_enable: on ? '1' : '0', reboot_schedule: v }, title: '套用定时重开机？',
-		impacts: [on ? '每周' + SY_DAYS.filter(function (d, i) { return days.charAt(i) == '1'; }).join('、') + ' ' + t.join(':') + ' 自动重开机，约 1～2 分钟不能上网' : '关闭定时重开机', '套用时不会重开机'] });
+	U.apply({ sid: 'General;', fields: { reboot_schedule_enable: on ? '1' : '0', reboot_schedule: v }, title: '应用定时重开机？',
+		impacts: [on ? '每周' + SY_DAYS.filter(function (d, i) { return days.charAt(i) == '1'; }).join('、') + ' ' + t.join(':') + ' 自动重开机，约 1～2 分钟不能上网' : '关闭定时重开机', '应用时不会重开机'] });
 }
 
 /* ---------- 时间 ---------- */
@@ -145,7 +145,7 @@ function sy_mem_card() {
 	var U = TW, on = NV.zram_st == '1';
 	return U.card({ id: 'memory', title: '内存', body: '<div class="tw-field"><label for="sy-zram">压缩内存</label><div class="tw-inline"><select id="sy-zram" style="width:auto">' +
 		SY_ZRAM.map(function (o) { return '<option value="' + o[0] + '"' + (NV.zram == o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
-		U.button('套用', { small: true, onclick: 'sy_zram_apply()' }) + '</div>' +
+		U.button('应用', { small: true, onclick: 'sy_zram_apply()' }) + '</div>' +
 		(NV.zram != '0' || on ? '<div class="tw-small">目前：<b>' + (on ? '开着' : '没开') + '</b>' + (NV.zram == '0' ? '（等空间足够把数据搬回来就会关）' : NV.zram == '2' && !on ? '（内存还够用）' : '') + '</div>' : '') +
 		'<div class="tw-help">把很久没用到的数据压缩后留在内存里，腾出空间。压缩要多用一点 CPU，所以平常不开。<br>「自动」：可用内存低于 10% 才开；关之前会先算数据搬回来放不放得下，要能剩 20% 以上并维持 10 分钟才关，不会一直开开关关。</div></div>' });
 }
@@ -159,7 +159,7 @@ function sy_zram_apply() {
 /* ---------- CPU 频率（自动超频，docs/AUTO-OC.md） ---------- */
 /*
  * 状态：/tw_api.asp?q=cpuoc（rc 的 tw-oc status-json）；开始／取消：POST /tw_oc_api.cgi op=start|cancel。
- * 校准时路由器会重开好几次：读不到状态时显示「重新开机中」，每 3 秒自动重试，回来后接着显示进度。
+ * 校准时路由器会重开好几次：读不到状态时显示「重启中」，每 3 秒自动重试，回来后接着显示进度。
  * sy_oc_render(r) 只把数据变成 HTML，docs/mockup-cpu-freq.html 用假数据调用它
  */
 var SY_OC = { r: null, fail: 0, failSince: 0, busy: false, poller: null };
@@ -207,7 +207,7 @@ function sy_oc_downs(s) {
 	var why = { calc: '背景检查发现计算错误', crash: '开机后 10 分钟内连续当机两次', power: '刚换频率不久又断电或当机' };
 	return String(s || '').split(' ').filter(Boolean).map(function (e) {
 		var a = e.split(':');
-		return { ts: +a[0], text: sy_oc_date(+a[0]) + ' ' + (why[a[3]] || '侦测到不稳定') + '，自动从 ' + a[1] + ' 降到 ' + a[2] + ' MHz' };
+		return { ts: +a[0], text: sy_oc_date(+a[0]) + ' ' + (why[a[3]] || '检测到不稳定') + '，自动从 ' + a[1] + ' 降到 ' + a[2] + ' MHz' };
 	}).reverse();
 }
 /* 校准纪录「1020:ok,1040:calc,1040:c-ok」→ 小标签 */
@@ -221,17 +221,17 @@ function sy_oc_hist(s) {
 		return '<li' + (ok ? '' : ' style="background:var(--warn-soft);color:var(--text)"') + '>' + TW.esc(a[0] + ' MHz ' + (name[a[1]] || a[1])) + '</li>';
 	}).join('') + '</ol>';
 }
-/* 上一次校准没有正常完成时的说明：发生什么、现在安不安全、可以怎么做 */
+/* 上一次校准没有正常完成时的说明：发生什幺、现在安不安全、可以怎幺做 */
 function sy_oc_last_note(r) {
 	var cur = sy_oc_mhz(r.applied || r.cpu), last = r.last || '';
 	var m = {
 		interrupted: ['warn', '上次的自动超频在中途被打断（可能是停电或拔了电源）。', '已经回到原本的 ' + cur + '，现在可以正常使用。想要的话可以挑没人用网络的时候再测一次。'],
-		cancel: ['', '上次的自动超频已经取消。', '已经回到原本的 ' + cur + '，什么都不用做。'],
+		cancel: ['', '上次的自动超频已经取消。', '已经回到原本的 ' + cur + '，什幺都不用做。'],
 		moved: ['warn', '设置档是从别台路由器还原的，那台的超频结果不适用这台。', '已经改用 1000 MHz，可以正常使用；需要的话请重新测试。'],
 		range: ['warn', '设置的频率不在这台能用的范围内。', '已经改用 1000 MHz，可以正常使用；需要的话请重新测试。'],
 		tries: ['warn', '超频后的频率开机不稳定。', '已经改用 1000 MHz，可以正常使用；需要的话请重新测试。']
 	}[last];
-	if (!m && last.indexOf('error') === 0) m = ['warn', '上次的自动超频没有完成（' + (last.split(':')[1] == 'setup' ? '测试程序无法运行，可能是内存不够' : '原因：' + last.slice(6)) + '）。', '已经回到原本的 ' + cur + '，可以正常使用；可以稍后再试一次。'];
+	if (!m && last.indexOf('error') === 0) m = ['warn', '上次的自动超频没有完成（' + (last.split(':')[1] == 'setup' ? '测试进程无法运行，可能是内存不够' : '原因：' + last.slice(6)) + '）。', '已经回到原本的 ' + cur + '，可以正常使用；可以稍后再试一次。'];
 	if (!m) return '';
 	return '<div class="tw-note' + (m[0] ? ' tw-s-' + m[0] : '') + '"><b>' + TW.esc(m[1]) + '</b>' + TW.esc(m[2]) + '</div>';
 }
@@ -245,12 +245,12 @@ function sy_oc_render(r, net) {
 		var wasCal = r && (r.cal || (r.start && /check|stop|reboot/.test(r.start.stage)));
 		if (!wasCal) return U.stateBox('error', '读不到 CPU 频率的状态，稍后会自动重试');
 		if (net.down < 900)
-			return U.conclusion({ state: 'unknown', title: '路由器正在重新开机（自动超频的一部分）',
+			return U.conclusion({ state: 'unknown', title: '路由器正在重启（自动超频的一部分）',
 				sub: '每测一级都会重开一次，约 1～2 分钟。这个页面会自己重新连接，不用关掉。已经等了 ' + U.esc(sy_oc_dur(net.down)) }) +
 				'<div class="tw-bar" style="margin-top:12px" aria-hidden="true"><i style="width:' + Math.min(100, net.down / 1.2) + '%"></i></div>';
 		return U.conclusion({ state: 'warn', title: '路由器已经 ' + sy_oc_dur(net.down) + ' 没有回应',
 			sub: '可能是测试的频率太高，整台停住了。频率太高时连负责自动重开的看门狗也会跟着停，这时灯会全暗、机身摸起来是凉的，不会自己回来。' }) +
-			'<div class="tw-note tw-s-warn" style="margin-top:12px"><b>怎么办：</b>拔掉电源 10 秒再插回去。路由器会先用安全的 1000 MHz 开机，记得刚刚在测哪一级，把那一级记成「当机」，' +
+			'<div class="tw-note tw-s-warn" style="margin-top:12px"><b>怎幺办：</b>拔掉电源 10 秒再插回去。路由器会先用安全的 1000 MHz 开机，记得刚刚在测哪一级，把那一级记成「当机」，' +
 			'自动往下退两级做 1 小时确认，然后完成测试，不用再按一次「开始」。设置不会受影响。</div>';
 	}
 	if (!r) return U.stateBox('loading');
@@ -260,7 +260,7 @@ function sy_oc_render(r, net) {
 	if (!r.enabled) {
 		if (r.nopage)
 			return U.conclusion({ state: 'warn', title: '这台暂时不能自动超频，固定使用 ' + sy_oc_mhz(r.cpu),
-				sub: '换频率需要在重新开机时记住一小段数据，但这台的开机程序会把它清掉，所以没办法安全地换频率。目前运作正常，不用处理。' });
+				sub: '换频率需要在重启时记住一小段数据，但这台的开机进程会把它清掉，所以没办法安全地换频率。目前运作正常，不用处理。' });
 		return U.conclusion({ state: 'off', title: '目前使用 ' + sy_oc_mhz(r.cpu),
 			sub: '这台路由器（或这个固件）不支持自动超频' + (r.reason ? '（' + U.esc(r.reason) + '）' : '') + '。' });
 	}
@@ -270,10 +270,10 @@ function sy_oc_render(r, net) {
 
 	/* 按了开始，还在检查、准备重开 */
 	if (r.start && /check|stop|reboot/.test(r.start.stage) && r.uptime - r.start.t < 300) {
-		var st = { check: '正在检查目前的频率（约 15 秒）', stop: '正在暂停黑潮 DNS、保存设置', reboot: '准备重新开机，进入校准模式' }[r.start.stage];
+		var st = { check: '正在检查目前的频率（约 15 秒）', stop: '正在暂停智能 DNS、保存设置', reboot: '准备重启，进入校准模式' }[r.start.stage];
 		return U.conclusion({ state: 'unknown', title: '自动超频准备中', sub: U.esc(st) }) +
 			'<ol class="tw-steps" style="margin-top:12px">' + ['check', 'stop', 'reboot'].map(function (k, i) {
-				return '<li' + (k == r.start.stage ? ' class="on"' : '') + '>' + ['检查目前频率', '暂停黑潮', '重新开机'][i] + '</li>';
+				return '<li' + (k == r.start.stage ? ' class="on"' : '') + '>' + ['检查目前频率', '暂停智能 DNS', '重启'][i] + '</li>';
 			}).join('') + '</ol><div class="tw-actions">' + (r.start.stage != 'reboot' ? U.button('取消', { onclick: 'sy_oc_cancel()' }) : '') + '</div>';
 	}
 
@@ -293,11 +293,11 @@ function sy_oc_render(r, net) {
 	if (r.dn) h += '<div class="tw-note tw-s-warn" style="margin-top:12px"><b>刚刚自动降频：</b>背景检查在 ' + r.dn.from + ' MHz 发现计算错误，已经改用 ' + r.dn.to + ' MHz。确认新频率正常后会记录下来。</div>';
 	if (r.start && r.start.stage == 'error' && r.uptime - r.start.t < 900) {
 		var em = { precheck: '开始前检查目前的频率时发现计算错误，所以没有开始测试' + (cur > r.base ? '，并且已经自动降一级' : '') + '。',
-			setup: '测试程序无法运行（可能是内存不够），没有开始。可以稍后再试。', busy: '背景检查正在进行，请过一分钟再按一次。',
+			setup: '测试进程无法运行（可能是内存不够），没有开始。可以稍后再试。', busy: '背景检查正在进行，请过一分钟再按一次。',
 			nopage: '这台暂时不能自动超频。', kernel: '内核不接受设置，没有开始。' }[r.start.msg] || '没有开始（' + U.esc(r.start.msg) + '）。';
 		h += '<div class="tw-note tw-s-warn" style="margin-top:12px"><b>上次按的「开始」没有运行：</b>' + U.esc(em) + '目前频率不变，网络正常。</div>';
 	} else if (r.start && r.start.stage == 'cancel' && r.uptime - r.start.t < 600)
-		h += '<div class="tw-note" style="margin-top:12px">已经取消，什么都没有改。</div>';
+		h += '<div class="tw-note" style="margin-top:12px">已经取消，什幺都没有改。</div>';
 	h += sy_oc_last_note(r) ? '<div style="margin-top:12px">' + sy_oc_last_note(r) + '</div>' : '';
 
 	h += '<dl class="tw-kv" style="margin-top:16px"><dt>目前频率</dt><dd>' + sy_oc_mhz(r.cpu || cur) + '</dd>' +
@@ -332,7 +332,7 @@ function sy_oc_render_cal(r) {
 	var title = confirm ? '正在确认 ' + cur + ' MHz 能长时间稳定' : '正在测试 ' + cur + ' MHz';
 	var sub = confirm ? '已经找到极限附近：' + (p.F ? p.F + ' MHz 出错，' : '') + '现在用 1 小时确认 ' + cur + ' MHz 没问题'
 		: (pass > base ? '已通过 ' + pass + ' MHz，' : '从 ' + base + ' MHz 开始，') + '这是第 ' + stepNo + ' 级';
-	var ph = { warmup: '热机中（让芯片热起来，最容易出问题的时候）', load: '压力测试与验算中', mixed: '压力测试与验算中（加上加密连接）', idle: '闲置一段时间再检查', toggle: '忙碌与闲置快速切换中', done: '这一级测完了，准备重新开机' }[t.phase] || '正在开机、准备测试';
+	var ph = { warmup: '热机中（让芯片热起来，最容易出问题的时候）', load: '压力测试与验算中', mixed: '压力测试与验算中（加上加密连接）', idle: '闲置一段时间再检查', toggle: '忙碌与闲置快速切换中', done: '这一级测完了，准备重启' }[t.phase] || '正在开机、准备测试';
 	var pct = total ? Math.min(100, Math.round(done * 100 / total)) : 0;
 	var h = U.conclusion({ state: 'unknown', title: title, sub: U.esc(sub) });
 	h += '<div style="margin-top:14px"><div class="tw-small" style="display:flex;justify-content:space-between;gap:8px"><span>' + U.esc(ph) + '</span><span class="tw-num">' + pct + '%</span></div>' +
@@ -342,7 +342,7 @@ function sy_oc_render_cal(r) {
 		'<dt>预估还要</dt><dd>' + (confirm ? '约 ' + U.esc(sy_oc_dur(left)) : '至少 ' + U.esc(sy_oc_dur(left)) + '（往上还能过几级不知道，每多一级约 ' + Math.round((boot + warm + durUp) / 60) + ' 分钟）') + '</dd>' +
 		(p.F ? '<dt>开始出错</dt><dd>' + p.F + ' MHz（' + ({ crash: '当机', hang: '当机，整台停住、拔电后才恢复' }[p.Ft] || '计算错误') + '）</dd>' : '') + '</dl>';
 	if (p.log) h += '<div style="margin-top:12px">' + sy_oc_hist(p.log) + '</div>';
-	h += '<div class="tw-note" style="margin-top:12px"><b>测试期间：</b>网络会断断续续，黑潮 DNS 暂停（改用网络业者的 DNS），每测一级路由器会自己重开一次，这个页面会自动重新连接。请不要拔电源；中途停电的话，正在测的那一级会被当成当机，开机后自动往下退两级接着做完。</div>';
+	h += '<div class="tw-note" style="margin-top:12px"><b>测试期间：</b>网络会断断续续，智能 DNS 暂停（改用网络运营商的 DNS），每测一级路由器会自己重开一次，这个页面会自动重新连接。请不要拔电源；中途停电的话，正在测的那一级会被当成当机，开机后自动往下退两级接着做完。</div>';
 	h += '<div class="tw-actions">' + U.button('取消', { danger: true, onclick: 'sy_oc_cancel()' }) + '</div>' +
 		'<div class="tw-small tw-muted">取消后会重开一次，回到测试前的频率。</div>';
 	return h;
@@ -352,15 +352,15 @@ function sy_oc_start() {
 	var U = TW, r = SY_OC.r || {};
 	var again = r.state == 'done';
 	U.dialog({ title: again ? '再次完整测试 CPU 频率？' : '开始自动超频？', ok: '开始', danger: true,
-		body: '<p>路由器会从 ' + (r.base || 1000) + ' MHz 开始一级一级往上试，每一级都会重新开机、压力测试约 15 分钟，找到开始出错的频率后，再往下退一两级确认 1 小时。' +
+		body: '<p>路由器会从 ' + (r.base || 1000) + ' MHz 开始一级一级往上试，每一级都会重启、压力测试约 15 分钟，找到开始出错的频率后，再往下退一两级确认 1 小时。' +
 			'最后用这台能长期稳定的最高频率。</p><p class="tw-small tw-muted">' + (again ? '目前的结果会在测完后被新的结果取代；中途取消会回到现在的 ' + (r.applied || r.cpu) + ' MHz。' : '中途取消会回到现在的频率。') +
 			'中途停电的话，正在测的那一级会被当成当机，开机后自动往下退两级接着做完。' + '</p>',
-		impacts: ['整个过程约 2～4 小时，路由器会重新开机好几次', '这段时间网络断断续续，视频、游戏、下载都会中断', '黑潮 DNS 暂停，测完会自动恢复', '请挑没有人用网络的时候（例如半夜），也不要拔电源'],
+		impacts: ['整个过程约 2～4 小时，路由器会重启好几次', '这段时间网络断断续续，视频、游戏、下载都会中断', '智能 DNS 暂停，测完会自动恢复', '请挑没有人用网络的时候（例如半夜），也不要拔电源'],
 		confirmText: '现在没有人需要用网络' }).then(function (yes) {
 		if (!yes) return;
 		sy_oc_post('start').then(function (x) {
 			if (x && x.ok) { U.toast('已开始：先检查目前的频率'); if (SY_OC.r) SY_OC.r.start = { stage: 'check', t: SY_OC.r.uptime }; TW.set('sy-oc', sy_oc_render(SY_OC.r)); return; }
-			var em = { running: '测试已经在进行中', nopage: '这台暂时不能自动超频', disabled: '这台不支持自动超频', safe: '只能从区网或 VPN 登录后操作', origin: '请刷新页面后再试', post: '请刷新页面后再试' }[x && x.err];
+			var em = { running: '测试已经在进行中', nopage: '这台暂时不能自动超频', disabled: '这台不支持自动超频', safe: '只能从局域网或 VPN 登录后操作', origin: '请刷新页面后再试', post: '请刷新页面后再试' }[x && x.err];
 			U.toast(em || '无法开始（' + ((x && x.err) || '未知原因') + '）', 'bad');
 		}, function () { U.toast('连不到路由器，请稍后再试', 'bad'); });
 	});
@@ -368,10 +368,10 @@ function sy_oc_start() {
 function sy_oc_cancel() {
 	var U = TW;
 	U.dialog({ title: '取消自动超频？', ok: '取消测试', cancel: '继续测试', danger: true,
-		impacts: ['路由器会在这一级停下来，重新开机一次（约 1～2 分钟）', '回到测试前的频率，黑潮 DNS 会自动恢复', '这次测到的结果不会保留'] }).then(function (yes) {
+		impacts: ['路由器会在这一级停下来，重启一次（约 1～2 分钟）', '回到测试前的频率，智能 DNS 会自动恢复', '这次测到的结果不会保留'] }).then(function (yes) {
 		if (!yes) return;
 		sy_oc_post('cancel').then(function (x) {
-			U.toast(x && x.ok ? '已送出取消，路由器会在几秒内重开' : '现在没有在测试（可能正在重新开机，请稍后再按一次）', x && x.ok ? 'ok' : 'warn');
-		}, function () { U.toast('连不到路由器（可能正在重新开机），请稍后再按一次', 'warn'); });
+			U.toast(x && x.ok ? '已送出取消，路由器会在几秒内重开' : '现在没有在测试（可能正在重启，请稍后再按一次）', x && x.ok ? 'ok' : 'warn');
+		}, function () { U.toast('连不到路由器（可能正在重启），请稍后再按一次', 'warn'); });
 	});
 }

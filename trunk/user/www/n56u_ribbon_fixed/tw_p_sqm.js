@@ -1,9 +1,9 @@
 /*
  * padavan-tw：封包排序（SQM）页
  * 每个选项、每个值的说明都写在 SQ_F（同一份内容也在 内核移植试编/SQM页面选项说明.md）。
- * 设置存 nvram twq_*，套用走防火墙重建（rc 会运行 tw-sqm start，约 1 秒、不断线）。
+ * 设置存 nvram twq_*，应用走防火墙重建（rc 会运行 tw-sqm start，约 1 秒、不断线）。
  * 状态：/tw_api.asp?q=sqm（/tmp/twq/status.json）
- * 注意：httpd 会处理 .js 里的范本标记，这个文件不能出现「小于号＋百分比」或「小于号＋井字号」的连续字符。
+ * 注意：httpd 会处理 .js 里的范本标记，这个文档不能出现「小于号＋百分比」或「小于号＋井字号」的连续字符。
  */
 var SQ = { st: null };
 
@@ -50,16 +50,16 @@ var SQ_F = {
 			{ val: '300～1400', desc: 'UDP（不含 443 端口，避开 QUIC 下载）平均封包在这个值以下就算交互。1200 可以抓到大多数视频通话，但 BT 的 uTP 也是 UDP，可能被错放进优先信道' }] },
 	trust_dscp: { label: '信任设备的优先标记（DSCP）', type: 'opt', def: '0', v: [
 		{ val: '0', title: '不理会', desc: '只照封包大小、连接端口、设备判断。', cost: '' },
-		{ val: '1', title: '信任', desc: '区网设备送出的封包标了 EF、CS4～CS6、AF4x（游戏主机、视频会议软件常用）就直接算交互。只看上传方向；业者送进来的标记通常已经被清掉。', cost: '' }
+		{ val: '1', title: '信任', desc: '局域网设备送出的封包标了 EF、CS4～CS6、AF4x（游戏主机、视频会议软件常用）就直接算交互。只看上传方向；运营商送进来的标记通常已经被清掉。', cost: '' }
 	] },
 	prio_ports: { label: '交互连接端口', type: 'text', def: '', ph: 'tcp:22,udp:3074,udp:27000-27100',
-		v: [{ val: '空白', desc: '不指定' }, { val: '协定:端口 或 协定:起-迄', desc: '逗号分隔，最多 15 段。列在这里的一律走优先信道，不看封包大小（用在上面判断漏掉的程序）' }] },
+		v: [{ val: '空白', desc: '不指定' }, { val: '协定:端口 或 协定:起-迄', desc: '逗号分隔，最多 15 段。列在这里的一律走优先信道，不看封包大小（用在上面判断漏掉的进程）' }] },
 	prio_ips: { label: '交互设备', type: 'text', def: '', ph: '192.168.1.50',
-		v: [{ val: '空白', desc: '不指定' }, { val: '区网 IP', desc: '逗号分隔，最多 8 个（IPv4、IPv6 都可以）。这些设备的所有流量都走优先信道；注意它下载更新时也会走优先信道' }] },
+		v: [{ val: '空白', desc: '不指定' }, { val: '局域网 IP', desc: '逗号分隔，最多 8 个（IPv4、IPv6 都可以）。这些设备的所有流量都走优先信道；注意它下载更新时也会走优先信道' }] },
 	bulk_ports: { label: '背景连接端口', type: 'text', def: '', ph: 'tcp:6881-6889,udp:6881-6889',
 		v: [{ val: '空白', desc: '不指定' }, { val: '协定:端口', desc: '格式同交互连接端口。顺位最后（例如 BT、NAS 备份）；两条信道时并入一般信道，只保证不会被误判成交互。优先度高于上面所有判断' }] },
 	bulk_ips: { label: '背景设备', type: 'text', def: '', ph: '192.168.1.20',
-		v: [{ val: '空白', desc: '不指定' }, { val: '区网 IP', desc: '逗号分隔，最多 8 个。这些设备的流量走背景信道' }] },
+		v: [{ val: '空白', desc: '不指定' }, { val: '局域网 IP', desc: '逗号分隔，最多 8 个。这些设备的流量走背景信道' }] },
 
 	classes: { label: '信道数', type: 'opt', def: '4', v: [
 		{ val: '4', title: '四条信道', desc: '即时（ping、DNS、连接创建）＋交互＋一般＋背景。万一有大量传输被错放进交互信道，ping 和 DNS 还有自己的车道，量延迟的 ping 也不受影响。', cost: '' },
@@ -82,13 +82,13 @@ var SQ_F = {
 	] },
 	reflectors: { label: '量延迟的目标', type: 'text', def: 'gw 1.1.1.1 8.8.8.8 101.101.101.101', only: 2,
 		v: [{ val: '1 个', desc: '最省，但那个目标自己变慢会被当成线路塞车' }, { val: '2～3 个', desc: '建议' }, { val: '4 个', desc: '更稳，有负载时每秒 4 个 ping' }],
-		note: '空白分隔的 IPv4 地址；写 gw 代表自动找业者网关（换业者、重新拨号都会跟着变）。缺省是业者网关、Cloudflare（1.1.1.1）、Google（8.8.8.8）、TWNIC（101.101.101.101），不绑特定业者。每轮同时 ping 全部、取最快的；闲置时每 5 秒只 ping 一个。' },
+		note: '空白分隔的 IPv4 地址；写 gw 代表自动找运营商网关（换运营商、重新拨号都会跟着变）。缺省是运营商网关、Cloudflare（1.1.1.1）、Google（8.8.8.8）、TWNIC（101.101.101.101），不绑特定运营商。每轮同时 ping 全部、取最快的；闲置时每 5 秒只 ping 一个。' },
 	idle_interval: { label: '闲置量测间隔', type: 'num', unit: '秒', min: 2, max: 60, def: '5', only: 2,
-		lo: '2～4：基准延迟更新快，ping 比较多', hi: '16～60：最安静；业者换路由后要比较久才学到新的正常延迟' },
+		lo: '2～4：基准延迟更新快，ping 比较多', hi: '16～60：最安静；运营商换路由后要比较久才学到新的正常延迟' },
 	rtt_samples: { label: '延迟采样数', type: 'num', unit: '轮', min: 3, max: 15, def: '5', only: 2,
 		lo: '3：反应快，偶发的一个慢封包比较容易造成误判', hi: '8～15：很稳，但塞车要持续比较久才看得出来' },
 	base_window: { label: '正常延迟的窗口', type: 'num', unit: '秒', min: 60, max: 3600, def: '600', only: 2,
-		lo: '60～300：很快跟上路由变化；长时间有负载时基准容易被拉高', hi: '601～3600：很稳；业者换路由后要比较久才更新' },
+		lo: '60～300：很快跟上路由变化；长时间有负载时基准容易被拉高', hi: '601～3600：很稳；运营商换路由后要比较久才更新' },
 	rtt_high: { label: '介入门槛', type: 'num', unit: 'ms', min: 5, max: 200, def: '20', only: 2,
 		lo: '5～15：很敏感，稍微排队就介入，介入次数多', hi: '41～200：只管严重塞车', note: '延迟比平常高出多少毫秒算「塞车」。16～40 是玩游戏、通话会开始感觉到的程度。' },
 	rtt_low: { label: '恢复门槛', type: 'num', unit: 'ms', min: 2, max: 100, def: '8', only: 2,
@@ -112,7 +112,7 @@ var SQ_F = {
 	up_hold: { label: '几个正常周期才加回', type: 'num', unit: '周期', min: 1, max: 30, def: '3', only: 2,
 		lo: '1：放得快', hi: '30：很保守' },
 	floor_pct: { label: '最多压到', type: 'num', unit: '% 峰值', min: 20, max: 95, def: '75', only: 2,
-		lo: '20～40：可以压得很深，适合业者常大幅降速的线路', hi: '76～95：最多只少一点速率；塞车很严重时可能压不下来，会走到「放弃」',
+		lo: '20～40：可以压得很深，适合运营商常大幅降速的线路', hi: '76～95：最多只少一点速率；塞车很严重时可能压不下来，会走到「放弃」',
 		note: '不管延迟多高，上限最低只压到峰值的这个比例。缺省 75%：不会变成大瓶颈。' },
 	floor_min: { label: '绝对下限', type: 'num', unit: 'Mbps', min: 1, max: 100, def: '5', only: 2,
 		v: [{ val: '1～100', desc: '上限永远不低于这个值' }] },
@@ -131,14 +131,14 @@ var SQ_F = {
 	fail_rounds: { label: '量不到几轮算失联', type: 'num', unit: '轮', min: 2, max: 10, def: '3', only: 2,
 		lo: '2：很快判定失联', hi: '10：容忍目标偶尔不回' },
 	fail_hold: { label: '失联时上限保留', type: 'num', unit: '秒', min: 0, max: 60, def: '10', only: 2,
-		v: [{ val: '0', desc: '一量不到就立刻解除上限' }, { val: '1～60', desc: '介入中量不到时，上限最多保留这么久，之后一律解除' }] }
+		v: [{ val: '0', desc: '一量不到就立刻解除上限' }, { val: '1～60', desc: '介入中量不到时，上限最多保留这幺久，之后一律解除' }] }
 };
 var SQ_SECTIONS = [
 	{ id: 'basic', title: '基本设置', keys: ['mode', 'threaded', 'wifi'] },
 	{ id: 'rate', title: '速率管理', lead: '只有「排序＋自动介入」会用到。缺省取向：低延迟、小封包优先、尽量跑满速，最多只压到峰值的 75%。', keys: ['plan_down', 'plan_up', 'down_mode', 'up_mode'] },
 	{ id: 'cls', title: '流量分类', lead: '分类只看每条连接开头的几十个封包；硬件 NAT 接手后，整条连接固定在那条信道。', keys: ['class_method', 'small_len', 'udp_rt_len', 'trust_dscp', 'prio_ports', 'prio_ips', 'bulk_ports', 'bulk_ips'], fixed: 1 },
 	{ id: 'q', title: '高端：排序', fold: 1, keys: ['classes', 'prio_rate', 'top_rate', 'bg_weight'] },
-	{ id: 'auto', title: '高端：自动介入', fold: 1, lead: '这些设置决定什么时候算塞车、要压到多少、多久放开。不确定时维持默认值；线路平常延迟就会跳动的，可以把「介入门槛」调大，减少误判。', keys: ['cap_method', 'reflectors', 'idle_interval', 'rtt_samples', 'base_window', 'rtt_high', 'rtt_low', 'load_pct', 'min_load', 'confirm_n', 'confirm_k', 'ctl_interval', 'settle_sec', 'step_down', 'step_up', 'up_hold', 'floor_pct', 'floor_min', 'min_hold', 'release_pct', 'release_sec', 'giveup_sec', 'lockout_min', 'max_per_hour', 'fail_rounds', 'fail_hold'] }
+	{ id: 'auto', title: '高端：自动介入', fold: 1, lead: '这些设置决定什幺时候算塞车、要压到多少、多久放开。不确定时维持默认值；线路平常延迟就会跳动的，可以把「介入门槛」调大，减少误判。', keys: ['cap_method', 'reflectors', 'idle_interval', 'rtt_samples', 'base_window', 'rtt_high', 'rtt_low', 'load_pct', 'min_load', 'confirm_n', 'confirm_k', 'ctl_interval', 'settle_sec', 'step_down', 'step_up', 'up_hold', 'floor_pct', 'floor_min', 'min_hold', 'release_pct', 'release_sec', 'giveup_sec', 'lockout_min', 'max_per_hour', 'fail_rounds', 'fail_hold'] }
 ];
 
 function sq_cur(k) { var v = NV['twq_' + k]; return v == null || v === '' ? SQ_F[k].def : TW.unent(v); }
@@ -170,8 +170,8 @@ function sq_section(s) {
 	var U = TW, body = (s.lead ? '<p class="tw-lead">' + U.esc(s.lead) + '</p>' : '') + s.keys.map(sq_field).join('');
 	if (s.fixed) body += '<div class="sq-field"><span class="tw-field-label">固定规则（不能改）</span><ul class="sq-vals">' +
 		'<li><b>最优先</b>ping、DNS（53）、DoT（853）、NTP（123）、TCP 连接创建／结束；四条信道时走「即时」，两条时走优先信道</li>' +
-		'<li><b>路由器自己</b>往外送的封包（黑潮 DNS 查找、量延迟的 ping）照上传方向分类；往区网送的不分类</li>' +
-		'<li><b>区网对区网</b>不分类（不经过这组队列）</li></ul></div>';
+		'<li><b>路由器自己</b>往外送的封包（智能 DNS 查找、量延迟的 ping）照上传方向分类；往局域网送的不分类</li>' +
+		'<li><b>局域网对局域网</b>不分类（不经过这组队列）</li></ul></div>';
 	if (s.fold) return '<details class="tw-adv-box sq-fold" id="sq-s-' + s.id + '"' + (location.hash == '#adv' ? ' open' : '') + '><summary>' + U.esc(s.title) + '</summary><div class="tw-adv-body">' + body + '</div></details>';
 	return U.card({ title: s.title, id: 'sq-s-' + s.id, body: body });
 }
@@ -184,7 +184,7 @@ function page_init() {
 	if (NV.hw_nat_mode == '0') h += '<div class="tw-note tw-s-warn" style="margin-bottom:16px">硬件 NAT 目前关闭，排序不会生效（只有硬件 NAT 转送的连接才进硬件队列）。到 <a href="Advanced_WAN_Content.asp">原始 WAN 设置</a> 打开。</div>';
 	h += U.card({ title: '目前状态', id: 'sq-status-card', bodyId: 'sq-status', body: U.stateBox('loading') });
 	h += SQ_SECTIONS.map(sq_section).join('');
-	h += '<div class="tw-actions sq-bar">' + U.button('套用', { primary: true, onclick: 'sq_apply()' }) + U.button('全部改回默认值', { ghost: true, onclick: 'sq_defaults()' }) + '</div>';
+	h += '<div class="tw-actions sq-bar">' + U.button('应用', { primary: true, onclick: 'sq_apply()' }) + U.button('全部改回默认值', { ghost: true, onclick: 'sq_defaults()' }) + '</div>';
 	U.mount(h);
 	sq_dim();
 	U.poll(sq_poll, 3000);
@@ -228,9 +228,9 @@ function sq_apply() {
 	if (+fields.twq_confirm_k > +fields.twq_confirm_n) bad.push('「其中偏高几轮」不能大于确认轮数');
 	if (bad.length) { U.toast('请修正：' + bad.join('、'), 'bad'); return; }
 	if (!changed) { U.toast('没有变更'); return; }
-	var imp = ['重新套用分类规则与硬件队列约 1 秒，不会断线', '已经在传的连接会重新分类一次（瞬间改走 CPU，之后回到硬件）'];
+	var imp = ['重新应用分类规则与硬件队列约 1 秒，不会断线', '已经在传的连接会重新分类一次（瞬间改走 CPU，之后回到硬件）'];
 	if (fields.twq_threaded != sq_cur('threaded')) imp.push('多线程收包改成「' + (fields.twq_threaded == '1' ? '开：低延迟' : '关：最大速率') + '」');
-	U.apply({ sid: 'TwqConf;', fields: fields, title: '套用封包排序设置？', impacts: imp });
+	U.apply({ sid: 'TwqConf;', fields: fields, title: '应用封包排序设置？', impacts: imp });
 }
 function sq_defaults() {
 	Object.keys(SQ_F).forEach(function (k) {
@@ -239,7 +239,7 @@ function sq_defaults() {
 		else { var el = TW.$('sq-' + k); if (el) el.value = f.def; }
 	});
 	sq_dim();
-	TW.toast('已填回默认值，按「套用」才会生效');
+	TW.toast('已填回默认值，按「应用」才会生效');
 }
 
 /* ---------- 状态 ---------- */
@@ -257,7 +257,7 @@ function sq_poll() {
 }
 function sq_status(r) {
 	var U = TW;
-	var g = U.guard(r, { warming: '刚套用，状态几秒后出现', unavailable: '这个固件还没有封包排序' });
+	var g = U.guard(r, { warming: '刚应用，状态几秒后出现', unavailable: '这个固件还没有封包排序' });
 	if (g) { U.set('sq-status', g); return; }
 	var s = SQ_STATE[r.state] || ['unknown', r.state, ''];
 	var sub = s[2];

@@ -1,4 +1,4 @@
-/* padavan-tw 设备：谁在用网络？某台怎么了？（docs/HANDOFF-UI.md 5.5） */
+/* padavan-tw 设备：谁在用网络？某台怎幺了？（docs/HANDOFF-UI.md 5.5） */
 var DV = { list: null, src: null, filter: 'all', q: '', mac: '' };
 var DV_TYPE = { phone: ['phone', '手机／平板'], computer: ['computer', '电脑'], tv: ['tv', '电视'], game: ['game', '游戏机'], iot: ['iot', '智能家电'],
 	nas: ['nas', 'NAS'], camera: ['camera', '监视器'], router: ['router', '路由器／AP'], other: ['other', '其他'] };
@@ -211,7 +211,7 @@ function dv_detail_render(d, r) {
 		ref: d.usage_today_bytes == null ? '硬件 NAT 会绕过计数，只有 Wi-Fi 驱动统计得到' : 'Wi-Fi 驱动统计' });
 	h += '</div>';
 	h += U.card({ title: '信号强度与断线（24 小时）', bodyId: 'dv-signal', body: U.stateBox('loading') });
-	h += '<div class="tw-grid-2">' + U.card({ title: '怎么改善', bodyId: 'dv-advice', body: U.stateBox('loading') }) +
+	h += '<div class="tw-grid-2">' + U.card({ title: '怎幺改善', bodyId: 'dv-advice', body: U.stateBox('loading') }) +
 		U.card({ title: '断线与漫游纪录', bodyId: 'dv-events', body: U.stateBox('loading') }) + '</div>';
 	h += U.card({ title: '设备数据', body: '<dl class="tw-kv"><dt>类型</dt><dd>' + U.esc(t[1]) + '</dd><dt>MAC</dt><dd>' + U.esc(d.mac) + '</dd>' +
 		'<dt>主机名称</dt><dd>' + U.esc(d.hostname || '--') + '</dd><dt>IP 地址</dt><dd>' + U.esc(d.ip || '--') + (d.static_ip ? '（固定 IP）' : '') + '</dd></dl>' });

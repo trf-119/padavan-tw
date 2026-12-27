@@ -45,7 +45,7 @@ var NV = {
 	kuro_doq: "<% nvram_get_x("", "kuroshio_doq"); %>",
 	kuro_wan: "<% nvram_get_x("", "kuroshio_wan"); %>",
 	sw_mode: "<% nvram_get_x("", "sw_mode"); %>",
-	/* MOD／IPTV（中华电信 MOD 机上盒孔、VLAN、群播） */
+	/* MOD／IPTV（运营商 MOD 机上盒孔、VLAN、群播） */
 	stb: "<% nvram_get_x("", "wan_stb_x"); %>",
 	stb_iso: "<% nvram_get_x("", "wan_stb_iso"); %>",
 	vlan_on: "<% nvram_get_x("", "vlan_filter"); %>",

@@ -1,6 +1,6 @@
 /*
- * padavan-tw：黑潮 DNS 的「社群」分页（移植自 LuCI community.js，功能、用语跟 Windows 设置页一样；跟到 3.6.11）
- * 注意：httpd 会处理 .js 里的 ej 标记，这个文件不能出现小于号接百分号或井号
+ * padavan-tw：智能 DNS 的「社群」分页（移植自 LuCI community.js，功能、用语跟 Windows 设置页一样；跟到 3.6.11）
+ * 注意：httpd 会处理 .js 里的 ej 标记，这个文档不能出现小于号接百分号或井号
  */
 (function (K) {
 	'use strict';
@@ -25,9 +25,9 @@
 		if (p.myBlock || p.theirBlock) return 'err';
 		return p.rel === 'out' ? 'warn' : 'off';
 	}
-	/* 好友卡片的「业者」（3.6.7，照 data/admin/community.js）：AS 号码（业者名称）。对方自报的 ASN 优先；
-	 * 没有时用对方给的 ISP 群组（两边都开分享业者群组才有）的第一个 AS。群组与 AS 对照同黑潮 data/geo/tw-ip.json */
-	var ISP_NAME = { cht: '中华电信', twm: '台湾大哥大', tstar: '台湾之星', fet: '远传', aptg: '亚太电信', kbro: '凯擘', cns: '中嘉宽带', tbc: '台湾宽带', cable: '有线电视宽带', tanet: '学术网络', gsn: '政府网络' };
+	/* 好友卡片的「运营商」（3.6.7，照 data/admin/community.js）：AS 号码（运营商名称）。对方自报的 ASN 优先；
+	 * 没有时用对方给的 ISP 群组（两边都开分享运营商群组才有）的第一个 AS。群组与 AS 对照同智能 DNS data/geo/tw-ip.json */
+	var ISP_NAME = { cht: '运营商', twm: '中国内地大哥大', tstar: '中国内地之星', fet: '远传', aptg: '亚太电信', kbro: '凯擘', cns: '中嘉宽带', tbc: '中国内地宽带', cable: '有线电视宽带', tanet: '学术网络', gsn: '政府网络' };
 	var ISP_ASNS = { cht: [3462, 17421, 17419, 131598], twm: [24158, 131614, 131647, 131648, 131649, 131650, 9924, 4636, 4747], tstar: [24157], fet: [9674, 18412, 4780, 9919, 24161], aptg: [17709, 24154, 24155, 7482, 131142], kbro: [38841], cns: [9416, 18042], tbc: [131596], cable: [24159, 131602, 131607, 131611, 131625, 131627, 132738, 18413, 9922, 17809, 18419, 24163, 24164, 24165, 18182], tanet: [1659, 17713, 17717, 131150, 18043, 7539, 18414, 9264, 18217, 24167, 9916, 17711, 17712, 17716, 18047, 18177, 18420, 38844, 38847, 38848, 63899], gsn: [4782] };
 	var ASN_ISP = {};
 	Object.keys(ISP_ASNS).forEach(function (g) { ISP_ASNS[g].forEach(function (a) { ASN_ISP[a] = g; }); });
@@ -65,15 +65,15 @@
 
 	function statusHtml() {
 		var st = C.status;
-		if (!st) return '<em class="tw-muted">服务没有在运行，或社群模式没有激活：在下方「设置」打开并「保存并套用」。</em>';
-		if (!st.enabled) return '<em class="tw-muted">社群模式没有激活：在下方「设置」打开并「保存并套用」。</em>';
+		if (!st) return '<em class="tw-muted">服务没有在运行，或社群模式没有激活：在下方「设置」打开并「保存并应用」。</em>';
+		if (!st.enabled) return '<em class="tw-muted">社群模式没有激活：在下方「设置」打开并「保存并应用」。</em>';
 		var c = st.check || {}, ep = st.endpoints || {}, n = st.counts || {};
 		var rows = [
 			['状态', st.ready ? K.badge('就绪', 'ok') : K.badge('未就绪', 'err') + '<ul class="kr-ul" id="kuroshio-community-problems">' + (c.problems || []).map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>'],
-			['网域', esc(st.domain || '-')],
+			['域名', esc(st.domain || '-')],
 			['公钥指纹', '<code class="kr-break">' + esc(st.fingerprint || '-') + '</code>'],
 			['对外网址', '<span class="kr-break">' + esc([ep.doh, ep.dot, ep.doq].filter(Boolean).join('　') || '-') + '</span>'],
-			['凭证', esc(c.cert && c.cert.validTo ? c.cert.validTo + ' 到期（剩 ' + c.cert.daysLeft + ' 天）' : '-')],
+			['凭据', esc(c.cert && c.cert.validTo ? c.cert.validTo + ' 到期（剩 ' + c.cert.daysLeft + ' 天）' : '-')],
 			['外部连接', esc(st.externalConfirmed ? '已由 ' + st.externalConfirmed.from + ' 于 ' + K.time(st.externalConfirmed.at) + ' 连入确认' : '还没有其他节点连进来过（加好友时对方会回连验证）')],
 			['好友', esc('好友 ' + (n.friends || 0) + '　待我审核 ' + (n.incoming || 0) + '　等待对方同意 ' + (n.outgoing || 0) + '　已封锁 ' + (n.blocked || 0))],
 			['自我检查', K.time(c.at)]
@@ -88,7 +88,7 @@
 		var d = p.domain, info = p.info || {}, st = p.stats || {}, acts = [];
 		var b = function (label, path, params, kind, ok, confirmText) {
 			var arg = path + '|' + params + '|' + ok;
-			/* 3.5.3：确认句里有对方的网域与指纹（外来文本）：拿掉分隔用的「|」，免得错位成别的路径或参数（显示时另外 esc） */
+			/* 3.5.3：确认句里有对方的域名与指纹（外来文本）：拿掉分隔用的「|」，免得错位成别的路径或参数（显示时另外 esc） */
 			if (confirmText) confirmText = String(confirmText).replace(/\|/g, '｜');
 			return confirmText ? K.btn(label, 'confirm', { arg: label + '|' + confirmText + '|' + arg, danger: kind == 'danger' }) : K.btn(label, 'act', { arg: arg, primary: kind == 'primary', danger: kind == 'danger' });
 		};
@@ -109,7 +109,7 @@
 			[['', '管道：自动'], ['doq', 'DoQ 优先'], ['dot', 'DoT 优先'], ['https', 'HTTPS 优先']].map(function (o) { return '<option value="' + o[0] + '"' + ((p.preferChannel || '') == o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>');
 		var hit = st.tried ? Math.round(100 * (st.ok || 0) / st.tried) + '%（' + st.ok + '/' + st.tried + '）' : '-';
 		var kv = [
-			['业者', ispLine(info)],
+			['运营商', ispLine(info)],
 			['机房', info.colo || ''],
 			/* 3.6.7：对方在同步回应里给的版本；同步成功过却没给的是 3.6.6 以前的版本 */
 			['版本', info.ver || (p.lastSyncOk ? '3.6.6 或更旧' : '')],
@@ -145,7 +145,7 @@
 	}
 	function inviteHtml() {
 		var r = C.invite, res = r && r.result;
-		if (!r || r.ok === false || !res || (res.ok === undefined && !res.code)) return '<em class="tw-muted">服务没有在运行，或社群模式没有激活：激活并「保存并套用」后才有邀请码。</em>';
+		if (!r || r.ok === false || !res || (res.ok === undefined && !res.code)) return '<em class="tw-muted">服务没有在运行，或社群模式没有激活：激活并「保存并应用」后才有邀请码。</em>';
 		if (!res.ok) return '<em class="tw-muted">' + esc(res.reason || '无法产生邀请码') + '</em>';
 		var qr = res.qr ? '<img id="kuroshio-invite-qr" class="kr-qr" alt="我的邀请码 QR 码" width="160" height="160" src="data:image/svg+xml;charset=utf-8,' + encodeURIComponent(res.qr) + '">' : '';
 		return (res.ready ? '' : K.note('社群模式还没就绪（' + esc((res.problems || []).join('；')) + '）：好友暂时无法用这个邀请码加你。', 'warn')) +
@@ -161,7 +161,7 @@
 			C.peers = r[1] && r[1].ok !== false ? r[1].result : null;
 			C.events = r[2] && r[2].ok !== false ? r[2].result : null;
 			set('kr-comm-status', statusHtml()); set('kr-comm-peers', peersHtml()); set('kr-comm-events', eventsHtml());
-			/* 业者群组（3.5.0 E10）：没开分享、ui-core.js 是旧版时不显示 */
+			/* 运营商群组（3.5.0 E10）：没开分享、ui-core.js 是旧版时不显示 */
 			return K.core().then(function (core) {
 				var t = core && typeof core.ispGroupText === 'function' && C.status ? core.ispGroupText(C.status.ispGroup) : null;
 				set('kr-comm-isp', t ? ' ' + esc(t) : '');
@@ -188,25 +188,25 @@
 	K.page('community', {
 		needDefaults: true,
 		render: function () {
-			var h = '<p class="tw-lead">跟好友交换台湾节点池、网站验证结果、上游 DNS。只分享自己验证过的数据；收到的数据一律在本机验证后才使用，CDN 官方范围外的 IP 直接丢掉。</p>';
+			var h = '<p class="tw-lead">跟好友交换中国内地节点池、网站验证结果、上游 DNS。只分享自己验证过的数据；收到的数据一律在本机验证后才使用，CDN 官方范围外的 IP 直接丢掉。</p>';
 			h += K.card('我的身分', '<div id="kr-comm-status">' + U.stateBox('loading') + '</div>', { id: 'kuroshio-community-status' });
-			h += K.card('好友邀请码', '<p class="tw-lead">互加好友最快的方法：把「我的邀请码」传给朋友，朋友贴到他的黑潮 DNS 就会自动成为好友。双方都要先符合社群条件（网域、DoH / DoT / DoQ 至少一种、网域解析得到）。</p>' +
+			h += K.card('好友邀请码', '<p class="tw-lead">互加好友最快的方法：把「我的邀请码」传给朋友，朋友贴到他的智能 DNS 就会自动成为好友。双方都要先符合社群条件（域名、DoH / DoT / DoQ 至少一种、域名解析得到）。</p>' +
 				'<h3 class="kr-h3">我的邀请码</h3><div id="kuroshio-invite-box">' + U.stateBox('loading') + '</div>' +
 				'<h3 class="kr-h3">粘贴好友的邀请码</h3><div class="tw-actions"><input type="text" id="kuroshio-invite-input" class="kr-mono" placeholder="KRS1.…" spellcheck="false" autocomplete="off" style="flex:1 1 18em;min-width:0" aria-label="好友的邀请码">' +
 				K.btn('加好友', 'useInvite', { primary: true }) + '</div><div id="kuroshio-invite-out" class="kr-out" role="status"></div>', { id: 'kuroshio-invite' });
-			h += K.card('添加好友', '<p class="tw-lead">输入对方的网域（非标准端口可以写成 网域:端口）。对方会回连验证你的网域与凭证；你的出口 IP 必须跟网域解析出的 IP 一样。</p>' +
-				'<div class="tw-actions"><input type="text" id="kuroshio-community-add-input" placeholder="dns.example.net" style="max-width:22em" aria-label="对方的网域">' + K.btn('送出请求', 'add', { primary: true }) + '</div>');
+			h += K.card('添加好友', '<p class="tw-lead">输入对方的域名（非标准端口可以写成 域名:端口）。对方会回连验证你的域名与凭据；你的出口 IP 必须跟域名解析出的 IP 一样。</p>' +
+				'<div class="tw-actions"><input type="text" id="kuroshio-community-add-input" placeholder="dns.example.net" style="max-width:22em" aria-label="对方的域名">' + K.btn('送出请求', 'add', { primary: true }) + '</div>');
 			h += K.card('好友与请求', '<div id="kr-comm-peers">' + U.stateBox('loading') + '</div>');
 			h += K.card('事件纪录', '<div id="kr-comm-events"></div>');
-			h += K.card('设置', '<p class="tw-lead">需要先在「基本设置」设好网域、凭证，并打开 DoH 或 DoT 其中一种（共享走同一个加密连接，不另开端口）。</p>' + K.fields([
+			h += K.card('设置', '<p class="tw-lead">需要先在「基本设置」设好域名、凭据，并打开 DoH 或 DoT 其中一种（共享走同一个加密连接，不另开端口）。</p>' + K.fields([
 				{ k: 'community.enabled', t: 'flag', l: '激活社群模式', def: '0' },
-				{ k: 'community.share_domains', t: 'flag', l: '分享网站验证结果', def: K.def('community.shareDomains') === false ? '0' : '1', d: '只分享网域哈希，不公开网站名称。' },
+				{ k: 'community.share_domains', t: 'flag', l: '分享网站验证结果', def: K.def('community.shareDomains') === false ? '0' : '1', d: '只分享域名哈希，不公开网站名称。' },
 				{ k: 'community.share_upstreams', t: 'flag', l: '分享上游 DNS', def: K.def('community.shareUpstreams') === false ? '0' : '1', d: '好友收到后只当每日评测的候选。' },
 				/* 3.4.3 */
-				{ k: 'community.use_hints', t: 'flag', l: '使用好友的 CDN 数据', def: K.def('community.useHints') === false ? '0' : '1', d: '好友给的网站验证结果、跨 CDN 结果、台湾节点只当候选，本机验证通过才使用。关掉 = 只靠自己找。' },
+				{ k: 'community.use_hints', t: 'flag', l: '使用好友的 CDN 数据', def: K.def('community.useHints') === false ? '0' : '1', d: '好友给的网站验证结果、跨 CDN 结果、中国内地节点只当候选，本机验证通过才使用。关掉 = 只靠自己找。' },
 				{ k: 'community.use_upstreams', t: 'flag', l: '使用好友的上游 DNS', def: K.def('community.useUpstreams') === false ? '0' : '1', d: '好友给的上游只当每日评测的候选（合计最多 100 个），照常经过污染、封杀、速度检查。' },
 				/* 3.5.0 E10（缺省关）：开关下面显示「你的群组：○○」（ui-core.js 的 ispGroupText，refresh() 填） */
-				{ k: 'community.share_isp_group', t: 'flag', l: '跟好友说我用哪一家业者（业者群组）', def: K.def('community.shareIspGroup') ? '1' : '0', d: '开了之后好友会知道你用哪一家业者（群组，例如 cht），不含 IP；身分文档不放，只有好友拿得到。收到的群组只用来决定好友提示的先后（同一家业者的先验证），信任一律来自本机验证。<span id="kr-comm-isp"></span>' },
+				{ k: 'community.share_isp_group', t: 'flag', l: '跟好友说我用哪一家运营商（运营商群组）', def: K.def('community.shareIspGroup') ? '1' : '0', d: '开了之后好友会知道你用哪一家运营商（群组，例如 cht），不含 IP；身分文档不放，只有好友拿得到。收到的群组只用来决定好友提示的先后（同一家运营商的先验证），信任一律来自本机验证。<span id="kr-comm-isp"></span>' },
 				{ k: 'community.stale_days', t: 'text', l: '好友几天连不上就自动删除', v: 'uint', dp: 'community.staleDays' },
 				{ k: 'community.reject_days', t: 'text', l: '拒绝后几天才能再请求', v: 'uint', dp: 'community.rejectDays', pro: 1 },
 				{ k: 'community.sync_interval', t: 'text', l: '多久向好友拉一次数据（分钟）', v: 'uint', dp: 'community.syncIntervalMin', pro: 1 },
@@ -220,9 +220,9 @@
 				{ k: 'enabled', t: 'flag', l: '激活', def: '1' },
 				{ k: 'name', t: 'text', l: '名称' },
 				{ k: 'action', t: 'select', l: '动作', def: 'accept', opts: [['accept', '同意'], ['manual', '人工审核'], ['reject', '拒绝'], ['block', '封锁']] },
-				{ k: 'domain_suffix', t: 'list', l: '网域结尾', d: '例如 example.net' },
-				{ k: 'asn', t: 'list', l: '电信业者 ASN', v: 'uint', d: '例如 3462（中华电信）、4780（Seednet）、9924（台湾固网）、17421（远传）' },
-				{ k: 'same_asn', t: 'flag', l: '跟我同一家电信业者', def: '0' },
+				{ k: 'domain_suffix', t: 'list', l: '域名结尾', d: '例如 example.net' },
+				{ k: 'asn', t: 'list', l: '电信运营商 ASN', v: 'uint', d: '例如 3462（运营商）、4780（Seednet）、9924（中国内地固网）、17421（远传）' },
+				{ k: 'same_asn', t: 'flag', l: '跟我同一家电信运营商', def: '0' },
 				{ k: 'colo', t: 'list', l: 'Cloudflare 机房', d: '对方自报，例如 TPE、KHH' },
 				{ k: 'max_rtt_ms', t: 'text', l: '延迟上限（毫秒）', v: 'uint' },
 				{ k: 'max_jitter_ms', t: 'text', l: '抖动上限（毫秒）', v: 'uint' },
@@ -232,7 +232,7 @@
 				{ k: 'max_friends', t: 'text', l: '我的好友数少于', v: 'uint' }
 			];
 			/* 专业模式才有的条件；简易模式下已经有规则用到时也显示（不让设置藏起来） */
-			[['require_ip_match', '来源 IP 要在对方网域的解析结果里'], ['has_txt', '对方有设置 _kuroshio TXT 记录']].forEach(function (c) {
+			[['require_ip_match', '来源 IP 要在对方域名的解析结果里'], ['has_txt', '对方有设置 _kuroshio TXT 记录']].forEach(function (c) {
 				if (!pro && !rules.some(function (r) { return K.uci.has(r.id, c[0]); })) return;
 				cols.push({ k: c[0], t: 'flag', l: c[1], def: '0' });
 			});
@@ -268,7 +268,7 @@
 			},
 			copyErr: function (d) {
 				var p = findPeer(d);
-				if (p) return K.copyText(['黑潮 DNS 好友同步错误（' + K.time(Date.now(), 'sec') + '）', '好友：' + d, '错误：' + (p.lastError || '-'), '上次同步成功：' + K.time(p.lastSyncOk), '下次重试：' + K.time(p.nextTry),
+				if (p) return K.copyText(['智能 DNS 好友同步错误（' + K.time(Date.now(), 'sec') + '）', '好友：' + d, '错误：' + (p.lastError || '-'), '上次同步成功：' + K.time(p.lastSyncOk), '下次重试：' + K.time(p.nextTry),
 					'管道：' + (p.channel || '-'), '地址：' + (addrLine(p) || '-'), '对方版本：' + ((p.info || {}).ver || '-')].join('\n'));
 			},
 			/* 更改地址（3.6.7）：默认值 = 我手动指定过的地址；留空送出 = 清掉手动地址 */
@@ -276,8 +276,8 @@
 				var p = findPeer(d);
 				if (!p) return;
 				var cur = addrLine(p);
-				var body = '<p>对方黑潮对外的地址：只填端口号 = HTTPS（例如 8443）；DoT、DoQ 用别的端口时一起填，用空白分开（例如 8443 dot://网域:8853 doq://网域:8853）。</p>' +
-					'<p class="tw-small tw-muted">会先连过去确认是对方的黑潮才保存。留空 = 用对方身分文档写的地址。</p>' +
+				var body = '<p>对方智能 DNS对外的地址：只填端口号 = HTTPS（例如 8443）；DoT、DoQ 用别的端口时一起填，用空白分开（例如 8443 dot://域名:8853 doq://域名:8853）。</p>' +
+					'<p class="tw-small tw-muted">会先连过去确认是对方的智能 DNS才保存。留空 = 用对方身分文档写的地址。</p>' +
 					'<p class="tw-small">目前：<span class="kr-mono kr-break">' + esc(cur || '-') + '</span></p>' +
 					'<input type="text" id="kr-addr-input" class="kr-mono" value="' + esc((p.manualEndpoints || []).join(' ')) + '" spellcheck="false" autocomplete="off" aria-label="' + esc(d) + ' 的地址" style="width:100%;box-sizing:border-box">';
 				var v = null;

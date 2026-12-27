@@ -1,6 +1,6 @@
 /*
  * padavan-tw：断线自动处理（docs/WAN-BACKUP.md）：依序修网络线（重新连接、重开 ONU、重开路由器），背后一直监控网络线恢复了没、一直找手机热点
- * 放在「互联网」页的「网络线断了怎么办」。判断与动作都在 rc 的 tw_wanbk.c。
+ * 放在「互联网」页的「网络线断了怎幺办」。判断与动作都在 rc 的 tw_wanbk.c。
  * 状态与名单从 /tw_api.asp?q=wanbk 读，修改用 POST /tw_bk_api.cgi；密码只写不读，页面拿不到已存的密码。
  */
 var BK = { r: null, scan: null };
@@ -11,14 +11,14 @@ function bk_busy() { return BK.r && BK.r.on && /^(search|up|back|verify)$/.test(
 
 function bk_load() { return TW.api('wanbk').then(function (r) { BK.r = r; bk_draw(); in_status(); }); }
 
-/* 页面最上面的结论：备援动作中才盖过原本的「正在用网络在线网」 */
+/* 页面最上面的结论：备用动作中才盖过原本的「正在用网络在线网」 */
 function bk_now() {
 	var U = TW, r = BK.r, h;
 	if (!bk_busy()) return '';
-	if (r.state == 'up') h = U.conclusion({ state: 'warn', title: '网络线断了，正在用「' + r.cur + '」的网络', sub: '已经用了 ' + bk_min(r.used_s) + '。网络线恢复后' + (r.hold_min < 0 ? '由你决定什么时候切回' : '会自动切回') });
+	if (r.state == 'up') h = U.conclusion({ state: 'warn', title: '网络线断了，正在用「' + r.cur + '」的网络', sub: '已经用了 ' + bk_min(r.used_s) + '。网络线恢复后' + (r.hold_min < 0 ? '由你决定什幺时候切回' : '会自动切回') });
 	else if (r.state == 'verify') h = U.conclusion({ state: 'warn', title: '网络线好了，正在切回', sub: '通常半分钟内完成。不通的话会退回「' + r.cur + '」' });
 	else if (r.state == 'back') h = U.conclusion({ state: 'ok', title: '网络线好了，目前仍用「' + r.cur + '」', sub: r.back_s < 0 ? '你设置成不自动切回，准备好再按「现在就切回」' : r.back_s > 0 ? '约 ' + Math.ceil(r.back_s / 60) + ' 分钟后切回，切换时网络会断一下' : '马上切回，切换时网络会断一下' });
-	else if (!r.sw.phone) h = U.conclusion({ state: 'bad', title: '网络线断了，正在自动处理', sub: '没有开手机备援，要等网络线恢复' });
+	else if (!r.sw.phone) h = U.conclusion({ state: 'bad', title: '网络线断了，正在自动处理', sub: '没有开手机备用，要等网络线恢复' });
 	else h = U.conclusion({ state: 'bad', title: '网络线断了，正在抢修，也在找手机热点', sub: '会一直找到接上或网络线恢复为止。现在打开手机热点也来得及，通常 1～2 分钟会接上' });
 	return h + bk_steps(r);
 }
@@ -37,7 +37,7 @@ function bk_steps(r) {
 }
 
 function bk_card() {
-	return TW.card({ id: 'backup', title: '网络线断了怎么办', bodyId: 'bk-body', body: '' });
+	return TW.card({ id: 'backup', title: '网络线断了怎幺办', bodyId: 'bk-body', body: '' });
 }
 function bk_sel(id, v, l, js) {
 	return '<select id="' + id + '"' + (js ? ' onchange="' + js + '"' : '') + '>' + l.map(function (o) { return '<option value="' + o[0] + '"' + (v == o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>';
@@ -52,7 +52,7 @@ function bk_phones(r) {
 	h = '<ul class="tw-bk-list">' + r.list.map(function (a, i) {
 		var cur = (r.state == 'up' || r.state == 'back') && r.cur == a.ssid;
 		return '<li' + (cur ? ' class="on"' : '') + '><span class="tw-bk-phone">' + U.icon('phone', 20) + '</span><div class="tw-bk-n"><b>' + U.esc(a.ssid) + '</b>' + (cur ? U.chip('info', '使用中') : r.testing == i + 1 ? U.chip('info', '试连中') : /^(join|noinet|subnet)$/.test(a.test) ? U.chip('bad', '不能用') : '') +
-			'<span>' + (r.testing == i + 1 ? '约 1 分钟，先别关热点' : a.test == 'join' ? '找得到但接不上，密码不对或信号太弱' : a.test == 'noinet' ? '接得上，但手机没有网络' : a.test == 'subnet' ? '手机的网段跟这台路由器一样，请换一支或改区网 IP' : a.test == 'none' ? '刚才没找到，确认热点有打开、名称一样' : a.test == 'ok' ? '试连成功过' + (a.last_ts ? ' · 上次备援 ' + U.fmtTime(a.last_ts, true) : '') : '还没试连过，建议先试一次') + '</span></div>' +
+			'<span>' + (r.testing == i + 1 ? '约 1 分钟，先别关热点' : a.test == 'join' ? '找得到但接不上，密码不对或信号太弱' : a.test == 'noinet' ? '接得上，但手机没有网络' : a.test == 'subnet' ? '手机的网段跟这台路由器一样，请换一支或改局域网 IP' : a.test == 'none' ? '刚才没找到，确认热点有打开、名称一样' : a.test == 'ok' ? '试连成功过' + (a.last_ts ? ' · 上次备用 ' + U.fmtTime(a.last_ts, true) : '') : '还没试连过，建议先试一次') + '</span></div>' +
 			'<div class="tw-bk-act">' + (i && !bk_busy() ? '<button type="button" class="tw-btn tw-btn-sm tw-btn-ghost" onclick="bk_up(' + i + ')" title="往前移，先找这一支">优先</button>' : '') +
 			(bk_busy() ? '' : U.button('试连', { small: true, disabled: !!r.testing, onclick: 'bk_test(' + i + ')' })) + U.button('修改', { small: true, onclick: 'bk_edit(' + i + ')' }) + '</div></li>'; }).join('') + '</ul>' +
 		'<div class="tw-actions">' + U.button('添加手机热点', { icon: 'plus', small: true, disabled: n >= BK_MAX, onclick: 'bk_edit(-1)' }) + (n > 1 ? '<span class="tw-small tw-muted">同时找到好几支时，先用排在前面的</span>' : '') + '</div>' +
@@ -98,7 +98,7 @@ var BK_HA = 'reboot_onu:\n  sequence:\n    - service: switch.turn_off\n      tar
 function bk_onu() {
 	var U = TW, o = BK.r.onu;
 	U.dialog({ title: '重开 ONU 的插座', ok: '保存并测试', body:
-		'<div class="tw-field"><label for="bk-kind">用什么控制</label>' + bk_sel('bk-kind', o.kind || 'shelly', [['shelly', 'Shelly 插座'], ['tasmota', 'Tasmota 插座'], ['ha', 'Home Assistant（涂鸦、Matter 也走这里）']], 'bk_kind()') + '</div><div id="bk-kf"></div>' +
+		'<div class="tw-field"><label for="bk-kind">用什幺控制</label>' + bk_sel('bk-kind', o.kind || 'shelly', [['shelly', 'Shelly 插座'], ['tasmota', 'Tasmota 插座'], ['ha', 'Home Assistant（涂鸦、Matter 也走这里）']], 'bk_kind()') + '</div><div id="bk-kf"></div>' +
 		'<div class="tw-field"><label for="bk-after">断线多久后重开</label>' + bk_sel('bk-after', o.after, [[3, '3 分钟'], [5, '5 分钟（建议）'], [10, '10 分钟'], [30, '30 分钟']]) + '</div>' +
 		'<div class="tw-field"><label for="bk-max">一次断线最多重开几次</label>' + bk_sel('bk-max', o.max, [[1, '1 次'], [2, '2 次'], [3, '3 次（建议）']]) + '</div>' +
 		'<div class="tw-note tw-s-warn"><b>只有 ONU 接这颗插座。</b>路由器和 Home Assistant 主机不能接，不然会把自己关掉。</div><div id="bk-err" role="alert"></div>',

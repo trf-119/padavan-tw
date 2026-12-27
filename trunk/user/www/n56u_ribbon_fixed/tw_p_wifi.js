@@ -1,4 +1,4 @@
-/* padavan-tw Wi-Fi：好不好？怎么分享？（docs/HANDOFF-UI.md 5.5） */
+/* padavan-tw Wi-Fi：好不好？怎幺分享？（docs/HANDOFF-UI.md 5.5） */
 var WF = { share: 'main', scan: {}, api: null };
 var WF_CH = {
 	'2.4': [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
@@ -43,7 +43,7 @@ function wf_name_card() {
 		'<div class="tw-help">' + (open ? '<b>目前没有密码</b>，任何人都能连。输入密码后会改成 WPA2 加密。' : '8～63 个字符。两个频段用同一组密码。') +
 		(['psk', 'open'].indexOf(NV.rt_auth) < 0 ? '<br>目前使用高端的加密方式（' + U.esc(NV.rt_auth) + '），请到原始设置页修改。' : '') + '</div></div>';
 	b += '<div id="wf-name-err" class="tw-small" style="color:var(--bad)"></div>';
-	b += '<div class="tw-actions">' + U.button('套用', { primary: true, onclick: 'wf_name_apply()', disabled: ['psk', 'open'].indexOf(NV.rt_auth) < 0 }) + '<span class="tw-cost">所有 Wi-Fi 设备会断线，要用新名称或密码重新连接</span></div>';
+	b += '<div class="tw-actions">' + U.button('应用', { primary: true, onclick: 'wf_name_apply()', disabled: ['psk', 'open'].indexOf(NV.rt_auth) < 0 }) + '<span class="tw-cost">所有 Wi-Fi 设备会断线，要用新名称或密码重新连接</span></div>';
 	return U.card({ id: 'basic', title: '名称与密码', body: b });
 }
 function wf_peek(id, btn) {
@@ -140,7 +140,7 @@ function wf_guest_card() {
 	b += sw('wf-g-peer', peer, 'IoT 设备之间可以互相连接');
 	b += '<div class="tw-help" style="margin-top:-8px">例如出单机和收银平板都连 IoT 网络时要打开。</div>';
 	b += '<div class="tw-note">这个网络固定不声明 802.11k／v／r（快速漫游），看不懂这些新功能的旧设备也连得上。手机、电脑请连家用网络，才有漫游加速。</div>';
-	b += '</div><div id="wf-g-err" class="tw-small" style="color:var(--bad)"></div><div class="tw-actions">' + U.button('套用', { primary: true, onclick: 'wf_guest_apply()' }) +
+	b += '</div><div id="wf-g-err" class="tw-small" style="color:var(--bad)"></div><div class="tw-actions">' + U.button('应用', { primary: true, onclick: 'wf_guest_apply()' }) +
 		U.button('每天开放时段、更多设置', { small: true, ghost: true, href: 'Advanced_WGuest2g_Content.asp' }) + '</div>';
 	return U.card({ id: 'guest', title: 'IoT 网络', lead: '给智能家电、打印机、出单机等旧设备用的 Wi-Fi：名称加上 _IoT，不声明快速漫游功能', body: b });
 }
@@ -179,7 +179,7 @@ function wf_guest_apply() {
 	fill('rt', on2, ssid);
 	if (has5) { sid += 'WLANConfig11a;'; fill('wl', on5, ssid5); }
 	var any = on2 || on5;
-	U.apply({ sid: sid, fields: f, title: any ? '套用 IoT 网络？' : '关闭 IoT 网络？',
+	U.apply({ sid: sid, fields: f, title: any ? '应用 IoT 网络？' : '关闭 IoT 网络？',
 		impacts: ['Wi-Fi 重新启动约 10 秒，所有 Wi-Fi 设备会短暂断线'].concat(any ? (psk ? [] : ['没有设密码：附近任何人都能连上 IoT 网络（建议设置密码）']).concat(['原本连家用网络的旧设备要改连「' + names.join('」「') + '」']) : ['正在用 IoT 网络的设备会断线']) });
 }
 
@@ -187,14 +187,14 @@ function wf_guest_apply() {
 function wf_hint(band, c) {
 	c = parseInt(c, 10);
 	if (band == '5') {
-		if (c == 0) return '自动选频只会选台湾免雷达侦测的频道（36–48、149–165）。';
-		if ((c >= 52 && c <= 64) || (c >= 100 && c <= 140)) return 'DFS 频段：台湾规定要有雷达侦测并限制功率，本固件没有激活雷达侦测，不符合 NCC 规定，请自行评估。';
-		if (c >= 169) return '不在台湾开放的频段内。';
-		return '台湾可用频道，免雷达侦测。';
+		if (c == 0) return '自动选频只会选中国内地免雷达检测的频道（36–48、149–165）。';
+		if ((c >= 52 && c <= 64) || (c >= 100 && c <= 140)) return 'DFS 频段：中国内地规定要有雷达检测并限制功率，本固件没有激活雷达检测，不符合 NCC 规定，请自行评估。';
+		if (c >= 169) return '不在中国内地开放的频段内。';
+		return '中国内地可用频道，免雷达检测。';
 	}
 	if (c == 0) return '自动选频只会选 1–11。';
-	if (c >= 12) return '台湾可用，但部分美规设备扫不到 12、13。';
-	return c == 1 || c == 6 || c == 11 ? '台湾可用频道；1、6、11 互不重叠，最推荐。' : '台湾可用频道；建议用 1、6、11（互不重叠）。';
+	if (c >= 12) return '中国内地可用，但部分美规设备扫不到 12、13。';
+	return c == 1 || c == 6 || c == 11 ? '中国内地可用频道；1、6、11 互不重叠，最推荐。' : '中国内地可用频道；建议用 1、6、11（互不重叠）。';
 }
 function wf_channel_render() {
 	var U = TW, r = WF.api, h = '';
@@ -219,7 +219,7 @@ function wf_channel_render() {
 	h += '<label class="tw-switch"><input type="checkbox" id="wf-acs"' + (NV.acs_daily == '1' ? ' checked' : '') + '><span class="tw-track"></span>每天 ' +
 		'<select id="wf-acs-h" aria-label="几点" style="width:auto;min-height:32px">' + Array.apply(null, Array(24)).map(function (_, i) { return '<option value="' + i + '"' + (String(i) == String(NV.acs_hour || '4') ? ' selected' : '') + '>' + i + ' 点</option>'; }).join('') +
 		'</select> 自动挑最空的频道</label><div class="tw-help" style="margin-top:-8px">只在频道设成「自动」时有效；换频道时 Wi-Fi 会中断约 10 秒，所以挑半夜。</div>';
-	h += '<div class="tw-actions">' + U.button('套用频道设置', { primary: true, onclick: 'wf_channel_apply()' }) + '<span class="tw-cost">换频道的频段，设备会重新连接约 10 秒</span></div>';
+	h += '<div class="tw-actions">' + U.button('应用频道设置', { primary: true, onclick: 'wf_channel_apply()' }) + '<span class="tw-cost">换频道的频段，设备会重新连接约 10 秒</span></div>';
 	U.set('wf-channel', h);
 }
 function wf_neighbors(id, ab) {
@@ -282,7 +282,7 @@ function wf_channel_apply() {
 	if (c5 != null && c5 != NV.wl_channel) { sid += 'WLANConfig11a;'; f.wl_channel = c5; f.tw_acs_daily = acs; f.tw_acs_hour = hr; imp.push('5 GHz 换到' + (c5 == '0' ? '自动选频' : '频道 ' + c5) + '，5 GHz 设备会重新连接约 10 秒'); }
 	if (acs != NV.acs_daily || hr != NV.acs_hour) imp.push(acs == '1' ? '每天 ' + hr + ' 点自动重选频道' : '关闭每日自动选频');
 	if (!sid) { U.toast('没有变更'); return; }
-	U.apply({ sid: sid, fields: f, title: '套用频道设置？', impacts: imp });
+	U.apply({ sid: sid, fields: f, title: '应用频道设置？', impacts: imp });
 }
 
 /* ---------- 多台 AP 与漫游 ---------- */

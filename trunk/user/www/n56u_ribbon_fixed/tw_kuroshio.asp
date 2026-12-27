@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-<title><#Web_Title#> - 黑潮 DNS</title>
+<title><#Web_Title#> - 智能 DNS</title>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="-1">
@@ -19,7 +19,7 @@
 <script type="text/javascript" src="/tw_ui.js"></script>
 <script type="text/javascript" src="/tw_kuro.js"></script>
 <script>
-/* padavan-tw：黑潮 DNS 子页组（docs/HANDOFF-UI.md 第 13 节，移植自黑潮 DNS v3.2.0 的 LuCI 接口） */
+/* padavan-tw：智能 DNS 子页组（docs/HANDOFF-UI.md 第 13 节，移植自智能 DNS v3.2.0 的 LuCI 接口） */
 <% login_state_hook(); %>
 var KURO_NV = {
 	kuroshio_enable: "<% nvram_get_x("", "kuroshio_enable"); %>",
@@ -36,22 +36,22 @@ var KURO_NV = {
 	kuroshio_log: "<% nvram_get_x("", "kuroshio_log"); %>",
 	/* DNS 接管方式：空白 = dnsmasq 上游；hijack = 积极劫持 */
 	kuroshio_takeover: "<% nvram_get_x("", "kuroshio_takeover"); %>",
-	/* 黑潮 3.6.0 起的 DNS 业者（Dynu 3.6.1）；Dynu 的 Client ID 不是密钥，照常显示 */
+	/* 智能 DNS 3.6.0 起的 DNS 运营商（Dynu 3.6.1）；Dynu 的 Client ID 不是密钥，照常显示 */
 	kuroshio_dns_provider: "<% nvram_get_x("", "kuroshio_dns_provider"); %>",
 	kuroshio_acme_provider: "<% nvram_get_x("", "kuroshio_acme_provider"); %>",
 	kuroshio_dynu_id: "<% nvram_get_x("", "kuroshio_dynu_id"); %>",
 	/* Token 不送到浏览器，只告诉页面有没有设置 */
 	token_set: ('<% nvram_match_x("", "kuroshio_cf_token", "", "0"); %>' == '0') ? '0' : '1'
 };
-/* 各家 DNS 业者的 token 有没有设置（值不送到浏览器） */
+/* 各家 DNS 运营商的 token 有没有设置（值不送到浏览器） */
 var KURO_SET = {
 	cloudflare: KURO_NV.token_set,
 	duckdns: ('<% nvram_match_x("", "kuroshio_duckdns_token", "", "0"); %>' == '0') ? '0' : '1',
 	dynu: ('<% nvram_match_x("", "kuroshio_dynu_secret", "", "0"); %>' == '0') ? '0' : '1',
 	desec: ('<% nvram_match_x("", "kuroshio_desec_token", "", "0"); %>' == '0') ? '0' : '1'
 };
-/* 路由器内置的 DDNS（「DDNS」页）：跟黑潮的 DDNS 不要同时更新同一个名称 */
-/* 积极劫持的 IPv6 目的地址（rc 算好的区网 ULA；没开或没有 IPv6 时空白）、IPv6 有没有开、DHCP 页的设置 */
+/* 路由器内置的 DDNS（「DDNS」页）：跟智能 DNS的 DDNS 不要同时更新同一个名称 */
+/* 积极劫持的 IPv6 目的地址（rc 算好的局域网 ULA；没开或没有 IPv6 时空白）、IPv6 有没有开、DHCP 页的设置 */
 var KURO_NET = {
 	ula: "<% nvram_get_x("", "kuroshio_ula"); %>",
 	ip6: "<% nvram_get_x("", "ip6_service"); %>",

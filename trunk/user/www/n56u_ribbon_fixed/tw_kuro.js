@@ -1,14 +1,14 @@
 /*
- * padavan-tw：黑潮 DNS 子页组（docs/HANDOFF-UI.md 第 13 节）
- * 移植自黑潮 DNS 的 LuCI 接口（openwrt/luci-app-kuroshio，GPL-3.0-or-later）：3.2.0 起移植，跟到 3.6.7
- * 3.5.3（安全修正）：黑潮 API 回来的外来文本（好友、上游、网络上的版本文本、错误原因…）放进 innerHTML 前一律 esc()
+ * padavan-tw：智能 DNS 子页组（docs/HANDOFF-UI.md 第 13 节）
+ * 移植自智能 DNS 的 LuCI 接口（openwrt/luci-app-kuroshio，GPL-3.0-or-later）：3.2.0 起移植，跟到 3.6.7
+ * 3.5.3（安全修正）：智能 DNS API 回来的外来文本（好友、上游、网络上的版本文本、错误原因…）放进 innerHTML 前一律 esc()
  *
  * 这支是共用框架：
  * - KURO.api()：/kuroshio_api.cgi（13.3）
  * - KURO.uci：UCI 文本档的读写（保留不认得的区段、选项与注解；没改过的行原样输出）
- * - KURO.fields() / grid()：依字段描述画出表单，改动先存在内存，按「保存并套用」才一次送出
- * - 分页：#status、#dashboard…（各页的程序在 tw_kuro_*.js，用到才加载）
- * 注意：httpd 会处理 .js 里的 ej 标记，这个文件不能出现小于号接百分号或井号
+ * - KURO.fields() / grid()：依字段描述画出表单，改动先存在内存，按「保存并应用」才一次送出
+ * - 分页：#status、#dashboard…（各页的进程在 tw_kuro_*.js，用到才加载）
+ * 注意：httpd 会处理 .js 里的 ej 标记，这个文档不能出现小于号接百分号或井号
  */
 window.TW_HASH_ROUTE = true;	/* 这组页面用网址的 # 切换分页，TW.goHash 不要当成区块来卷动 */
 var KURO = (function () {
@@ -17,7 +17,7 @@ var KURO = (function () {
 
 	/* ---------- 管理 API（/kuroshio_api.cgi） ---------- */
 	/* q 是要转给管理 API 的查找字符串：每个值先编码、用 & 串起来，整串再编码一次（13.3） */
-	/* 同时最多送 2 个（路由器每个请求都要启动一次程序），其余排队（同 LuCI common.js） */
+	/* 同时最多送 2 个（路由器每个请求都要启动一次进程），其余排队（同 LuCI common.js） */
 	var inflight = 0, waiting = [];
 	function pump() {
 		while (inflight < 2 && waiting.length) {
@@ -36,12 +36,12 @@ var KURO = (function () {
 			return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]).replace(/[!'()*]/g, function (c) { return '%' + c.charCodeAt(0).toString(16).toUpperCase(); });
 		}).join('&');
 		var body = 'op=' + op + (path ? '&path=' + encodeURIComponent(path) : '') + (inner ? '&q=' + encodeURIComponent(inner) : '') + (extra || '');
-		/* X-TW-Request：httpd 只收带这个标头的请求（别的网站加不了自订标头，挡跨站请求） */
+		/* X-TW-Request：httpd 只收带这个标头的请求（别的网站加不了自定义标头，挡跨站请求） */
 		var req = post ? fetch('/kuroshio_api.cgi', { method: 'POST', credentials: 'same-origin', cache: 'no-store',
 			headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-TW-Request': '1' }, body: body })
 			: fetch('/kuroshio_api.cgi?' + body, { credentials: 'same-origin', cache: 'no-store', headers: { 'X-TW-Request': '1' } });
 		return req.then(function (r) { return r.text(); }).then(function (t) {
-			if (!t) return { ok: false, error: '这个固件没有黑潮 DNS 管理接口（请更新固件）' };
+			if (!t) return { ok: false, error: '这个固件没有智能 DNS 管理接口（请更新固件）' };
 			try { return JSON.parse(t); } catch (e) { return { ok: false, error: '回应格式错误' }; }
 		}, function (e) { return { ok: false, error: '连不到路由器：' + (e && e.message || e) }; });
 	}
@@ -53,7 +53,7 @@ var KURO = (function () {
 	function action(path, params) { return api('action', path, params, true); }
 	/*
 	 * 更新过滤清单
-	 * - 黑潮 3.3.0 起（管理 API 版本 2）：背景运行，立刻回 runId；结果在 /api/status 的 filter.update，
+	 * - 智能 DNS 3.3.0 起（管理 API 版本 2）：背景运行，立刻回 runId；结果在 /api/status 的 filter.update，
 	 *   state 是 idle 而且 runId 大于等于拿到的那一个，就是这一次（或之后的一次）结束了（docs/integration.md）
 	 * - 3.2.x 以前：等到下载完才回，D3 实测约 68 秒，超过后端转接的 60 秒上限，会回「没有回应」但其实有在更新
 	 */
@@ -106,7 +106,7 @@ var KURO = (function () {
 	}
 
 	/* ---------- UCI 文本档 ---------- */
-	/* 一行拆成字：跟 sh 一样，'…' 原样、"…" 可以用反斜线，相邻的引号字符串接在一起（'it'\''s'） */
+	/* 一行拆成字：跟 sh 一样，'…' 原样、"…" 可以用反斜线，相邻的引号字符级联在一起（'it'\''s'） */
 	function words(line) {
 		var out = [], i = 0, n = line.length, w, any, c;
 		while (i < n) {
@@ -257,8 +257,8 @@ var KURO = (function () {
 		port: function (v) { return /^\d+$/.test(v) && +v >= 1 && +v <= 65535 || '请输入 1～65535 的端口号'; },
 		uint: function (v) { return /^\d+$/.test(v) || '请输入 0 或正整数'; },
 		ufloat: function (v) { return /^\d+(\.\d+)?$/.test(v) || '请输入数字（例如 0.3）'; },
-		hostname: function (v) { return /^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*\.?$/.test(v) || '请输入网域名称，例如 dns.example.com'; },
-		domain: function (v) { return (/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i.test(v) && !/\.\d+$/.test(v)) || '请输入完整的网域名称，例如 dns.example.com'; },
+		hostname: function (v) { return /^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*\.?$/.test(v) || '请输入域名名称，例如 dns.example.com'; },
+		domain: function (v) { return (/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i.test(v) && !/\.\d+$/.test(v)) || '请输入完整的域名名称，例如 dns.example.com'; },
 		email: function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) || '信箱格式不正确'; },
 		url: function (v) { return /^https?:\/\/\S+$/.test(v) || '请输入 http:// 或 https:// 开头的网址'; },
 		hhmm: function (v) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(v) || '格式：HH:MM'; },
@@ -427,7 +427,7 @@ var KURO = (function () {
 		if (!bar) return;
 		bar.hidden = !n;
 		var e = Object.keys(errors).length;
-		U.$('kr-save-text').textContent = e ? '有 ' + e + ' 个字段格式不正确，请先修正' : '有 ' + n + ' 处设置还没套用';
+		U.$('kr-save-text').textContent = e ? '有 ' + e + ' 个字段格式不正确，请先修正' : '有 ' + n + ' 处设置还没应用';
 		U.$('kr-save-btn').disabled = !!e;
 		if (pageHooks.onchange) pageHooks.onchange();
 	}
@@ -446,8 +446,8 @@ var KURO = (function () {
 	}
 
 	/*
-	 * 黑潮 DNS 的文本档：自订规则 custom-rules.txt、评测名单 benchmark/*.txt
-	 * （/etc/storage/kuroshio/ 底下；httpd 的 kuroshio.<文件名> 字段，存盘不用重新启动：自订规则 3 秒内生效、评测名单下次评测时读）
+	 * 智能 DNS 的文本档：自定义规则 custom-rules.txt、评测名单 benchmark/*.txt
+	 * （/etc/storage/kuroshio/ 底下；httpd 的 kuroshio.<文档名> 字段，存盘不用重新启动：自定义规则 3 秒内生效、评测名单下次评测时读）
 	 */
 	var files = { orig: {}, cur: {} };
 	function fileNorm(v) { return String(v == null ? '' : v).replace(/\r\n/g, '\n'); }
@@ -462,7 +462,7 @@ var KURO = (function () {
 		refresh();
 	}
 	function fileDirty() { return Object.keys(files.cur); }
-	/* 重新读一次文件内容（黑潮自己改了文件之后，例如恢复缺省自订规则）：重抓这一页，取出 xmp 里的原文 */
+	/* 重新读一次文档内容（智能 DNS自己改了文档之后，例如恢复缺省自定义规则）：重抓这一页，取出 xmp 里的原文 */
 	function fileReload(drop) {
 		return fetch(location.pathname, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
 			var d = new DOMParser().parseFromString(t, 'text/html'), map = {};
@@ -475,7 +475,7 @@ var KURO = (function () {
 			Object.keys(keep).forEach(function (k) { if (keep[k] !== files.orig[k]) files.cur[k] = keep[k]; });
 		});
 	}
-	/* 文件用的文本框：data-kfile 是文件名，内容跟着 fileGet（换分页回来还在） */
+	/* 文档用的文本框：data-kfile 是文档名，内容跟着 fileGet（换分页回来还在） */
 	function fileArea(name, o) {
 		o = o || {};
 		var v = fileGet(name);
@@ -484,13 +484,13 @@ var KURO = (function () {
 			(o.label ? ' aria-label="' + esc(o.label) + '"' : '') + (o.ph ? ' placeholder="' + esc(o.ph) + '"' : '') + '>\n' + esc(v == null ? '' : v) + '</textarea>';
 	}
 
-	/* 设置档还没创建（黑潮 DNS 第一次启动时才会从默认值拷贝）：这时不能写 UCI，否则会盖掉缺省的过滤清单等 */
+	/* 设置档还没创建（智能 DNS 第一次启动时才会从默认值拷贝）：这时不能写 UCI，否则会盖掉缺省的过滤清单等 */
 	function noUci() { return !/^config\s/m.test(uci.orig); }
 
-	/* ---------- 保存并套用 ---------- */
+	/* ---------- 保存并应用 ---------- */
 	/*
 	 * 表单送出时的大小：httpd 一次只收 64 KB（post_buf），超过的部分会被直接截掉、照样存进 Flash。
-	 * 送出时换行是 CRLF、中文一个字网址编码后 9 bytes，所以要算整份编码后的长度，不能只看文件大小
+	 * 送出时换行是 CRLF、中文一个字网址编码后 9 bytes，所以要算整份编码后的长度，不能只看文档大小
 	 */
 	var FORM_MAX = 64000;
 	function formBytes(fields) {
@@ -501,7 +501,7 @@ var KURO = (function () {
 	function save() {
 		var fields = {}, impacts = [];
 		if (Object.keys(errors).length) { U.toast('有字段格式不正确', 'bad'); return; }
-		/* 分页自己的检查（例如 DuckDNS 只能用 duckdns.org 底下的名称）：回传文本就挡下来 */
+		/* 分页自己的检查（例如 DuckDNS 只能用 duckdns.org 底下的名称）：回程文本就挡下来 */
 		var why = pageHooks.beforeSave && pageHooks.beforeSave();
 		if (why) { U.toast(why, 'bad'); return; }
 		if (uci.dirty() && !noUci()) fields['kuroshio.kuroshio.uci'] = uci.text();
@@ -520,18 +520,18 @@ var KURO = (function () {
 		}
 		/* 开关本身改了：下面另外有一行说明（启动或停止），不是重新加载 */
 		if (restart && !nv.cur.hasOwnProperty('kuroshio_enable')) impacts.push(nv.cur.hasOwnProperty('kuroshio_log')
-			? '黑潮 DNS 重新启动（约 5～10 秒，日志等级要重新启动才会生效），这段期间由业者 DNS 暂代、没有过滤'
-			: '黑潮 DNS 重新加载设置（不改用业者 DNS；换上新设置时约有几秒查不到。新设置有错时继续用原本的设置，原因显示在状态页）');
-		if (files.cur.hasOwnProperty('custom-rules.txt')) impacts.push('自订规则 3 秒内生效（不用重新启动）');
+			? '智能 DNS 重新启动（约 5～10 秒，日志等级要重新启动才会生效），这段期间由运营商 DNS 暂代、没有过滤'
+			: '智能 DNS 重新加载设置（不改用运营商 DNS；换上新设置时约有几秒查不到。新设置有错时继续用原本的设置，原因显示在状态页）');
+		if (files.cur.hasOwnProperty('custom-rules.txt')) impacts.push('自定义规则 3 秒内生效（不用重新启动）');
 		if (fileDirty().some(function (n) { return n.indexOf('benchmark/') === 0; })) impacts.push('评测名单在下次每日评测时使用');
 		impacts.push('设置存在路由器上，存盘后立即写进 Flash，断电也不会遗失');
 		if (['kuroshio_enable', 'kuroshio_dot', 'kuroshio_doq', 'kuroshio_doh', 'kuroshio_doh_port', 'kuroshio_doh_wan_port', 'kuroshio_wan', 'kuroshio_takeover'].some(function (k) { return nv.cur.hasOwnProperty(k); }))
 			impacts.push('防火墙重新加载（开放外网的端口号跟着更新），连接会断一下');
-		if (nv.cur.hasOwnProperty('kuroshio_takeover')) impacts.push(nv.cur.kuroshio_takeover == 'hijack' ? '积极劫持：区网送往任何 DNS 的 53 端口都转回路由器；DHCP／RA 改发路由器（设备重新连接或续约后生效）' : '取消积极劫持：53 端口不再转回路由器，DHCP 照 DHCP 页的设置');
-		if (nv.cur.hasOwnProperty('kuroshio_enable')) impacts.push(nv.cur.kuroshio_enable == '1' ? '区网的 DNS 改由黑潮 DNS 回答' : '改回业者的 DNS（没有过滤与 CDN 加速）');
+		if (nv.cur.hasOwnProperty('kuroshio_takeover')) impacts.push(nv.cur.kuroshio_takeover == 'hijack' ? '积极劫持：局域网送往任何 DNS 的 53 端口都转回路由器；DHCP／RA 改发路由器（设备重新连接或续约后生效）' : '取消积极劫持：53 端口不再转回路由器，DHCP 照 DHCP 页的设置');
+		if (nv.cur.hasOwnProperty('kuroshio_enable')) impacts.push(nv.cur.kuroshio_enable == '1' ? '局域网的 DNS 改由智能 DNS 回答' : '改回运营商的 DNS（没有过滤与 CDN 加速）');
 		if (!Object.keys(fields).length) return;
 		try { sessionStorage.setItem('kuro-tab', cur); } catch (e) {}
-		U.apply({ sid: 'KuroshioConf;', fields: fields, title: '保存并套用黑潮 DNS 设置？', ok: '保存并套用', impacts: impacts });
+		U.apply({ sid: 'KuroshioConf;', fields: fields, title: '保存并应用智能 DNS 设置？', ok: '保存并应用', impacts: impacts });
 	}
 	function revert() {
 		uci.load(uci.orig);
@@ -578,7 +578,7 @@ var KURO = (function () {
 		return c && typeof c.pct === 'function' ? c.pct(a / b, 1) : (100 * a / b).toFixed(1) + '%';
 	}
 	function p2(n) { return (n < 10 ? '0' : '') + n; }
-	/* 日期时间：2026-11-12 10:22（跟黑潮 DNS 的 fmtTime 同一份规则） */
+	/* 日期时间：2026-11-12 10:22（跟智能 DNS 的 fmtTime 同一份规则） */
 	function time(t, mode) {
 		if (t == null || t === '' || t === 0) return '-';
 		var d = new Date(typeof t === 'number' || /^\d+$/.test(t) ? Number(t) : t);
@@ -606,7 +606,7 @@ var KURO = (function () {
 	}
 	var ACT = {
 		save: save,
-		revert: function () { return U.dialog({ title: '放弃还没套用的变更？', ok: '放弃变更', danger: true }).then(function (y) { if (y) revert(); }); },
+		revert: function () { return U.dialog({ title: '放弃还没应用的变更？', ok: '放弃变更', danger: true }).then(function (y) { if (y) revert(); }); },
 		mode: function (a) { setPro(a == 'pro'); }
 	};
 
@@ -654,7 +654,7 @@ var KURO = (function () {
 	};
 	ACT.gdel = function (arg) {
 		var p = arg.split('|'), o = GRIDS[p[0]], s = uci.sec(p[1]);
-		return U.dialog({ title: '删除「' + (o.title(s) || '未命名') + '」？', body: '<p>按「保存并套用」后才会真的删除。</p>', ok: '删除', danger: true }).then(function (y) {
+		return U.dialog({ title: '删除「' + (o.title(s) || '未命名') + '」？', body: '<p>按「保存并应用」后才会真的删除。</p>', ok: '删除', danger: true }).then(function (y) {
 			if (!y) return;
 			uci.remove(p[1]);
 			redrawGrid(p[0]);
@@ -670,7 +670,7 @@ var KURO = (function () {
 	/* ---------- 分页 ---------- */
 	var TABS = [
 		['status', '状态', 'tw_kuro.js'], ['dashboard', '仪表板', 'tw_kuro.js'], ['settings', '基本设置', 'tw_kuro_conf.js'],
-		['access', '连接来源', 'tw_kuro_conf.js'], ['filter', '广告过滤', 'tw_kuro_conf.js'], ['cdn', 'CDN 台湾节点', 'tw_kuro_conf.js'],
+		['access', '连接来源', 'tw_kuro_conf.js'], ['filter', '广告过滤', 'tw_kuro_conf.js'], ['cdn', 'CDN 中国内地节点', 'tw_kuro_conf.js'],
 		['community', '社群', 'tw_kuro_comm.js'], ['advanced', '高端', 'tw_kuro_conf.js'], ['log', '日志', 'tw_kuro_log.js']
 	];
 	var PAGES = {}, cur = 'status', pageHooks = {}, loaded = {}, timers = [];
@@ -686,7 +686,7 @@ var KURO = (function () {
 		}));
 	}
 	/*
-	 * 黑潮 3.3.0 起的共用纯函数（KuroshioUiCore：恢复缺省清单的比对等，LuCI 与 Windows 设置页用同一份）
+	 * 智能 DNS 3.3.0 起的共用纯函数（KuroshioUiCore：恢复缺省清单的比对等，LuCI 与 Windows 设置页用同一份）
 	 * 固件的 /usr/share/kuroshio/shared，www 用链接 kuroshio-shared 指过去；3.2.x 没有这个档，回 null 让各页用自己的一份
 	 */
 	var coreP = null;
@@ -738,7 +738,7 @@ var KURO = (function () {
 	function stopTimers() { timers.forEach(function (p) { p.stop(); }); timers = []; }
 
 	function tabsHtml() {
-		return '<nav class="kr-tabs" aria-label="黑潮 DNS 分页"><ul>' + TABS.map(function (t) {
+		return '<nav class="kr-tabs" aria-label="智能 DNS 分页"><ul>' + TABS.map(function (t) {
 			return '<li><a href="#' + t[0] + '"' + (t[0] == cur ? ' aria-current="page" class="active"' : '') + '>' + esc(t[1]) + '</a></li>';
 		}).join('') + '</ul></nav>';
 	}
@@ -746,8 +746,8 @@ var KURO = (function () {
 		var st = statusLine;
 		var pro = isPro();
 		var seg = '<div class="tw-seg kr-mode" role="group" aria-label="接口模式"><button type="button" data-kact="mode" data-arg="simple" aria-pressed="' + !pro + '">简易</button><button type="button" data-kact="mode" data-arg="pro" aria-pressed="' + pro + '">专业</button></div>';
-		return U.pageHead({ crumbs: [{ label: '互联网', href: 'tw_internet.asp' }, { label: '黑潮 DNS' }], title: '黑潮 DNS', chip: st ? U.chip(st[1] == 'unknown' ? 'unknown' : st[1], st[0]) : '',
-			sub: '台湾 CDN 节点、每天挑最快且没有污染的上游、过滤广告与诈骗网站、加密 DNS。', actions: seg });
+		return U.pageHead({ crumbs: [{ label: '互联网', href: 'tw_internet.asp' }, { label: '智能 DNS' }], title: '智能 DNS', chip: st ? U.chip(st[1] == 'unknown' ? 'unknown' : st[1], st[0]) : '',
+			sub: '中国内地 CDN 节点、每天挑最快且没有污染的上游、过滤广告与诈骗网站、加密 DNS。', actions: seg });
 	}
 	var statusLine = null;
 
@@ -755,9 +755,9 @@ var KURO = (function () {
 		var p = PAGES[cur];
 		stopTimers();
 		FIELDS = {}; GRIDS = {}; pageHooks = {}; errors = {};
-		var h = headHtml() + tabsHtml() + (noUci() && cur != 'status' && cur != 'log' && cur != 'dashboard' ? U.stateBox('unavailable', '黑潮 DNS 的设置档还没创建（第一次激活时会从默认值创建）：先在「基本设置」激活并套用，之后才能修改这页的高端设置。') : '') + '<div id="kr-body" class="kr-body">' + U.stateBox('loading') + '</div>' +
+		var h = headHtml() + tabsHtml() + (noUci() && cur != 'status' && cur != 'log' && cur != 'dashboard' ? U.stateBox('unavailable', '智能 DNS 的设置档还没创建（第一次激活时会从默认值创建）：先在「基本设置」激活并应用，之后才能修改这页的高端设置。') : '') + '<div id="kr-body" class="kr-body">' + U.stateBox('loading') + '</div>' +
 			'<div class="kr-savebar" id="kr-savebar" hidden><span id="kr-save-text"></span><span class="kr-savebar-btns">' + btn('放弃', 'revert', { small: false }) + ' ' +
-			'<button type="button" class="tw-btn tw-btn-primary" id="kr-save-btn" data-kact="save">保存并套用</button></span></div>' + footerHtml();
+			'<button type="button" class="tw-btn tw-btn-primary" id="kr-save-btn" data-kact="save">保存并应用</button></span></div>' + footerHtml();
 		U.mount(h);
 		if (!p) {
 			var t = TABS.filter(function (x) { return x[0] == cur; })[0];
@@ -765,7 +765,7 @@ var KURO = (function () {
 				function (e) { U.set('kr-body', U.stateBox('error', e.message)); });
 			return;
 		}
-		/* needCore：先等 ui-core.js（黑潮附的共用文本，例如 DNS 业者的说明）；读不到照样画，各页自己退回简短的文本 */
+		/* needCore：先等 ui-core.js（智能 DNS附的共用文本，例如 DNS 运营商的说明）；读不到照样画，各页自己退回简短的文本 */
 		var need = Promise.all([p.needDefaults ? loadDefaults() : null, p.needCore ? core() : null]);
 		need.then(function () {
 			pageHooks = p.hooks || {};
@@ -794,7 +794,7 @@ var KURO = (function () {
 	/* ---------- 页脚：版本、授权、原代码 ---------- */
 	var about = null;
 	function footerHtml() {
-		return '<footer class="kr-footer" id="kr-footer"><span id="kr-about-line">黑潮 DNS 内核 读取中…</span>' +
+		return '<footer class="kr-footer" id="kr-footer"><span id="kr-about-line">智能 DNS 内核 读取中…</span>' +
 			'<details class="kr-about"><summary>关于</summary><div id="kr-about-body"></div></details></footer>';
 	}
 	function loadAbout() {
@@ -804,20 +804,20 @@ var KURO = (function () {
 			if (!line) return;
 			var src = /^https?:\/\//.test(a.source || '') ? a.source : 'https://github.com/candy999/kuroshio-dns';
 			var lic = /^https?:\/\//.test(a.licenseUrl || '') ? a.licenseUrl : 'https://www.gnu.org/licenses/gpl-3.0.html';
-			line.innerHTML = '黑潮 DNS 内核 ' + esc(a._none ? '未回应' : 'v' + a.version) + ' · <a href="' + esc(lic) + '" target="_blank" rel="noopener noreferrer">' + esc(a.license || 'GPL-3.0-or-later') + '</a> · <a href="' + esc(src) + '" target="_blank" rel="noopener noreferrer">原代码</a>';
-			var FEAT = { doh: 'DoH', doh3: 'DoH3', dot: 'DoT', doq: 'DoQ', cdn: 'CDN 台湾节点', community: '好友社群', filter: '过滤', acme: '自动凭证' };
+			line.innerHTML = '智能 DNS 内核 ' + esc(a._none ? '未回应' : 'v' + a.version) + ' · <a href="' + esc(lic) + '" target="_blank" rel="noopener noreferrer">' + esc(a.license || 'GPL-3.0-or-later') + '</a> · <a href="' + esc(src) + '" target="_blank" rel="noopener noreferrer">原代码</a>';
+			var FEAT = { doh: 'DoH', doh3: 'DoH3', dot: 'DoT', doq: 'DoQ', cdn: 'CDN 中国内地节点', community: '好友社群', filter: '过滤', acme: '自动凭据' };
 			var qr = '';
 			if (typeof a.qrSource == 'string' && a.qrSource.indexOf('svg') > 0) {
 				try { qr = '<img class="kr-qr" alt="原代码网址 QR 码" width="140" height="140" src="data:image/svg+xml;base64,' + btoa(a.qrSource) + '">'; } catch (e) { qr = ''; }
 			}
 			body.innerHTML = '<div class="kr-about-grid"><div>' + kv([
-				['内核', esc((a.name || '黑潮 DNS') + ' ' + (a._none ? '未回应' : 'v' + a.version))],
+				['内核', esc((a.name || '智能 DNS') + ' ' + (a._none ? '未回应' : 'v' + a.version))],
 				['编程语言 / 平台', esc([a.language, a.target].filter(Boolean).join(' · '))],
 				a.features ? ['编入的功能', esc([].concat(a.features).map(function (f) { return FEAT[f] || f; }).join(' · '))] : null,
 				['后台接口', 'padavan-tw（移植自 luci-app-kuroshio，跟到 3.6.11）'],
 				['授权', '<a href="' + esc(lic) + '" target="_blank" rel="noopener noreferrer">' + esc(a.license || 'GPL-3.0-or-later') + '</a>'],
 				['原代码', '<a href="' + esc(src) + '" target="_blank" rel="noopener noreferrer">' + esc(src) + '</a>']
-			]) + '<p class="tw-small tw-muted">黑潮 DNS 是开放原代码软件，采用 GPL-3.0-or-later 授权：可以自由使用、修改与分享；如果把修改过的版本散布给别人，必须用同样的授权一并提供原代码。</p></div>' + qr + '</div>';
+			]) + '<p class="tw-small tw-muted">智能 DNS 是开放原代码软件，采用 GPL-3.0-or-later 授权：可以自由使用、修改与分享；如果把修改过的版本散布给别人，必须用同样的授权一并提供原代码。</p></div>' + qr + '</div>';
 		});
 	}
 
@@ -845,10 +845,10 @@ var KURO = (function () {
 			if (!s || s.ok === false) statusLine = ['读不到状态', 'unknown'];
 			else if (!s.enabled) statusLine = ['已禁用', 'off'];
 			else if (!s.running) statusLine = ['没有运行', 'bad'];
-			else if (s.use == 'fallback') statusLine = ['暂时改用业者 DNS', 'warn'];
+			else if (s.use == 'fallback') statusLine = ['暂时改用运营商 DNS', 'warn'];
 			else statusLine = ['运作中', 'ok'];
 			var h = document.querySelector('.tw-head h1');
-			if (h) h.innerHTML = '黑潮 DNS ' + U.chip(statusLine[1], statusLine[0]);
+			if (h) h.innerHTML = '智能 DNS ' + U.chip(statusLine[1], statusLine[0]);
 		});
 		go();
 	}
@@ -870,7 +870,7 @@ var KR_MORE = false, KR_MORE_CH = false, KR_MORE_POP = false, KR_MORE_HEALTH = f
 (function (K) {
 	var U = TW, esc = U.esc;
 	/*
-	 * 黑潮 3.5.0 起的共用显示函数（ui-core.js：发现、数据新鲜度、线路、CDN 验证节流与数据、上游的地区与 SERVFAIL、评测范围、对照组），
+	 * 智能 DNS 3.5.0 起的共用显示函数（ui-core.js：发现、数据新鲜度、线路、CDN 验证节流与数据、上游的地区与 SERVFAIL、评测范围、对照组），
 	 * 跟 LuCI 的 status.js 用同一份。ui-core.js 还没加载、或固件附的是旧版（没有这个函数）时回 null，那一块就不显示
 	 */
 	function C(fn) { var c = window.KuroshioUiCore; return c && typeof c[fn] === 'function' ? c : null; }
@@ -895,7 +895,7 @@ var KR_MORE = false, KR_MORE_CH = false, KR_MORE_POP = false, KR_MORE_HEALTH = f
 			bench = { at: at, ctl: r ? c.controlSummary(r.protected) : null, scope: r && C('benchScope') ? c.benchScope(r) : null };
 		}, function () { bench.at = at; });
 	}
-	var JOBS = { 'dns-benchmark': 'DNS 评测', 'cdn-ranges': 'CDN IP 范围', 'cdn-scan': 'CDN 网段分类', 'cdn-pool': '台湾节点池', 'tw-ip': '台湾 IP 清单' };
+	var JOBS = { 'dns-benchmark': 'DNS 评测', 'cdn-ranges': 'CDN IP 范围', 'cdn-scan': 'CDN 网段分类', 'cdn-pool': '中国内地节点池', 'tw-ip': '中国大陆 IP 清单' };
 	var MODE = { jffs2: 'Flash（Kuroshio 分割区）', rwfs: 'Flash（RWFS）', ram: '内存（每天备份到 /etc/storage）' };
 	function mb(kb) { return kb != null ? K.fmtNum(Math.round(kb / 1024)) : '-'; }
 	function age(s) { if (s == null) return '-'; if (s <= 0) return '全部已存'; if (s < 3600) return Math.max(1, Math.round(s / 60)) + ' 分钟'; return (s / 3600).toFixed(1) + ' 小时'; }
@@ -914,33 +914,33 @@ var KR_MORE = false, KR_MORE_CH = false, KR_MORE_POP = false, KR_MORE_HEALTH = f
 		var h = '';
 		/* 结论 */
 		var c;
-		if (!st || st.ok === false) c = { state: 'unknown', title: '读不到黑潮 DNS 的状态', sub: esc((st && st.error) || '') };
-		else if (!st.enabled) c = { state: 'off', title: '黑潮 DNS 已禁用，使用业者的 DNS', sub: '到「基本设置」打开。' };
-		else if (!st.running) c = { state: 'bad', title: '黑潮 DNS 没有运行', sub: '区网暂时使用业者的 DNS，原因请看「日志」。' };
-		else if (st.use == 'fallback') c = { state: 'warn', title: '黑潮 DNS 没有回应，暂时改用业者的 DNS', sub: '这段期间没有过滤与 CDN 加速；恢复回答后会自动切回。' };
-		else if (api && api.reload && api.reload.usingPrevious) c = { state: 'warn', title: '新设置无法套用，黑潮 DNS 继续用原本的设置', sub: esc(api.reload.error || '') + '（改好设置再存一次就会换上）' };
-		else c = { state: (api && api.warnings && api.warnings.length) ? 'warn' : 'ok', title: (api && api.warnings && api.warnings.length) ? '黑潮 DNS 运作中，但有需要注意的事' : '黑潮 DNS 运作中',
-			sub: '区网的 DNS 查找由黑潮 DNS 回答' + (api && api.stats ? '，这一轮已运行 ' + uptime(api.stats.uptimeSec) : '') + '。' };
+		if (!st || st.ok === false) c = { state: 'unknown', title: '读不到智能 DNS 的状态', sub: esc((st && st.error) || '') };
+		else if (!st.enabled) c = { state: 'off', title: '智能 DNS 已禁用，使用运营商的 DNS', sub: '到「基本设置」打开。' };
+		else if (!st.running) c = { state: 'bad', title: '智能 DNS 没有运行', sub: '局域网暂时使用运营商的 DNS，原因请看「日志」。' };
+		else if (st.use == 'fallback') c = { state: 'warn', title: '智能 DNS 没有回应，暂时改用运营商的 DNS', sub: '这段期间没有过滤与 CDN 加速；恢复回答后会自动切回。' };
+		else if (api && api.reload && api.reload.usingPrevious) c = { state: 'warn', title: '新设置无法应用，智能 DNS 继续用原本的设置', sub: esc(api.reload.error || '') + '（改好设置再存一次就会换上）' };
+		else c = { state: (api && api.warnings && api.warnings.length) ? 'warn' : 'ok', title: (api && api.warnings && api.warnings.length) ? '智能 DNS 运作中，但有需要注意的事' : '智能 DNS 运作中',
+			sub: '局域网的 DNS 查找由智能 DNS 回答' + (api && api.stats ? '，这一轮已运行 ' + uptime(api.stats.uptimeSec) : '') + '。' };
 		h += U.conclusion(c);
 		/* 3.3.2：清单下载失败、访问控制数据读不到、时间没对时、重新加载失败等都在 warnings */
 		if (api && api.warnings && api.warnings.length) h += K.note('<b>需要注意：</b><br>' + api.warnings.map(esc).join('<br>'), 'warn');
 		if (st && st.area_note) h += K.note('<b>学习数据区：</b>' + esc(st.area_note) + (/RWFS/.test(st.area_note) ? ' <a href="Advanced_kuroshio.asp">到旧版页面处理</a>' : ''), 'warn');
 		/* 版面：原本的「服务」卡片只有三行，收成结论下面的一行小字 */
-		if (st && st.ok !== false) h += '<p class="tw-small tw-muted kr-svc">' + esc(st.version || '-') + ' · 作为 dnsmasq 的上游（DHCP 与区网主机名称照常由 dnsmasq 处理） · 学习数据存在' + esc(MODE[st.mode] || st.mode || '-') + '</p>';
-		if (!api) return h + (st && st.running ? U.stateBox('error', '读不到黑潮 DNS 的管理 API') : '');
+		if (st && st.ok !== false) h += '<p class="tw-small tw-muted kr-svc">' + esc(st.version || '-') + ' · 作为 dnsmasq 的上游（DHCP 与局域网主机名称照常由 dnsmasq 处理） · 学习数据存在' + esc(MODE[st.mode] || st.mode || '-') + '</p>';
+		if (!api) return h + (st && st.running ? U.stateBox('error', '读不到智能 DNS 的管理 API') : '');
 
 		var d = (api.stats && api.stats.today) || {}, q = d.query || 0, cdn = (api.cdn && api.cdn.stats) || {}, ra = 0, rn = 0;
 		Object.keys(d.route || {}).forEach(function (k) { ra += d.route[k].acc || 0; rn += d.route[k].n || 0; });
 		h += K.card('今天', K.tiles([
 			['查找', K.fmtNum(q), '缓存命中 ' + K.pct(d.hit || 0, q)],
 			['拦截', K.fmtNum(d.blocked), '广告 ' + K.fmtNum(d.blockedAds) + ' · 遥测 ' + K.fmtNum(d.blockedTelemetry) + ' · 恶意 ' + K.fmtNum(d.blockedMalware)],
-			['拉回台湾', K.fmtNum(ra), 'CDN 连接的 ' + K.pct(ra, rn)],
+			['拉回中国内地', K.fmtNum(ra), 'CDN 连接的 ' + K.pct(ra, rn)],
 			['CDN 置换', K.fmtNum(cdn.rewrites), 'ECS ' + K.fmtNum(cdn.ecsRewrites) + ' · 跨 CDN ' + K.fmtNum(cdn.crossRewrites)],
-			['缓存笔数', K.fmtNum(api.cacheEntries), 'CDN 网域库 ' + K.fmtNum(api.cdn && api.cdn.domains)],
-			['过滤规则', K.fmtNum(api.filter && (api.filter.lists + api.filter.custom)), '自订 ' + K.fmtNum(api.filter && api.filter.custom) +
+			['缓存笔数', K.fmtNum(api.cacheEntries), 'CDN 域名库 ' + K.fmtNum(api.cdn && api.cdn.domains)],
+			['过滤规则', K.fmtNum(api.filter && (api.filter.lists + api.filter.custom)), '自定义 ' + K.fmtNum(api.filter && api.filter.custom) +
 				(api.filter && api.filter.update && api.filter.update.state === 'running' ? ' · 清单更新中…' : '')],
-			/* 串接中：3.4.2 chainBypass（上游黑潮挡掉、这台自己解析）、3.4.3 chainRetry（上游解析不到、这台自己再问一次） */
-			api.chain && api.chain.state === 'chained' ? ['串接时自己解析', K.fmtNum((d.chainBypass || 0) + (d.chainRetry || 0)), '上游挡掉的 ' + K.fmtNum(d.chainBypass || 0) + ' · 上游解析不到的 ' + K.fmtNum(d.chainRetry || 0)] : null
+			/* 级联中：3.4.2 chainBypass（上游智能 DNS挡掉、这台自己解析）、3.4.3 chainRetry（上游解析不到、这台自己再问一次） */
+			api.chain && api.chain.state === 'chained' ? ['级联时自己解析', K.fmtNum((d.chainBypass || 0) + (d.chainRetry || 0)), '上游挡掉的 ' + K.fmtNum(d.chainBypass || 0) + ' · 上游解析不到的 ' + K.fmtNum(d.chainRetry || 0)] : null
 		]));
 
 		/* 发现与数据新鲜度（3.5.0 E1、E2，ui-core.js 的 findingsView、freshnessView）：旧版内核没有这两个字段时不显示；跟上面的「需要注意」（warnings）分开 */
@@ -950,7 +950,7 @@ var KR_MORE = false, KR_MORE_CH = false, KR_MORE_POP = false, KR_MORE_HEALTH = f
 				return '<p class="kr-find"' + (f.dim ? ' style="opacity:.55"' : '') + '>' + K.badge(f.sev === 'warn' ? '注意' : '信息', f.sev === 'warn' ? 'warn' : 'off') + ' ' + s(f.text) +
 					' <span class="tw-small tw-muted">' + s(f.meta) + '</span></p>';
 			}).join('') + '<div class="tw-actions" style="margin-top:8px">' + K.btn('拷贝发现（给 AI）', 'copyFinds') + '</div>' : '<p class="tw-muted">目前没有观察到特别的现象</p>', { id: 'kuroshio-findings' });
-			FINDS_TEXT = ['黑潮 DNS 状态的「发现」（版本 ' + (api.version || '-') + '，' + K.time(Date.now(), 'sec') + '）'].concat(finds.map(function (f) {
+			FINDS_TEXT = ['智能 DNS 状态的「发现」（版本 ' + (api.version || '-') + '，' + K.time(Date.now(), 'sec') + '）'].concat(finds.map(function (f) {
 				return '- ' + (f.sev === 'warn' ? '[注意] ' : '') + f.text + '（' + f.meta + '）';
 			})).join('\n');
 		}
@@ -970,7 +970,7 @@ var KR_MORE = false, KR_MORE_CH = false, KR_MORE_POP = false, KR_MORE_HEALTH = f
 		h += K.card('性能', K.tiles([
 			['系统可用内存', mem.availKB != null ? mb(mem.availKB) + ' MB' : (sys.memAvailableMB != null ? sys.memAvailableMB + ' MB' : '-'), memState],
 			/* system.rssKB 读不到时退回 memory.rssKB（3.5.0 F6） */
-			['黑潮 DNS 内存', (sys.rssKB || mem.rssKB) ? ((sys.rssKB || mem.rssKB) / 1024).toFixed(1) + ' MB' : '-', mem.jobs && mem.jobs.running ? '运行中：' + (JOBS[mem.jobs.running] || mem.jobs.running) : ''],
+			['智能 DNS 内存', (sys.rssKB || mem.rssKB) ? ((sys.rssKB || mem.rssKB) / 1024).toFixed(1) + ' MB' : '-', mem.jobs && mem.jobs.running ? '运行中：' + (JOBS[mem.jobs.running] || mem.jobs.running) : ''],
 			['缓存命中率', d.hitRate != null ? d.hitRate + '%' : '-', '预取 ' + K.fmtNum(d.prefetch)],
 			['回应时间 p50 / p95', ms(lat.hit), '问上游 ' + ms(lat.miss)],
 			/* 3.6.7：写出中（persist.busy）显示「写入中…」 */
@@ -981,7 +981,7 @@ var KR_MORE = false, KR_MORE_CH = false, KR_MORE_POP = false, KR_MORE_HEALTH = f
 			['系统内存', esc('保留 ' + mb(mem.reserveKB) + ' MB（' + (mem.reserveAuto ? '自动' : '设置') + '）' + (mem.headroomKB != null ? ' · 保留以上 ' + mb(mem.headroomKB) + ' MB' : '') +
 				(mem.growth === false ? ' · 不再长大' : '') + (mem.psi ? ' · PSI ' + mem.psi.someAvg10 + '%' : '') +
 				(mem.holdUntil && mem.holdUntil > Date.now() ? ' · 已先让出内存（到 ' + K.time(mem.holdUntil, 'time') + ' 前不长大）' : ''))],
-			['黑潮 DNS 内存的组成', esc(memSizes(mem.sizes) || '-') + (mem.jobs && mem.jobs.running && mem.jobs.rawBytes ? esc(' · 背景工作原始答案约 ' + (mem.jobs.rawBytes / 1048576).toFixed(1) + ' MB' + (mem.jobs.openConnections ? '、' + K.fmtNum(mem.jobs.openConnections) + ' 条连接' : '')) : '')],
+			['智能 DNS 内存的组成', esc(memSizes(mem.sizes) || '-') + (mem.jobs && mem.jobs.running && mem.jobs.rawBytes ? esc(' · 背景工作原始答案约 ' + (mem.jobs.rawBytes / 1048576).toFixed(1) + ' MB' + (mem.jobs.openConnections ? '、' + K.fmtNum(mem.jobs.openConnections) + ' 条连接' : '')) : '')],
 			['缓存', esc('预取 ' + K.fmtNum(d.prefetch) + ' · 断线回旧数据 ' + K.fmtNum(d.stale))],
 			['保存学习数据', esc((per.storage || '') + ' · 间隔 ' + (per.effectiveIntervalMin != null ? per.effectiveIntervalMin : (per.intervalMin || '-')) + ' 分 · 最久未存 ' + age(per.oldestUnsavedSec) +
 				(per.maxAgeHours != null ? '（上限 ' + fmtHours(per.maxAgeHours) + '）' : '') + (per.forcedByAge ? ' · 到期强制写入 ' + K.fmtNum(per.forcedByAge) + ' 次' : '') + (per.lowSpace ? ' · 保存空间不足（只写内核数据）' : ''))],
@@ -990,16 +990,16 @@ var KR_MORE = false, KR_MORE_CH = false, KR_MORE_POP = false, KR_MORE_HEALTH = f
 			sys.workerLag ? ['工作线程延迟', esc(sys.workerLag.stalls ? K.fmtNum(sys.workerLag.stalls) + ' 次 · 最长 ' + (sys.workerLag.maxMs / 1000).toFixed(1) + ' 秒' +
 				(sys.workerLag.lastMs != null ? ' · 最近一次 ' + (sys.workerLag.lastMs / 1000).toFixed(1) + ' 秒' + (sys.workerLag.lastAt ? '（' + K.time(sys.workerLag.lastAt * 1000) + '）' : '') : '') : '没有发生过（晚 1 秒以上才算）')] : null,
 			['加密协定', esc(protos.length ? protos.join(' · ') + (ls.ddr ? ' · DDR' : '') : '未打开')],
-			['过滤', esc(api.filter && api.filter.memoryBytes != null ? '内存 ' + (api.filter.memoryBytes / 1048576).toFixed(1) + ' MB' + (api.filter.domains != null ? ' · ' + K.fmtNum(api.filter.domains) + ' 个网域' : '') : '-')]
+			['过滤', esc(api.filter && api.filter.memoryBytes != null ? '内存 ' + (api.filter.memoryBytes / 1048576).toFixed(1) + ' MB' + (api.filter.domains != null ? ' · ' + K.fmtNum(api.filter.domains) + ' 个域名' : '') : '-')]
 		]) + '</details>');
 
 		var shed = mem.shed || [], fl = api.filter || {}, sim = mem.simulated;
 		if (shed.length || fl.notice || mem.floor || sim || mem.futile) h += K.card('内存控制',
 			/* 测试开关（3.5.0，system.testHooks）：仿真内存不足中 */
 			(sim ? K.note('测试模式：仿真系统可用内存只剩 ' + s(sim.availMB) + ' MB（还有 ' + Math.ceil((sim.remainingSec || 0) / 60) + ' 分钟，到期自动恢复）。不是测试的话请把设置的 system.testHooks 关掉。', 'warn') : '') +
-			/* 退让于事无补（3.5.0）：缺口是其他程序造成，黑潮全部让出也补不了 */
-			(mem.futile ? K.note('系统可用内存不足是其他程序造成，黑潮让出也补不了：只停止长大、照样写出快照，不缩缓存、不禁用过滤清单。', 'warn') : '') +
-			(mem.protectedSuspended ? K.note('内存严重不足：连保护清单（恶意 / 反诈骗）都暂停了，只剩自订规则；DNS 照常转送。内存回来后自动恢复。', 'bad')
+			/* 退让于事无补（3.5.0）：缺口是其他进程造成，智能 DNS全部让出也补不了 */
+			(mem.futile ? K.note('系统可用内存不足是其他进程造成，智能 DNS让出也补不了：只停止长大、照样写出快照，不缩缓存、不禁用过滤清单。', 'warn') : '') +
+			(mem.protectedSuspended ? K.note('内存严重不足：连保护清单（恶意 / 反诈骗）都暂停了，只剩自定义规则；DNS 照常转送。内存回来后自动恢复。', 'bad')
 				: (mem.floor ? K.note('内存不足：只转送 DNS（暂停 CDN 调整、缓存最小）。内存回来后自动恢复。', 'bad') : '')) +
 			(fl.notice ? K.note(esc(fl.notice), 'warn') : '') +
 			'<p>目前：' + esc(mem.stateLabel || mem.state || '-') + '（系统可用 ' + mb(mem.availKB) + ' MB / 保留 ' + mb(mem.reserveKB) + ' MB）' + (mem.waiting ? ' · ' + esc(mem.waiting) : '') + '</p>' +
@@ -1007,14 +1007,14 @@ var KR_MORE = false, KR_MORE_CH = false, KR_MORE_POP = false, KR_MORE_HEALTH = f
 
 		var ac = api.access;
 		if (ac) h += K.card('连接来源',
-			(ac.failOpen ? K.note('台湾 IP 数据读不到，现在不挡任何来源（封锁名单照样有效）' + (ac.warning ? '：' + esc(ac.warning) : ''), 'bad') : (ac.warning ? K.note(esc(ac.warning), 'warn') : '')) +
-			'<p><b>' + esc({ taiwan: '只开放台湾', custom: '自订 ISP', open: '全开放' }[ac.mode] || ac.mode || '-') + '</b> · 已拒绝 ' + K.fmtNum(ac.denied && ac.denied.total) + ' 次（启动后）' +
-			(ac.generatedAt ? ' · 台湾 IP 数据 ' + esc(ac.generatedAt) : '') + ' · <a href="#access">设置</a></p>', { id: 'kuroshio-access' });
+			(ac.failOpen ? K.note('中国大陆 IP 数据读不到，现在不挡任何来源（封锁名单照样有效）' + (ac.warning ? '：' + esc(ac.warning) : ''), 'bad') : (ac.warning ? K.note(esc(ac.warning), 'warn') : '')) +
+			'<p><b>' + esc({ taiwan: '只开放中国内地', custom: '自定义 ISP', open: '全开放' }[ac.mode] || ac.mode || '-') + '</b> · 已拒绝 ' + K.fmtNum(ac.denied && ac.denied.total) + ' 次（启动后）' +
+			(ac.generatedAt ? ' · 中国大陆 IP 数据 ' + esc(ac.generatedAt) : '') + ' · <a href="#access">设置</a></p>', { id: 'kuroshio-access' });
 
 		var detail = [].concat(api.listenersDetail || []);
 		if (detail.length) h += K.card('加密监听', listenerTable(detail), { id: 'kuroshio-listeners' });
 
-		/* 这条线到得了哪些台湾机房（3.5.0 E3～E7，ui-core.js 的 reachView）：一句话＋折叠的机房表；CDN 关、旧版内核时不显示 */
+		/* 这条线到得了哪些中国内地机房（3.5.0 E3～E7，ui-core.js 的 reachView）：一句话＋折叠的机房表；CDN 关、旧版内核时不显示 */
 		var rv = C('reachView') && api.cdn ? window.KuroshioUiCore.reachView(api.cdn) : null;
 		if (rv) {
 			var hl = rv.health || { rows: [] };
@@ -1031,38 +1031,38 @@ var KR_MORE = false, KR_MORE_CH = false, KR_MORE_POP = false, KR_MORE_HEALTH = f
 						return [s(x.provider), s(x.family), s(x.pop), s(x.nodes), s(x.bad), s(x.failRate), s(x.ms), s(x.held)];
 					}), '', [3, 4, 5, 6]) : '') + '</details>' : ''), { id: 'kuroshio-reach' });
 		}
-		/* CDN 验证节流与网域数据的磁盘用量（3.5.0 F12、F8，ui-core.js 的 paceView、cdnStoreText）：旧版内核没有这些字段时不显示 */
+		/* CDN 验证节流与域名数据的磁盘用量（3.5.0 F12、F8，ui-core.js 的 paceView、cdnStoreText）：旧版内核没有这些字段时不显示 */
 		var pv = C('paceView') && api.cdn ? window.KuroshioUiCore.paceView(api.cdn.pace) : null;
 		var store = C('cdnStoreText') && api.cdn ? window.KuroshioUiCore.cdnStoreText(api.cdn) : null;
-		/* 积极台湾节点（3.5.2）：开着时一句话＋各家 IPv4 台湾节点塞不塞；旧版内核没有 cdn.twFirst 时不显示 */
+		/* 积极中国内地节点（3.5.2）：开着时一句话＋各家 IPv4 中国内地节点塞不塞；旧版内核没有 cdn.twFirst 时不显示 */
 		var tw1 = api.cdn && api.cdn.twFirst, tw1h = '';
 		if (tw1) {
 			var cs = api.cdn.stats || {}, busy = (tw1.providers || []).filter(function (x) { return x.busy; });
-			tw1h = tw1.enabled === false ? '<p class="tw-small tw-muted">积极台湾节点：关闭（IPv6 照上游回答，跟 3.5.1 一样）</p>' :
-				'<p>积极台湾节点：IPv6 换不到台湾时先不回、让设备走 IPv4 的台湾节点，启动后 ' + K.fmtNum(cs.aaaaSuppressed || 0) + ' 次' +
+			tw1h = tw1.enabled === false ? '<p class="tw-small tw-muted">积极中国内地节点：关闭（IPv6 照上游回答，跟 3.5.1 一样）</p>' :
+				'<p>积极中国内地节点：IPv6 换不到中国内地时先不回、让设备走 IPv4 的中国内地节点，启动后 ' + K.fmtNum(cs.aaaaSuppressed || 0) + ' 次' +
 				(cs.aaaaKeptBusy ? '；IPv4 很塞或还没量过、照常回 IPv6 ' + K.fmtNum(cs.aaaaKeptBusy) + ' 次' : '') + '</p>' +
 				(tw1.slowerFuse ? K.note('「比原本慢」的保险丝跳了：所有 CDN 都照常回 IPv6，直到恢复。', 'warn') : '') +
-				(busy.length ? '<p class="tw-small tw-muted">IPv4 台湾节点很塞、照常回 IPv6：' + busy.map(function (x) {
+				(busy.length ? '<p class="tw-small tw-muted">IPv4 中国内地节点很塞、照常回 IPv6：' + busy.map(function (x) {
 					return esc(x.provider) + (x.text ? '（' + esc(x.text) + '）' : '');
 				}).join('、') + '</p>' : '');
 		}
 		if (pv || store || tw1h) h += K.card('CDN 验证与数据', (pv ? (pv.warn ? K.note(s(pv.text), 'warn') : '<p>' + s(pv.text) + '</p>') : '') +
 			tw1h + (store ? '<p class="tw-small tw-muted">' + s(store) + '</p>' : ''), { id: 'kuroshio-cdn-info' });
 
-		/* 3.4.0 串接：前面有另一台黑潮（例如主路由器）时自动串接，共用它的评测结果与 CDN 节点 */
+		/* 3.4.0 级联：前面有另一台智能 DNS（例如主路由器）时自动级联，共用它的评测结果与 CDN 节点 */
 		var ch = api.chain;
 		if (ch && (ch.state !== 'none' || (ch.serving && (ch.serving.downstreams || []).length))) h += chainCard(ch);
 		else chainPending = null;
-		/* 3.5.3：公开页的详细页（照 LuCI status.js 放在串接后面、上游前面） */
+		/* 3.5.3：公开页的详细页（照 LuCI status.js 放在级联后面、上游前面） */
 		if (api.site && api.site.detailPath) h += siteCard(api.site);
 		/* 上游（照 LuCI status.js）：角色后面括号放选上的原因与地区（3.5.0：国别是 IP 的注册地，「邻近（注册地 GB）」）；
 		 * 最后一栏：从未成功先不用、暂停中、路径不通、经由拦截者，以及 SERVFAIL 与来不及回答（3.5.0 F4，成功率照旧用成功 ÷（成功＋失败）） */
 		var au = api.autoUpstreams, region = C('regionLabel'), extra = C('upstreamExtra');
 		h += K.card('上游', '<p class="tw-small tw-muted">' + (au && au.source === 'default-list' ? '自动上游来自缺省名单（还没评测，' + K.fmtNum(au.count || 0) + ' 台）：第一次评测完成后换成评测结果'
-				: au ? (au.source === 'chain' ? '自动上游来自上游黑潮 ' + esc(K.time(au.generatedAt)) + ' 的评测（串接的共用结果）' : '自动上游来自 ' + esc(K.time(au.generatedAt)) + ' 的评测') + '（最快 = 速度最好；覆盖 = 补足 CDN 节点涵盖）'
-				: '还没有每日评测结果，暂时使用固定上游与备援。') + '</p>' +
+				: au ? (au.source === 'chain' ? '自动上游来自上游智能 DNS ' + esc(K.time(au.generatedAt)) + ' 的评测（级联的共用结果）' : '自动上游来自 ' + esc(K.time(au.generatedAt)) + ' 的评测') + '（最快 = 速度最好；覆盖 = 补足 CDN 节点涵盖）'
+				: '还没有每日评测结果，暂时使用固定上游与备用。') + '</p>' +
 			K.table(['上游', '角色', '成功', '失败', '平均延迟', ''], (api.upstreams || []).map(function (u) {
-				var role = { pinned: '固定', auto: '自动', fallback: '备援', chain: '串接（上游黑潮）' }[u.role] || u.role;
+				var role = { pinned: '固定', auto: '自动', fallback: '备用', chain: '级联（上游智能 DNS）' }[u.role] || u.role;
 				var why = [u.reason, region ? region.regionLabel(u) : u.region].filter(function (x) { return !!x; }).join(' · ');
 				var note = [];
 				if (u.benched) note.push(K.badge('从未成功，先不用', 'warn'));
@@ -1083,22 +1083,22 @@ var KR_MORE = false, KR_MORE_CH = false, KR_MORE_POP = false, KR_MORE_HEALTH = f
 			return [esc(JOBS[n] || n),
 				esc((c.monthDays ? '每月 ' + [].concat(c.monthDays).join(',') + ' 日' + (c.jitterDays ? '起（每台错开）' : '') + ' ' : '') + [].concat(c.at || []).join(', ') + (c.weekdays ? '（' + [].concat(c.weekdays).map(function (w) { return '周' + ('日一二三四五六'.charAt(+w) || w); }).join('、') + '）' : '') + (c.enabled === false ? ' 已禁用' : '')),
 				run ? K.badge('运行中…', 'info') : K.time(s.lastEnd),
-				/* 3.4.0 catchUpWaiting、3.4.2 catchUpProvided（串接中由上游提供的工作不补跑） */
-				esc((jobs.detail && jobs.detail[n] && jobs.detail[n].text) || ((jobs.catchUpProvided || []).indexOf(n) >= 0 ? '由上游黑潮提供，暂不补跑' :
+				/* 3.4.0 catchUpWaiting、3.4.2 catchUpProvided（级联中由上游提供的工作不补跑） */
+				esc((jobs.detail && jobs.detail[n] && jobs.detail[n].text) || ((jobs.catchUpProvided || []).indexOf(n) >= 0 ? '由上游智能 DNS提供，暂不补跑' :
 					(jobs.catchUpWaiting || []).indexOf(n) >= 0 ? '等补跑时段（' + (jobs.catchUpWindow || '-') + '）' : '') || (s.lastCode === 0 ? '成功' : (s.lastCode == null ? '-' : '失败（' + s.lastCode + '）'))),
 				K.btn('立即运行', 'job', { arg: n, disabled: run })];
 		}), '没有调度工作') + ((jobs.queue || []).length ? '<p class="tw-small tw-muted">排队中：' + esc(jobs.queue.map(function (x) { return (JOBS[x.name] || x.name) + (x.reason ? '（' + x.reason + '）' : ''); }).join('、')) + '</p>' : ''));
 
 		var extra = [];
-		if (api.ownIp) extra.push(['网域目前指向', esc((api.ownIp.ips || []).join(', ') + (api.ownIp.changedAt ? '（' + K.time(api.ownIp.changedAt) + ' 变更）' : ''))]);
-		if (api.tls && api.tls.info) { var ti = api.tls.info; extra.push(['凭证', esc((ti.san || ti.subject || '') + ' · 到期 ' + ti.validTo + '（剩 ' + ti.daysLeft + ' 天）')]); }
+		if (api.ownIp) extra.push(['域名目前指向', esc((api.ownIp.ips || []).join(', ') + (api.ownIp.changedAt ? '（' + K.time(api.ownIp.changedAt) + ' 变更）' : ''))]);
+		if (api.tls && api.tls.info) { var ti = api.tls.info; extra.push(['凭据', esc((ti.san || ti.subject || '') + ' · 到期 ' + ti.validTo + '（剩 ' + ti.daysLeft + ' 天）')]); }
 		if (extra.length) h += K.card('其他', K.kv(extra));
 
 		var errs = (api.errors && api.errors.recent) || [];
 		if (errs.length) h += K.card('最近的错误（共 ' + api.errors.count + ' 次）', K.pre(errs.slice(0, 10).map(function (e) { return K.time(e.at, 'sec') + '  ' + e.msg; }).join('\n')));
 		return h;
 	}
-	/* 串接卡片（比照黑潮 LuCI ui-core.js 的 chainView，3.4.4）：句子照 API 的 text 整句显示，
+	/* 级联卡片（比照智能 DNS LuCI ui-core.js 的 chainView，3.4.4）：句子照 API 的 text 整句显示，
 	 * 这里只把状态做成标签、把其他字段整理成「标签：值」。原因代码放在句子后面的括号，给回报问题时用 */
 	var CHAIN_CALM = { 'not-allowed': 1, 'upstream-too-old': 1, 'unsupported': 1, 'gone': 1 };
 	var CHAIN_KIND = { upstreams: '上游评测结果', 'cdn-pools': 'CDN 节点池', 'cdn-v6': 'CDN IPv6 节点', 'cdn-ranges': 'CDN 官方范围', 'filter-copy': '过滤清单副本' };
@@ -1116,22 +1116,22 @@ var KR_MORE = false, KR_MORE_CH = false, KR_MORE_POP = false, KR_MORE_HEALTH = f
 		var keyChanged = !!(u && u.keyChangedAt && Date.now() - u.keyChangedAt < 86400000);
 		var b;
 		if (c.enabled === false) b = ['已关闭', 'off'];
-		else if (c.state === 'chained') b = c.backupActive ? ['串接中（暂时用自己的上游）', 'warn'] : ['串接中', 'ok'];
+		else if (c.state === 'chained') b = c.backupActive ? ['级联中（暂时用自己的上游）', 'warn'] : ['级联中', 'ok'];
 		else if (c.state === 'detected' || c.state === 'verifying') b = ['验证中', 'warn'];
-		/* 3.5.3：上游黑潮的密钥换了、没设 chain_pin：先暂停串接（用自己的加密上游），等用户确认 */
+		/* 3.5.3：上游智能 DNS的密钥换了、没设 chain_pin：先暂停级联（用自己的加密上游），等用户确认 */
 		else if (c.state === 'released' && c.reason === 'key-unconfirmed') b = ['密钥换了，等你确认', 'warn'];
-		else if (c.state === 'released') b = ['没有串接', CHAIN_CALM[c.reason] ? 'off' : 'warn'];
-		else b = ['没有侦测到', 'off'];
+		else if (c.state === 'released') b = ['没有级联', CHAIN_CALM[c.reason] ? 'off' : 'warn'];
+		else b = ['没有检测到', 'off'];
 		/* 3.5.3：等待确认的新密钥 { fingerprint, previousFingerprint, at }（没有是 null） */
 		var pk = c.pendingKey && c.pendingKey.fingerprint ? c.pendingKey : null;
 		var warn = b[1] === 'warn' || keyChanged || !!pk || /重复/.test(c.text || '');
 		if (u) {
-			row('上游', u.address ? esc(u.address) + (u.via === 'intercept' ? '（经拦截）' : '') + (u.proto ? ' · ' + esc(String(u.proto).toUpperCase()) : '') + (u.version ? ' · 黑潮 ' + esc(u.version) : '') : null);
+			row('上游', u.address ? esc(u.address) + (u.via === 'intercept' ? '（经拦截）' : '') + (u.proto ? ' · ' + esc(String(u.proto).toUpperCase()) : '') + (u.version ? ' · 智能 DNS ' + esc(u.version) : '') : null);
 			row2('上游指纹', u.fingerprint ? '<code>' + esc(u.fingerprint) + '</code>' : null);
 			if (keyChanged) row('换过的旧指纹', '<code>' + esc(u.previousFingerprint || '?') + '</code>（' + K.time(u.keyChangedAt) + ' 换过）');
 			if (c.state === 'chained') {
-				row2('串接层数', esc((u.depth || 2) + ' 层（上限 4 层）') + (u.viaNat ? ' · 经 NAT' : ''));	/* 3.5.3：数字也跳脱 */
-				row2('串接开始', u.since ? K.time(u.since) : null);
+				row2('级联层数', esc((u.depth || 2) + ' 层（上限 4 层）') + (u.viaNat ? ' · 经 NAT' : ''));	/* 3.5.3：数字也跳脱 */
+				row2('级联开始', u.since ? K.time(u.since) : null);
 				row('上游最后确认（心跳）', u.lastOkAt ? K.time(u.lastOkAt, 'sec') : null);
 			}
 			if (u.failures) row('连续失败', esc(u.failures + ' 次'));	/* 3.5.3 */
@@ -1158,23 +1158,23 @@ var KR_MORE = false, KR_MORE_CH = false, KR_MORE_POP = false, KR_MORE_HEALTH = f
 		}
 		/* 3.4.2：抽查上游给的 CDN 节点 */
 		if (au && au.sampled) row2('抽查上游的答案', '抽查 ' + K.fmtNum(au.sampled) + ' 笔：正确 ' + K.fmtNum(au.valid) + ' · 无法验证 ' + K.fmtNum(au.unverified) +
-			(au.siteInvalid ? ' · 网站本身异常 ' + K.fmtNum(au.siteInvalid) : '') + ' · 可疑 ' + K.fmtNum(au.suspicious) + (au.releases ? ' · 因此解除串接 ' + K.fmtNum(au.releases) + ' 次' : ''));
-		var text = esc(c.text || '没有串接的数据') + (c.reason ? ' <span class="tw-small tw-muted">（' + esc(c.reason) + '）</span>' : '');
-		return K.card('串接', '<p>' + K.badge(b[0], b[1]) + '</p>' + (warn ? K.note(text, 'warn') : '<p>' + text + '</p>') + (rows.length ? K.kv(rows) : '') +
+			(au.siteInvalid ? ' · 网站本身异常 ' + K.fmtNum(au.siteInvalid) : '') + ' · 可疑 ' + K.fmtNum(au.suspicious) + (au.releases ? ' · 因此解除级联 ' + K.fmtNum(au.releases) + ' 次' : ''));
+		var text = esc(c.text || '没有级联的数据') + (c.reason ? ' <span class="tw-small tw-muted">（' + esc(c.reason) + '）</span>' : '');
+		return K.card('级联', '<p>' + K.badge(b[0], b[1]) + '</p>' + (warn ? K.note(text, 'warn') : '<p>' + text + '</p>') + (rows.length ? K.kv(rows) : '') +
 			(more.length ? '<details class="kr-more"' + (KR_MORE_CH ? ' open' : '') + ' ontoggle="KR_MORE_CH=this.open"><summary>更多细节</summary>' + K.kv(more) + '</details>' : '') +
 			(sv.text ? '<p class="tw-small tw-muted">' + esc(sv.text) + (ds.length ? '：' + ds.map(function (d) { return esc(d.address || d.ip || d.nodeId || ''); }).join('、') : '') + '</p>' : '') +
-			/* 3.5.0：立刻重新侦测上游黑潮（跟路径检查后的重新侦测一样），不改任何设置。
-			 * 3.5.3：上游黑潮的密钥换了时多一个「接受新的密钥」（串接唯一要按的按钮；指纹放在 data-arg，送出时要跟等待确认的相同） */
+			/* 3.5.0：立刻重新检测上游智能 DNS（跟路径检查后的重新检测一样），不改任何设置。
+			 * 3.5.3：上游智能 DNS的密钥换了时多一个「接受新的密钥」（级联唯一要按的按钮；指纹放在 data-arg，送出时要跟等待确认的相同） */
 			'<div class="tw-actions" style="margin-top:8px">' + (chainPending ? K.btn('接受新的密钥', 'chainAccept', { primary: true, id: 'kuroshio-chain-accept', arg: chainPending.fp }) : '') +
-			K.btn('重新检查上游黑潮', 'chainRecheck', { id: 'kuroshio-chain-recheck' }) + '</div>', { id: 'kuroshio-chain' });
+			K.btn('重新检查上游智能 DNS', 'chainRecheck', { id: 'kuroshio-chain-recheck' }) + '</div>', { id: 'kuroshio-chain' });
 	}
 	var chainPending = null;
-	/* 公开页的详细页（3.5.3）：公开页对外开放（公开页、DoH 都开、有网域）时，缺省的 /detail 换成自动产生的随机路径，
+	/* 公开页的详细页（3.5.3）：公开页对外开放（公开页、DoH 都开、有域名）时，缺省的 /detail 换成自动产生的随机路径，
 	 * 这里显示完整网址，可以「重新产生网址」（旧的立刻失效）。公开页关着（site 是 null）、旧版内核没有 site 时不显示 */
 	function siteCard(site) {
 		var url = site.detailUrl || (site.detailPath + '/');
-		var line = esc((site.public ? '对外开放，' : '只在区网，') + '详细页（不出现在首页的链接，只靠网址保护，请勿转传）：') + '<code class="kr-break">' + esc(url) + '</code>' +
-			esc(site.detailRandom ? '（自动产生的随机路径）' : site.detailGuessable ? '（路径很容易猜到，建议改成不好猜的路径，或改回 /detail 让黑潮自动换成随机路径）' : '');
+		var line = esc((site.public ? '对外开放，' : '只在局域网，') + '详细页（不出现在首页的链接，只靠网址保护，请勿转传）：') + '<code class="kr-break">' + esc(url) + '</code>' +
+			esc(site.detailRandom ? '（自动产生的随机路径）' : site.detailGuessable ? '（路径很容易猜到，建议改成不好猜的路径，或改回 /detail 让智能 DNS自动换成随机路径）' : '');
 		return K.card('公开页的详细页', (site.detailGuessable ? K.note(line, 'warn') : '<p id="kuroshio-site-detail">' + line + '</p>') +
 			(site.detailRandom ? '<div class="tw-actions">' + K.btn('重新产生网址', 'siteRegen', { id: 'kuroshio-site-regen' }) + '</div>' : ''), { id: 'kuroshio-site' });
 	}
@@ -1211,20 +1211,20 @@ var KR_MORE = false, KR_MORE_CH = false, KR_MORE_POP = false, KR_MORE_HEALTH = f
 			flushCache: function () { return K.action('/api/cache/flush').then(function (r) { K.done(r, '缓存已清除'); }); },
 			updateLists: function () { return K.updateLists(); },
 			ddns: function () { return K.action('/api/ddns/update').then(function (r) { K.done(r, 'DDNS 已更新'); }); },
-			chainRecheck: function () { return K.action('/api/chain/recheck').then(function (r) { if (K.done(r, '已重新检查上游黑潮，几秒后就看得到结果')) setTimeout(draw, 3000); }); },
-			/* 3.5.3：接受上游黑潮换过的密钥（POST /api/chain/accept-key?fp=…；指纹要跟等待确认的相同，不同时黑潮回 400） */
+			chainRecheck: function () { return K.action('/api/chain/recheck').then(function (r) { if (K.done(r, '已重新检查上游智能 DNS，几秒后就看得到结果')) setTimeout(draw, 3000); }); },
+			/* 3.5.3：接受上游智能 DNS换过的密钥（POST /api/chain/accept-key?fp=…；指纹要跟等待确认的相同，不同时智能 DNS回 400） */
 			chainAccept: function (fp) {
 				var prev = chainPending && chainPending.fp === fp ? chainPending.prev : '?';
-				return U.dialog({ title: '接受上游黑潮的新密钥？', ok: '接受新的密钥',
-					body: '<p>确定上游黑潮的新密钥是你自己换的（重装、换机器）吗？</p><p>新指纹：<code class="kr-break">' + esc(fp) + '</code><br>之前的指纹：<code class="kr-break">' + esc(prev) + '</code></p>' +
-						'<p class="tw-small tw-muted">不确定的话请先不要接受（这段时间用自己的加密上游，什么都不会坏），或在「高端」填「只串接这个指纹的上游」（chain_pin）。</p>' }).then(function (y) {
+				return U.dialog({ title: '接受上游智能 DNS的新密钥？', ok: '接受新的密钥',
+					body: '<p>确定上游智能 DNS的新密钥是你自己换的（重装、换机器）吗？</p><p>新指纹：<code class="kr-break">' + esc(fp) + '</code><br>之前的指纹：<code class="kr-break">' + esc(prev) + '</code></p>' +
+						'<p class="tw-small tw-muted">不确定的话请先不要接受（这段时间用自己的加密上游，什幺都不会坏），或在「高端」填「只级联这个指纹的上游」（chain_pin）。</p>' }).then(function (y) {
 					if (!y) return;
-					return K.action('/api/chain/accept-key', { fp: fp }).then(function (r) { if (K.done(r, '已接受新的密钥，重新串接中；几秒后就看得到结果')) setTimeout(draw, 3000); });
+					return K.action('/api/chain/accept-key', { fp: fp }).then(function (r) { if (K.done(r, '已接受新的密钥，重新级联中；几秒后就看得到结果')) setTimeout(draw, 3000); });
 				});
 			},
-			/* 3.5.3：重新产生详细页的随机路径（旧网址立刻失效，黑潮重新加载设置后生效） */
+			/* 3.5.3：重新产生详细页的随机路径（旧网址立刻失效，智能 DNS重新加载设置后生效） */
 			siteRegen: function () {
-				return U.dialog({ title: '重新产生详细页的网址？', ok: '重新产生', danger: true, body: '<p>重新产生后，旧的详细页网址立刻失效（黑潮 DNS 会重新加载设置，几秒）。</p>' }).then(function (y) {
+				return U.dialog({ title: '重新产生详细页的网址？', ok: '重新产生', danger: true, body: '<p>重新产生后，旧的详细页网址立刻失效（智能 DNS 会重新加载设置，几秒）。</p>' }).then(function (y) {
 					if (!y) return;
 					return K.action('/api/site/regenerate-detail').then(function (r) { if (K.done(r, '已重新产生，几秒后就看得到新的网址')) setTimeout(draw, 4000); });
 				});
@@ -1244,7 +1244,7 @@ var KR_MORE = false, KR_MORE_CH = false, KR_MORE_POP = false, KR_MORE_HEALTH = f
 	});
 
 	/* =====================================================================
-	 * 仪表板：跟 LuCI 共用黑潮 DNS 的 dashboard.js（固件的 /usr/share/kuroshio/dashboard，www 用链接指过去）
+	 * 仪表板：跟 LuCI 共用智能 DNS 的 dashboard.js（固件的 /usr/share/kuroshio/dashboard，www 用链接指过去）
 	 * ===================================================================== */
 	var dashP = null;
 	function loadDash() {
@@ -1273,13 +1273,13 @@ var KR_MORE = false, KR_MORE_CH = false, KR_MORE_POP = false, KR_MORE_HEALTH = f
 	var mounted = null;
 	K.page('dashboard', {
 		render: function () {
-			return '<p class="tw-lead">查找量、加速成效、上游、CDN 台湾节点与网域数据库、过滤规则、调度工作。数据直接从路由器上的黑潮 DNS 读取（完整数据，不受公开页的人数门槛限制），不需要开任何端口。</p><div id="kr-dash" class="kd-theme kr-dash">' + U.stateBox('loading') + '</div>';
+			return '<p class="tw-lead">查找量、加速成效、上游、CDN 中国内地节点与域名数据库、过滤规则、调度工作。数据直接从路由器上的智能 DNS 读取（完整数据，不受公开页的人数门槛限制），不需要开任何端口。</p><div id="kr-dash" class="kd-theme kr-dash">' + U.stateBox('loading') + '</div>';
 		},
 		after: function () {
 			loadDash().then(function (ok) {
 				var root = U.$('kr-dash');
 				if (!root) return;
-				if (!ok) { root.innerHTML = U.stateBox('unavailable', '读不到仪表板程序（/kuroshio/dashboard.js），这个固件可能没有附带，请更新固件'); return; }
+				if (!ok) { root.innerHTML = U.stateBox('unavailable', '读不到仪表板进程（/kuroshio/dashboard.js），这个固件可能没有附带，请更新固件'); return; }
 				root.innerHTML = '';
 				theme(root);
 				var KD = window.KuroshioDashboard;
