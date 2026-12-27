@@ -23,17 +23,17 @@
 <script>
 var $j = jQuery.noConflict();
 
-/* padavan-tw：自動偵測 PPPoE 能通過的最大封包，填入 MTU／MRU（路由器上執行 tw-mtu-probe） */
+/* padavan-tw：自动检测 PPPoE 能通过的最大封包，填入 MTU／MRU（路由器上运行 tw-mtu-probe） */
 function tw_mtu_detect(){
 	var b = document.getElementById("tw_mtu_btn"), r = document.getElementById("tw_mtu_result");
 	if (typeof login_safe == "function" && !login_safe()) {
-		alert("只能在區網登入時使用。");
+		alert("只能在局域网登录时使用。");
 		return;
 	}
-	if (!confirm("會用 10～20 秒測試 WAN 能通過的最大封包，期間網路可能短暫不穩。\nPPPoE 要已經連線。開始測試？"))
+	if (!confirm("会用 10～20 秒测试 WAN 能通过的最大封包，期间网络可能短暂不稳。\nPPPoE 要已经连接。开始测试？"))
 		return;
 	b.disabled = true;
-	r.innerHTML = "測試中，請稍候…";
+	r.innerHTML = "测试中，请稍候…";
 	var esc = function (t) { return String(t).replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }); };
 	var fail = function (msg) { b.disabled = false; r.innerHTML = msg; };
 	$j.post('/apply.cgi', {
@@ -50,14 +50,14 @@ function tw_mtu_detect(){
 				if (v >= 1280 && v <= 1492) {
 					document.form.wan_pppoe_mtu.value = v;
 					document.form.wan_pppoe_mru.value = v;
-					r.innerHTML = "<b>測得 " + v + "</b>，已填入 MTU 與 MRU，按「套用」才會生效。" + detail;
+					r.innerHTML = "<b>测得 " + v + "</b>，已填入 MTU 与 MRU，按「应用」才会生效。" + detail;
 				} else {
-					r.innerHTML = "<b>測不出結果</b>，維持原本的設定。" + detail;
+					r.innerHTML = "<b>测不出结果</b>，维持原本的设置。" + detail;
 				}
 			},
-			error: function () { fail("測試逾時或失敗，維持原本的設定。"); }
+			error: function () { fail("测试逾时或失败，维持原本的设置。"); }
 		});
-	}).fail(function () { fail("無法執行測試（登入逾時？），請重新整理頁面再試。"); });
+	}).fail(function () { fail("无法运行测试（登录逾时？），请刷新页面再试。"); });
 }
 
 $j(document).ready(function() {
@@ -1011,9 +1011,9 @@ function simplyMAC(fullMAC){
                                             <th><a class="help_tooltip" href="javascript:void(0);" onmouseover="openTooltip(this,7,23);"><#HardwareNAT#></a></th>
                                             <td>
                                                 <select name="hw_nat_mode" class="input">
-                                                    <option value="0" <% nvram_match_x("", "hw_nat_mode", "0", "selected"); %>>關閉（較慢）</option>
-                                                    <option value="1" <% nvram_match_x("", "hw_nat_mode", "1", "selected"); %>>卸載 TCP/UDP：有線與 Wi-Fi（建議）</option>
-                                                    <option value="2" <% nvram_match_x("", "hw_nat_mode", "2", "selected"); %>>卸載 TCP/UDP：只有有線（Wi-Fi 走 CPU）</option>
+                                                    <option value="0" <% nvram_match_x("", "hw_nat_mode", "0", "selected"); %>>关闭（较慢）</option>
+                                                    <option value="1" <% nvram_match_x("", "hw_nat_mode", "1", "selected"); %>>卸载 TCP/UDP：有线与 Wi-Fi（建议）</option>
+                                                    <option value="2" <% nvram_match_x("", "hw_nat_mode", "2", "selected"); %>>卸载 TCP/UDP：只有有线（Wi-Fi 走 CPU）</option>
                                                 </select>
                                             </td>
                                         </tr>
@@ -1289,8 +1289,8 @@ function simplyMAC(fullMAC){
                                             <td>
                                                 <input type="text" maxlength="4" size="5" name="wan_pppoe_mtu" class="input" value="<% nvram_get_x("", "wan_pppoe_mtu"); %>" onkeypress="return is_number(this,event);"/>
                                                 &nbsp;<span style="color:#888;">[1000..1492]</span>
-                                                <div class="tw-hint">中華電信光世代預設 1480（PPPoE 理論上限 1492）。部分網站打不開、IPv6 時好時壞時，可以再往下調，例如 1460。</div>
-                                                <div style="margin-top:6px;"><input class="btn" type="button" id="tw_mtu_btn" value="自動偵測" onclick="tw_mtu_detect();" /></div>
+                                                <div class="tw-hint">运营商光世代缺省 1480（PPPoE 理论上限 1492）。部分网站打不开、IPv6 时好时坏时，可以再往下调，例如 1460。</div>
+                                                <div style="margin-top:6px;"><input class="btn" type="button" id="tw_mtu_btn" value="自动检测" onclick="tw_mtu_detect();" /></div>
                                                 <div class="tw-hint" id="tw_mtu_result"></div>
                                             </td>
                                         </tr>

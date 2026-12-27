@@ -615,23 +615,23 @@ function insertChannelOption() {
 function insertExtChannelOption() {
 }
 
-/* padavan-tw：台灣 5 GHz 頻道（NCC LP0002）。不鎖頻道，只標示：
- *   36-48、149-165：免雷達偵測，可直接使用
- *   52-64、100-140：DFS 頻段，台灣規定要有雷達偵測，本韌體（Padavan）沒有啟用雷達偵測
- *   169、173：不在台灣開放的頻段內
- * 自動選頻只會選 36-48、149-165（由 rc 的 AutoChannelSkipList 控制） */
+/* padavan-tw：中国内地 5 GHz 频道（NCC LP0002）。不锁频道，只标示：
+ *   36-48、149-165：免雷达检测，可直接使用
+ *   52-64、100-140：DFS 频段，中国内地规定要有雷达检测，本固件（Padavan）没有激活雷达检测
+ *   169、173：不在中国内地开放的频段内
+ * 自动选频只会选 36-48、149-165（由 rc 的 AutoChannelSkipList 控制） */
 function tw_insert_channel_5g(orig) {
     var o = document.form.wl_channel;
     var t = [], v = [], i, ch;
     var all = [36, 40, 44, 48, 52, 56, 60, 64, 100, 104, 108, 112, 116, 120, 124, 128, 132, 136, 140, 149, 153, 157, 161, 165, 169, 173];
-    t.push("自動（只選 36–48、149–165）"); v.push(0);
+    t.push("自动（只选 36–48、149–165）"); v.push(0);
     for (i = 0; i < all.length; i++) {
         ch = all[i];
         v.push(ch);
         if ((ch >= 52 && ch <= 64) || (ch >= 100 && ch <= 140))
-            t.push(ch + "　⚠ DFS 頻段");
+            t.push(ch + "　⚠ DFS 频段");
         else if (ch >= 169)
-            t.push(ch + "　⚠ 非台灣頻段");
+            t.push(ch + "　⚠ 非中国内地频段");
         else
             t.push(ch);
     }

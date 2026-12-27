@@ -1,8 +1,8 @@
-/* padavan-tw：WireGuard 金鑰與裝置設定檔（只在瀏覽器裡計算）
+/* padavan-tw：WireGuard 密钥与设备设置档（只在浏览器里计算）
  *
- * 新增裝置時，裝置的私鑰在瀏覽器產生、只顯示這一次，不會送到路由器；
- * 路由器只保存裝置的公鑰與預共用金鑰（PSK）。
- * X25519 依 RFC 7748 實作（BigInt），亂數用 crypto.getRandomValues。
+ * 添加设备时，设备的私钥在浏览器产生、只显示这一次，不会送到路由器；
+ * 路由器只保存设备的公钥与预共用密钥（PSK）。
+ * X25519 依 RFC 7748 实作（BigInt），乱数用 crypto.getRandomValues。
  */
 
 var tw_wg = (function () {
@@ -50,7 +50,7 @@ var tw_wg = (function () {
 		return c;
 	}
 
-	/* RFC 7748 第 5 節 */
+	/* RFC 7748 第 5 节 */
 	function x25519(k, u) {
 		var sc = le2big(clamp(k));
 		var uu = new Uint8Array(u);
@@ -107,7 +107,7 @@ var tw_wg = (function () {
 		}
 	}
 
-	/* 產生一組裝置金鑰：{priv, pub, psk}（Base64，跟 wg genkey／pubkey／genpsk 相同格式） */
+	/* 产生一组设备密钥：{priv, pub, psk}（Base64，跟 wg genkey／pubkey／genpsk 相同格式） */
 	function keypair() {
 		var priv = clamp(random32());
 		return { priv: b64(priv), pub: b64(x25519(priv, BASE)), psk: b64(random32()) };
@@ -121,7 +121,7 @@ var tw_wg = (function () {
 		return /^[A-Za-z0-9+\/]{42}[AEIMQUYcgkosw480]=$/.test(s || "");
 	}
 
-	/* IPv4 位址與遮罩 → 網段字串（例如 192.168.2.0/24） */
+	/* IPv4 地址与掩码 → 网段字符串（例如 192.168.2.0/24） */
 	function lan_cidr(ip, mask) {
 		var a = ip.split("."), m = mask.split("."), n = [], bits = 0, i, v;
 		if (a.length != 4 || m.length != 4) return "";
@@ -148,7 +148,7 @@ var tw_wg = (function () {
 			"PersistentKeepalive = 25\n";
 	}
 
-	/* QR 碼（需要 qrcode.js）；回傳 SVG 字串 */
+	/* QR 码（需要 qrcode.js）；回程 SVG 字符串 */
 	function qr_svg(text) {
 		if (typeof qrcode !== "function") return "";
 		var q = qrcode(0, "M");
@@ -157,7 +157,7 @@ var tw_wg = (function () {
 		return q.createSvgTag(4, 8);
 	}
 
-	/* 私人網段、CGNAT：外面的人連不到這個位址 */
+	/* 私人网段、CGNAT：外面的人连不到这个地址 */
 	function is_private_ip(ip) {
 		var a = (ip || "").split(".").map(function (x) { return parseInt(x, 10); });
 		if (a.length != 4 || isNaN(a[0])) return false;

@@ -755,7 +755,7 @@ var KURO = (function () {
 		var p = PAGES[cur];
 		stopTimers();
 		FIELDS = {}; GRIDS = {}; pageHooks = {}; errors = {};
-		var h = headHtml() + tabsHtml() + (noUci() && cur != 'status' && cur != 'log' && cur != 'dashboard' ? U.stateBox('unavailable', '智能 DNS 的设置档还没创建（第一次激活时会从默认值创建）：先在「基本设置」激活并应用，之后才能修改这页的高端设置。') : '') + '<div id="kr-body" class="kr-body">' + U.stateBox('loading') + '</div>' +
+		var h = headHtml() + tabsHtml() + (noUci() && cur != 'status' && cur != 'log' && cur != 'dashboard' ? U.stateBox('unavailable', '智能 DNS 的设置档还没创建（第一次激活时会从默认值创建）：先在「基本设置」激活并应用，之后才能修改这页的高级设置。') : '') + '<div id="kr-body" class="kr-body">' + U.stateBox('loading') + '</div>' +
 			'<div class="kr-savebar" id="kr-savebar" hidden><span id="kr-save-text"></span><span class="kr-savebar-btns">' + btn('放弃', 'revert', { small: false }) + ' ' +
 			'<button type="button" class="tw-btn tw-btn-primary" id="kr-save-btn" data-kact="save">保存并应用</button></span></div>' + footerHtml();
 		U.mount(h);

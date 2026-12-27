@@ -377,7 +377,7 @@ setTimeout('document.getElementById("btn_ctime").style.display="none";',1000);
 				},
 				dataType: "json",
 				success: function (response) {
-					alert("脚本执行成功...")
+					alert("脚本运行成功...")
 				},
 				complete: function(xhr, ts) {
 					hideLoading();
@@ -467,7 +467,7 @@ setTimeout('document.getElementById("btn_ctime").style.display="none";',1000);
 				dataType: 'text',
 				data: $j.param(ns),
 				error: function (xhr) {
-					alert("脚本执行失败！！！")
+					alert("脚本运行失败！！！")
 				},
 				success: function (response) {
 					setTimeout("dtime();$j('#table99').bootstrapTable('refresh');document.getElementById('btn_update_link').value='更新订阅';",1000);
@@ -487,7 +487,7 @@ setTimeout('document.getElementById("btn_ctime").style.display="none";',1000);
 				dataType: 'text',
 				data: $j.param(ns),
 				error: function (xhr) {
-					alert("脚本执行失败！！！")
+					alert("脚本运行失败！！！")
 				},
 				success: function (response) {
 					node_global_max=0;
@@ -914,7 +914,7 @@ setTimeout('document.getElementById("btn_ctime").style.display="none";',1000);
 				dataType: 'text',
 				data: $j.param(ns),
 				error: function (xhr) {
-					alert("脚本执行失败！！！")
+					alert("脚本运行失败！！！")
 				},
 				success: function (response) {
 					setTimeout("dtime();$j('#table99').bootstrapTable('refresh');document.getElementById('btn_ping_link').value='ping节点';",2000);
@@ -934,7 +934,7 @@ setTimeout('document.getElementById("btn_ctime").style.display="none";',1000);
 				dataType: 'text',
 				data: $j.param(ns),
 				error: function (xhr) {
-					alert("脚本执行失败！！！")
+					alert("脚本运行失败！！！")
 				},
 				success: function (response) {
 					setTimeout("dtime();$j('#table99').bootstrapTable('refresh');document.getElementById('btn_aping_link').value='ping全部';",2000);
@@ -1613,7 +1613,7 @@ setTimeout('document.getElementById("btn_ctime").style.display="none";',1000);
 												<div class="alert alert-info" style="margin: 10px;">一个兼容Shadowsocks、ShadowsocksR 、Vmess、Vless、Trojan、Sock5协议的游戏加速工具。
 													<div><span style="color:#E53333;">注意:</span></div>
 													<div><span style="color:#E53333;">若被编辑的节点正在运行使用，请完成后点击“应用设置”更新节点信息并"重连"</span></div>
-													<div><span style="color:#E53333;">运行状态不会实时更新，启动程序后需等待一段时间后点击"刷新"获取运行状态</span></div>
+													<div><span style="color:#E53333;">运行状态不会实时更新，启动进程后需等待一段时间后点击"刷新"获取运行状态</span></div>
 												</div>
 												<table width="100%" cellpadding="4" cellspacing="0" class="table">
 													<tr>
@@ -1664,7 +1664,7 @@ setTimeout('document.getElementById("btn_ctime").style.display="none";',1000);
 														<th width="50%">主服务器：</th>
 														<td>
 															<select name="global_server" id="nodeList" style="width: 200px;" onchange="showsdlinkList()">
-																<option value="nil">停用</option>
+																<option value="nil">禁用</option>
 															</select>
 														</td>
 													</tr>
@@ -1672,7 +1672,7 @@ setTimeout('document.getElementById("btn_ctime").style.display="none";',1000);
 														<th width="50%">游戏UDP中继服务器：</th>
 														<td>
 															<select name="udp_relay_server" id="u_nodeList" style="width: 200px;" onchange="showsudlinkList()">
-																<option value="nil">停用</option>
+																<option value="nil">禁用</option>
 																<option value="same">与主服务相同</option>
 															</select>
 														</td>
@@ -2322,7 +2322,7 @@ setTimeout('document.getElementById("btn_ctime").style.display="none";',1000);
 														<th width="50%">服务器：</th>
 														<td>
 															<select name="socks5_enable" id="s5_nodeList" style="width: 200px;" onchange="shows5dlinkList()">
-																<option value="nil">停用</option>
+																<option value="nil">禁用</option>
 																<option value="same">与主服务相同</option>
 															</select>
 														</td>

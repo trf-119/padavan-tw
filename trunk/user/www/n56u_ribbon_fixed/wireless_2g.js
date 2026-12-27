@@ -524,13 +524,13 @@ function insertChannelOption() {
     tw_channel_hint(document.form.rt_channel, 2);
 }
 
-/* padavan-tw：台灣 2.4 GHz（NCC 2400–2483.5 MHz）可用 1–13；12、13 部分美規裝置掃不到，只標示不鎖 */
+/* padavan-tw：中国内地 2.4 GHz（NCC 2400–2483.5 MHz）可用 1–13；12、13 部分美规设备扫不到，只标示不锁 */
 function tw_insert_channel_2g(orig) {
     var o = document.form.rt_channel;
-    var t = ["自動（只選 1–11）"], v = [0], ch;
+    var t = ["自动（只选 1–11）"], v = [0], ch;
     for (ch = 1; ch <= 13; ch++) {
         v.push(ch);
-        t.push(ch >= 12 ? ch + "　⚠ 部分裝置不支援" : ch);
+        t.push(ch >= 12 ? ch + "　⚠ 部分设备不支持" : ch);
     }
     add_options_x2(o, t, v, orig);
     tw_channel_hint(o, 2);

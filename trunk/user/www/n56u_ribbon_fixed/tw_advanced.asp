@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-<title><#Web_Title#> - 高端设置</title>
+<title><#Web_Title#> - 高级设置</title>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="-1">
@@ -19,7 +19,7 @@
 <script type="text/javascript" src="/qrcode.js"></script>
 <script type="text/javascript" src="/tw_ui.js"></script>
 <script>
-/* padavan-tw：高端设置：原始 Padavan 页面（docs/HANDOFF-UI.md 5.5） */
+/* padavan-tw：高级设置：原始 Padavan 页面（docs/HANDOFF-UI.md 5.5） */
 <% login_state_hook(); %>
 var NV = {
 	sw_mode: "<% nvram_get_x("", "sw_mode"); %>"

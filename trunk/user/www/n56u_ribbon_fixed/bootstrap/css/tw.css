@@ -1,11 +1,11 @@
 /*
- * padavan-tw 後台主題
- * 設計語彙：docs/UI-PLAN.md、設計稿「設計語彙」
- * 由 www/Makefile 在安裝時注入到每個 .asp 的 main.css 之後，覆蓋 Bootstrap 2 與 main.css。
- * 亮色／暗色依系統設定自動切換。不使用外部字型。
+ * padavan-tw 后台主题
+ * 设计语汇：docs/UI-PLAN.md、设计稿「设计语汇」
+ * 由 www/Makefile 在安装时注入到每个 .asp 的 main.css 之后，覆盖 Bootstrap 2 与 main.css。
+ * 亮色／暗色依系统设置自动切换。不使用外部字体。
  */
 
-/* ---------- 設計語彙：顏色、字型、尺寸 ---------- */
+/* ---------- 设计语汇：颜色、字体、尺寸 ---------- */
 :root {
   --bg: #F5F6F8;
   --surface: #FFFFFF;
@@ -95,7 +95,7 @@ h1, h2, h3, h4, h5, h6 { color: var(--text); font-family: var(--font); }
 .tw-num, #cpu_info, #mem_info, #uptime_info, #la_info, #firmver { font-variant-numeric: tabular-nums; }
 hr { border-color: var(--line); }
 
-/* ---------- 框架：桌機側欄＋頂部列 ---------- */
+/* ---------- 框架：桌机侧栏＋顶部列 ---------- */
 .wrapper {
   width: auto !important;
   max-width: none !important;
@@ -108,18 +108,18 @@ hr { border-color: var(--line); }
 .wrapper .container-fluid { padding: 0 !important; margin: 0 !important; max-width: none; }
 .wrapper .row-fluid { width: 100%; }
 .wrapper .row-fluid > [class*="span"] { margin-left: 0; }
-/* Bootstrap 2 的 clearfix 偽元素在 float: none 時會多出一行高度 */
+/* Bootstrap 2 的 clearfix 伪元素在 float: none 时会多出一行高度 */
 .wrapper > .container-fluid > .row-fluid::before, .wrapper form > .container-fluid > .row-fluid::before { display: none; }
 
-/* 頂部：隱藏舊 logo 欄，TopBanner 成為全寬頂部列 */
-/* 頂部那一格通常是 wrapper 的第一個 div；韌體更新頁前面多了上傳進度遮罩，用 :has(#TopBanner) 也認得 */
+/* 顶部：隐藏旧 logo 栏，TopBanner 成为全宽顶部列 */
+/* 顶部那一格通常是 wrapper 的第一个 div；固件更新页前面多了上传进度掩码，用 :has(#TopBanner) 也认得 */
 .wrapper > div.container-fluid:first-of-type, .wrapper > div.container-fluid:has(#TopBanner) { position: sticky; top: 0; z-index: 30; }
 .wrapper > div.container-fluid:first-of-type > .row-fluid > .span3, .wrapper > div.container-fluid:has(#TopBanner) > .row-fluid > .span3 { display: none !important; }
 .wrapper > div.container-fluid:first-of-type > .row-fluid > .span9, .wrapper > div.container-fluid:has(#TopBanner) > .row-fluid > .span9 { width: 100% !important; float: none; }
 #logo { display: none !important; }
 .wrapper > br { display: none; }
 
-/* 側欄：舊頁面的 .span3（含 .side_nav）固定在左側 */
+/* 侧栏：旧页面的 .span3（含 .side_nav）固定在左侧 */
 .tw-side,
 .wrapper form > .container-fluid > .row-fluid > .span3:has(.side_nav) {
   position: fixed !important;
@@ -136,14 +136,14 @@ hr { border-color: var(--line); }
 .wrapper form > .container-fluid > .row-fluid > .span9 {
   width: auto !important;
   float: none !important;
-  /* 寬螢幕時內容欄置中在側欄右邊的空間（原本靠左，右邊留一大塊空白） */
+  /* 宽屏幕时内容栏置中在侧栏右边的空间（原本靠左，右边留一大块空白） */
   margin: 0 auto !important;
   padding: 20px 28px 40px;
   box-sizing: border-box;
   max-width: 1240px;
 }
 
-/* 側欄內容 */
+/* 侧栏内容 */
 .side_nav, .well.sidebar-nav {
   background: transparent !important;
   border: 0 !important;
@@ -196,7 +196,7 @@ hr { border-color: var(--line); }
 }
 .side_nav div.accordion, .clearfix li div.accordion { background: none !important; border: 0 !important; }
 
-/* 頂部列 */
+/* 顶部列 */
 #TopBanner { margin: 0; }
 #TopBanner form, form#titleForm { margin: 0 !important; }
 form { margin: 0; }
@@ -223,7 +223,7 @@ button.tw-stat:hover { background: var(--surface-2); }
 .tw-stats { flex: 1 1 auto; overflow: hidden; flex-wrap: nowrap; }
 @media (max-width: 1560px) { .tw-stat-la, .tw-wifi-guest { display: none !important; } }
 @media (max-width: 1240px) { .tw-firm { display: none !important; } }
-/* 頂部列任何寬度都只有一行：狀態區先縮、次要項目依寬度收起；按鈕區不換行 */
+/* 顶部列任何宽度都只有一行：状态区先缩、次要项目依宽度收起；按钮区不换行 */
 .tw-top-actions { flex: none; flex-wrap: nowrap !important; }
 .tw-stats { flex: 1 1 0; min-width: 0; }
 .tw-top .tw-wifi { flex: none; }
@@ -250,7 +250,7 @@ button.tw-stat:hover { background: var(--surface-2); }
 .tw-pop .table { margin: 0; }
 .tw-pop .table td { border: 0 !important; padding: 2px 8px !important; font-size: 13px; }
 
-/* ---------- 內容卡片（舊 .box） ---------- */
+/* ---------- 内容卡片（旧 .box） ---------- */
 .box, .box.well, .well {
   background: var(--surface) !important;
   border: 1px solid var(--line) !important;
@@ -271,7 +271,7 @@ button.tw-stat:hover { background: var(--surface-2); }
 .round_top, .round_bottom, .round_all { border-radius: 0 !important; background: none !important; }
 .round_bottom { padding: 0 20px 20px; }
 
-/* 分頁標籤 → 底線式分頁，手機可橫向捲動 */
+/* 分页标签 → 底线式分页，手机可横向卷动 */
 .nav-tabs {
   display: flex !important; flex-wrap: nowrap; gap: 4px;
   overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none;
@@ -291,7 +291,7 @@ button.tw-stat:hover { background: var(--surface-2); }
 }
 .submenuBlock { margin: 0; }
 
-/* ---------- 表格與表單 ---------- */
+/* ---------- 表格与表单 ---------- */
 .table { color: var(--text); background: none !important; margin-bottom: 12px; }
 .table th, .table td {
   border-top: 1px solid var(--line) !important;
@@ -338,7 +338,7 @@ label, .radio, .checkbox { color: var(--text); }
 .input-append input { border-top-right-radius: 0 !important; border-bottom-right-radius: 0 !important; }
 .input-append .btn:last-child, .input-append .add-on:last-child { border-radius: 0 var(--r-sm) var(--r-sm) 0 !important; }
 
-/* 按鈕 */
+/* 按钮 */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   min-height: 36px; padding: 6px 14px !important; box-sizing: border-box;
@@ -362,7 +362,7 @@ label, .radio, .checkbox { color: var(--text); }
 .btn i[class^="icon-"] { opacity: 0.75; }
 @media (prefers-color-scheme: dark) { .btn i[class^="icon-"], .tw-icon-btn i[class^="icon-"] { filter: invert(1); } }
 
-/* 標籤、提示 */
+/* 标签、提示 */
 .label, .badge {
   display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px !important;
   border-radius: 11px !important; font-size: 12px !important; font-weight: 500 !important;
@@ -387,27 +387,27 @@ label, .radio, .checkbox { color: var(--text); }
 .popover-title { background: var(--surface-2) !important; color: var(--text) !important; border-bottom: 1px solid var(--line) !important; }
 .popover-content { color: var(--text); }
 
-/* 開關（itoggle） */
+/* 开关（itoggle） */
 .iphone_switch_container, .main_itoog { vertical-align: middle; }
 
-/* 載入遮罩 */
+/* 加载掩码 */
 .popup_bg { background: var(--overlay) !important; }
 #loadingBlock .well { background: var(--surface) !important; color: var(--text) !important; }
 .loadingBlock { background: var(--surface) !important; color: var(--text) !important; border-radius: var(--r-md) !important; border: 1px solid var(--line) !important; }
 
-/* 頁尾 */
+/* 页脚 */
 #footer { padding: 24px 28px 32px; color: var(--muted); font-size: 12px; text-align: center; }
 #footer .bottom-image { display: none; }
 #footer a { color: var(--muted); }
 
-/* 系統記錄浮動面板 */
+/* 系统记录浮动面板 */
 .syslog_panel { background: var(--surface) !important; border: 1px solid var(--line) !important; }
 #log_area, textarea { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 
-/* 手機底部分頁列與遮罩（桌機隱藏） */
+/* 手机底部分页列与掩码（桌机隐藏） */
 .tw-tabbar, .tw-scrim { display: none; }
 
-/* ---------- 平板與手機：側欄改抽屜、底部分頁列 ---------- */
+/* ---------- 平板与手机：侧栏改抽屉、底部分页列 ---------- */
 @media (max-width: 900px) {
   .wrapper { padding: 0 0 calc(var(--tab-h) + env(safe-area-inset-bottom)) !important; }
   .tw-side,
@@ -458,9 +458,9 @@ label, .radio, .checkbox { color: var(--text); }
   .syslog_panel { display: none !important; }
 }
 
-/* ---------- 手機：表格改為卡片／欄位上下排列 ---------- */
+/* ---------- 手机：表格改为卡片／字段上下排列 ---------- */
 @media (max-width: 640px) {
-  /* 設定表：標籤在上、欄位在下 */
+  /* 设置表：标签在上、字段在下 */
   .tw-main .table:not(.tw-cards) > tbody > tr > th,
   .tw-main .table:not(.tw-cards) > tbody > tr > td,
   .tw-main .table:not(.tw-cards) > tr > th,
@@ -489,7 +489,7 @@ label, .radio, .checkbox { color: var(--text); }
   .tw-main td > .btn-primary[style*="width"], .tw-main center > .btn-primary,
   .tw-main input.btn-primary[style*="width"] { width: 100% !important; }
 
-  /* 資料表：每列變成一張卡片，欄位名稱放在左側 */
+  /* 数据表：每列变成一张卡片，字段名称放在左侧 */
   .tw-main table.tw-cards, .tw-main table.tw-cards > tbody { display: block; width: 100%; }
   .tw-main table.tw-cards tr.tw-head-row { display: none; }
   .tw-main table.tw-cards > tbody > tr, .tw-main table.tw-cards > tr {
@@ -516,23 +516,23 @@ label, .radio, .checkbox { color: var(--text); }
   .tw-main tr.tw-labeled > td:first-child { border-top: 1px solid var(--line) !important; padding-top: 12px !important; }
 }
 
-/* 減少動態 */
+/* 减少动态 */
 @media (prefers-reduced-motion: reduce) {
   .tw-ap-world path.flow { display: none; }
   * { transition: none !important; animation: none !important; }
 }
 
-/* 列印 */
+/* 打印 */
 @media print {
   .tw-side, .tw-tabbar, .tw-top, #footer { display: none !important; }
   .wrapper { padding: 0 !important; }
 }
 
-/* 欄位下方的說明文字（例如 Wi-Fi 頻道的台灣法規標示） */
+/* 字段下方的说明文本（例如 Wi-Fi 频道的中国内地法规标示） */
 .tw-hint{margin-top:6px;font-size:12.5px;line-height:1.5;color:var(--muted);max-width:46em}
 
 /* ======================================================================
- * 新介面元件（tw_ui.js）：依使用者目的重做的頁面共用
+ * 新接口组件（tw_ui.js）：依用户目的重做的页面共用
  * ====================================================================== */
 :root { --grid-line: #E9ECF0; }
 @media (prefers-color-scheme: dark) { :root { --grid-line: #232933; } }
@@ -545,7 +545,7 @@ label, .radio, .checkbox { color: var(--text); }
 .tw-muted { color: var(--muted); }
 .tw-small { font-size: 13px; }
 
-/* 頁首 */
+/* 页眉 */
 .tw-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 16px; }
 .tw-head-text { min-width: 0; flex: 1 1 320px; }
 .tw-head h1 { font-size: 24px; font-weight: 700; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
@@ -567,7 +567,7 @@ label, .radio, .checkbox { color: var(--text); }
 .tw-grid-metrics { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); }
 .tw-sep { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
 
-/* 狀態語彙 */
+/* 状态语汇 */
 .tw-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--line-strong); }
 .tw-dot.tw-s-ok { background: var(--good); }
 .tw-dot.tw-s-warn { background: var(--warn); }
@@ -579,7 +579,7 @@ label, .radio, .checkbox { color: var(--text); }
 .tw-chip.tw-s-bad { background: var(--bad-soft); color: var(--bad); }
 .tw-chip.tw-s-info { background: var(--accent-soft); color: var(--accent); }
 
-/* 結論卡 */
+/* 结论卡 */
 .tw-conclusion { display: flex; gap: 12px; align-items: center; }
 .tw-conclusion-ico { width: 40px; height: 40px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex: none; background: var(--surface-2); color: var(--muted); }
 .tw-conclusion.tw-s-ok .tw-conclusion-ico { background: var(--good-soft); color: var(--good); }
@@ -588,7 +588,7 @@ label, .radio, .checkbox { color: var(--text); }
 .tw-conclusion-title { font-size: 20px; font-weight: 700; line-height: 1.35; }
 .tw-conclusion-sub { font-size: 13px; color: var(--muted); }
 
-/* 健康路徑 */
+/* 健康路径 */
 .tw-path { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; list-style: none; margin: 0; padding: 0; }
 .tw-path li { margin: 0; min-width: 0; }
 .tw-path-btn { width: 100%; min-height: 44px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; text-align: left; padding: 12px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; box-sizing: border-box; }
@@ -612,19 +612,19 @@ label, .radio, .checkbox { color: var(--text); }
 .tw-notice-ev { display: block; font-size: 12.5px; color: var(--muted); }
 .tw-notice-go { font-size: 13px; color: var(--accent); white-space: nowrap; display: inline-flex; align-items: center; gap: 2px; }
 
-/* 指標卡 */
+/* 指针卡 */
 .tw-metric { border: 1px solid var(--line); border-radius: var(--r-md); padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0; background: var(--surface); }
 .tw-metric-label { font-size: 12.5px; color: var(--muted); }
 .tw-metric-value { font-size: 22px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tw-metric-value small { font-size: 12px; font-weight: 500; color: var(--muted); margin-left: 4px; }
 .tw-metric-ref { font-size: 12px; color: var(--muted); }
-/* 可以點的數字格：整格是連結，右上小箭頭提示 */
+/* 可以点的数字格：整格是链接，右上小箭头提示 */
 a.tw-metric-link { color: inherit; text-decoration: none; cursor: pointer; transition: border-color .15s, background .15s; }
 a.tw-metric-link:hover, a.tw-metric-link:focus { color: inherit; border-color: var(--accent); background: var(--accent-soft); }
 a.tw-metric-link .tw-metric-label { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
 a.tw-metric-link .tw-metric-label svg { color: var(--muted); flex: none; }
-/* 用 #區塊 跳過來時：留出頂部列的高度，閃一下框線讓人知道是哪一塊 */
-#tw-page [id] { scroll-margin-top: 76px; }	/* 頁內一般錨點的備用值；goHash 會量實際的頂部列高度 */
+/* 用 #区块 跳过来时：留出顶部列的高度，闪一下框线让人知道是哪一块 */
+#tw-page [id] { scroll-margin-top: 76px; }	/* 页内一般锚点的备用值；goHash 会量实际的顶部列高度 */
 .tw-flash { animation: tw-flash 2s ease-out; }
 @keyframes tw-flash { 0%, 35% { box-shadow: 0 0 0 3px var(--accent); } 100% { box-shadow: 0 0 0 3px transparent; } }
 .tw-v-ok .tw-metric-value { color: var(--good); }
@@ -634,7 +634,7 @@ a.tw-metric-link .tw-metric-label svg { color: var(--muted); flex: none; }
 .tw-v-up .tw-metric-value { color: var(--up); }
 .tw-spark { width: 100%; height: 28px; display: block; margin-top: 6px; }
 
-/* 時間序列圖 */
+/* 时间串行图 */
 .tw-chart { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; row-gap: 4px; }
 .tw-chart svg { width: 100%; display: block; grid-column: 2; grid-row: 1; }
 .tw-chart-y { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; justify-content: space-between; font-size: 11px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -647,7 +647,7 @@ a.tw-metric-link .tw-metric-label svg { color: var(--muted); flex: none; }
 .tw-legend i { width: 12px; height: 3px; border-radius: 2px; display: inline-block; }
 .tw-legend i.tw-legend-guide { background: none; border-top: 1px dashed var(--muted); height: 0; }
 
-/* 事件時間軸 */
+/* 事件时间轴 */
 .tw-timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .tw-timeline li { display: flex; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); margin: 0; }
 .tw-timeline li:first-child { border-top: 0; }
@@ -657,7 +657,7 @@ a.tw-metric-link .tw-metric-label svg { color: var(--muted); flex: none; }
 .tw-tl-body { min-width: 0; }
 .tw-tl-meta { font-size: 12px; color: var(--muted); }
 
-/* 清單：桌機表格、手機卡片 */
+/* 清单：桌机表格、手机卡片 */
 .tw-table-wrap { overflow-x: auto; }
 .tw-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .tw-table th { text-align: left; font-weight: 500; font-size: 12.5px; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
@@ -683,7 +683,7 @@ a.tw-metric-link .tw-metric-label svg { color: var(--muted); flex: none; }
   .tw-table td:empty { display: none; }
 }
 
-/* 狀態框 */
+/* 状态框 */
 .tw-state { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-radius: var(--r-md); background: var(--surface-2); color: var(--muted); font-size: 13.5px; }
 .tw-state .tw-ico { flex: none; }
 .tw-state-error { background: var(--bad-soft); color: var(--bad); }
@@ -691,7 +691,7 @@ a.tw-metric-link .tw-metric-label svg { color: var(--muted); flex: none; }
 .tw-partial { font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: flex-start; }
 .tw-partial .tw-ico { flex: none; margin-top: 2px; }
 
-/* 按鈕 */
+/* 按钮 */
 .tw-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text) !important; font: inherit; font-weight: 500; font-size: 14px; cursor: pointer; text-decoration: none !important; white-space: nowrap; box-sizing: border-box; line-height: 1.2; }
 .tw-btn:hover { background: var(--surface-2); }
 .tw-btn[disabled] { opacity: 0.5; cursor: not-allowed; }
@@ -706,7 +706,7 @@ a.tw-metric-link .tw-metric-label svg { color: var(--muted); flex: none; }
 .tw-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .tw-cost { font-size: 12.5px; color: var(--muted); }
 
-/* 表單欄位 */
+/* 表单字段 */
 .tw-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .tw-field > label, .tw-field-label { font-weight: 500; font-size: 14px; }
 .tw-help { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
@@ -716,7 +716,7 @@ a.tw-metric-link .tw-metric-label svg { color: var(--muted); flex: none; }
 .tw-pwd { display: flex; gap: 6px; max-width: 420px; }
 .tw-pwd input { flex: 1; min-width: 0; }
 
-/* 選項卡（附好處與代價） */
+/* 选项卡（附好处与代价） */
 .tw-options { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
 .tw-option { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: var(--r-md); border: 2px solid var(--line); background: var(--surface); cursor: pointer; text-align: left; font: inherit; color: var(--text); min-height: 44px; }
 .tw-option:hover { border-color: var(--line-strong); }
@@ -728,19 +728,19 @@ a.tw-option, a.tw-option:hover { color: inherit; text-decoration: none; }
 .tw-option-cost { font-size: 12.5px; }
 .tw-option-cost b { color: var(--warn); font-weight: 500; }
 
-/* 分段切換、篩選 */
+/* 分段切换、筛选 */
 .tw-seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 3px; border-radius: 10px; background: var(--surface-2); }
 .tw-seg button { min-height: 36px; padding: 0 14px; border-radius: 8px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 13.5px; cursor: pointer; }
 .tw-seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); font-weight: 500; box-shadow: 0 0 0 1px var(--line); }
 .tw-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
 .tw-search { min-height: 40px; width: 240px; max-width: 100%; margin: 0; }
 
-/* 鍵值清單 */
+/* 键值清单 */
 .tw-kv { display: grid; grid-template-columns: minmax(110px, auto) minmax(0, 1fr); gap: 8px 16px; margin: 0; font-size: 14px; }
 .tw-kv dt { color: var(--muted); font-weight: 400; }
 .tw-kv dd { margin: 0; min-width: 0; word-break: break-word; font-variant-numeric: tabular-nums; }
 
-/* 開關 */
+/* 开关 */
 .tw-switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; min-height: 44px; position: relative; font-weight: 500; }
 .tw-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .tw-switch .tw-track { width: 42px; height: 24px; border-radius: 12px; background: var(--line-strong); position: relative; flex: none; transition: background 0.15s; }
@@ -750,7 +750,7 @@ a.tw-option, a.tw-option:hover { color: inherit; text-decoration: none; }
 .tw-switch input:focus-visible + .tw-track { outline: 2px solid var(--accent); outline-offset: 2px; }
 .tw-switch input:disabled + .tw-track { opacity: 0.5; }
 
-/* 可複製欄位、QR */
+/* 可拷贝字段、QR */
 .tw-copy { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .tw-copy-label { color: var(--muted); font-size: 13px; min-width: 64px; }
 .tw-copy code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; background: var(--surface-2); color: var(--text); border: 0; padding: 4px 8px; border-radius: 6px; word-break: break-all; white-space: normal; }
@@ -759,7 +759,7 @@ a.tw-option, a.tw-option:hover { color: inherit; text-decoration: none; }
 .tw-share { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
 .tw-share-info { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 
-/* 對話框 */
+/* 对话框 */
 .tw-dialog-scrim { position: fixed; inset: 0; z-index: 2000; background: var(--overlay); display: none; align-items: center; justify-content: center; padding: 16px; }
 .tw-dialog-scrim.open { display: flex; }
 .tw-dialog { width: min(520px, 100%); max-height: calc(100vh - 32px); overflow: auto; background: var(--surface); color: var(--text); border-radius: var(--r-lg); border: 1px solid var(--line); padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; box-sizing: border-box; }
@@ -781,18 +781,18 @@ a.tw-option, a.tw-option:hover { color: inherit; text-decoration: none; }
 .tw-note.tw-s-bad { background: var(--bad-soft); }
 .tw-note b { font-weight: 600; }
 
-/* 條狀比例 */
+/* 条状比例 */
 .tw-bar { height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
 .tw-bar > i { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
 .tw-bar.tw-s-warn > i { background: var(--warn); }
 .tw-bar.tw-s-bad > i { background: var(--bad); }
 
-/* 步驟（頻寬管理自動模式） */
+/* 步骤（带宽管理自动模式） */
 .tw-steps { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
 .tw-steps li { margin: 0; padding: 6px 12px; border-radius: 16px; background: var(--surface-2); color: var(--muted); font-size: 13px; }
 .tw-steps li.on { background: var(--accent); color: var(--on-accent); font-weight: 500; }
 
-/* 進階設定總表 */
+/* 高级设置总表 */
 .tw-adv { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); align-items: start; }
 .tw-adv-links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .tw-adv-links li { margin: 0; }
@@ -801,7 +801,7 @@ a.tw-option, a.tw-option:hover { color: inherit; text-decoration: none; }
 .tw-adv-links a:hover { color: var(--accent) !important; }
 .tw-adv-links small { color: var(--muted); font-size: 12px; text-align: right; }
 
-/* 新選單 */
+/* 新菜单 */
 #subMenu:empty { display: none; }
 
 @media (max-width: 900px) {
@@ -824,8 +824,8 @@ a.tw-option, a.tw-option:hover { color: inherit; text-decoration: none; }
 }
 
 /* ======================================================================
- * 網路地圖（Main_NetMap.asp）：左側固定高度的圖示欄 → 上方磚塊列＋下方全寬內容
- * 圖示改成線條圖示（CSS mask），顏色跟隨主題；JS 的 id／class 都沒改
+ * 网络地图（Main_NetMap.asp）：左侧固定高度的图标栏 → 上方砖块列＋下方全宽内容
+ * 图标改成线条图标（CSS mask），颜色跟随主题；JS 的 id／class 都没改
  * ====================================================================== */
 .tw-netmap .tw-main > .row-fluid > .span2,
 .tw-netmap .tw-main > .row-fluid > .span10 { width: 100% !important; float: none !important; margin: 0 0 16px !important; }
@@ -867,28 +867,28 @@ a.tw-option, a.tw-option:hover { color: inherit; text-decoration: none; }
 .tw-netmap .big-icons-ata { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Cpath d='M7 15h10'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Cpath d='M7 15h10'/%3E%3C/svg%3E"); }
 .tw-netmap .badge { min-height: 20px; padding: 0 6px !important; }
 .tw-netmap #statusframe { width: 100%; min-height: 560px; display: block; border: 0; }
-/* iframe 裡的 device-map 頁面：表格跟著寬度縮，不要撐出橫向捲動 */
+/* iframe 里的 device-map 页面：表格跟着宽度缩，不要撑出横向卷动 */
 body.body_iframe { background: var(--surface) !important; padding: 0 4px !important; }
 body.body_iframe .table { width: 100% !important; }
 body.body_iframe .table th { white-space: nowrap; }
 body.body_iframe input[type="text"], body.body_iframe input[type="password"], body.body_iframe select { max-width: 100%; }
 @media (max-width: 640px) {
   body.body_iframe .table td, body.body_iframe .table th { padding: 6px 4px !important; font-size: 13px; }
-  /* 裝置清單：窄畫面收起 MAC 欄（完整資料在「裝置」頁） */
+  /* 设备清单：窄画面收起 MAC 栏（完整数据在「设备」页） */
   #Clients_table tr > :nth-child(4), #xClients_table tr > :nth-child(4) { display: none; }
 }
 
-/* Highcharts（流量監控等舊頁面）：圖表跟著內容欄寬度，不撐破卡片 */
+/* Highcharts（流量监控等旧页面）：图表跟着内容栏宽度，不撑破卡片 */
 .tw-main table:has([data-highcharts-chart]) { table-layout: fixed; width: 100% !important; }
 .tw-main [data-highcharts-chart] { max-width: 100%; overflow: hidden; width: auto !important; padding-left: 0 !important; }
 .tw-main .highcharts-container { max-width: 100%; }
-/* 手機、平板：狀態列固定在第二行（上面的「狀態區先縮」規則只給桌機） */
+/* 手机、平板：状态栏固定在第二行（上面的「状态区先缩」规则只给桌机） */
 @media (max-width: 900px) { .tw-top .tw-stats { flex: 1 0 100%; } }
 
 /* ======================================================================
- * 套用中／韌體更新／設定還原的進度框：固定蓋住整個畫面、框置中
- * （原本靠 .container-fluid 的 margin-top: 150px 往下推，但框架把它歸零，框就跑到最上面壓住頂部列）
- * popup.js 會用 inline style 設寬高與 margin-top，這裡用 !important 蓋掉
+ * 应用中／固件更新／设置还原的进度框：固定盖住整个画面、框置中
+ * （原本靠 .container-fluid 的 margin-top: 150px 往下推，但框架把它归零，框就跑到最上面压住顶部列）
+ * popup.js 会用 inline style 设宽高与 margin-top，这里用 !important 盖掉
  * ====================================================================== */
 .popup_bg, .popup_bar_bg {
   position: fixed !important; inset: 0 !important; width: auto !important; height: auto !important;
@@ -904,7 +904,7 @@ body.body_iframe input[type="text"], body.body_iframe input[type="password"], bo
   width: auto !important; margin: 0 !important; padding: 22px 24px !important; text-align: left;
   background: var(--surface) !important; color: var(--text) !important; border-radius: var(--r-lg) !important;
 }
-/* state.js 的進度條寫死 width: 50%，不蓋掉的話只佔框的一半 */
+/* state.js 的进度条写死 width: 50%，不盖掉的话只占框的一半 */
 .popup_bg .progress {
   width: auto !important; max-width: none !important; height: 22px; margin: 0 0 14px !important; border-radius: 11px; overflow: hidden;
   background: var(--surface-2) !important; background-image: none !important; box-shadow: none !important;
@@ -916,12 +916,12 @@ body.body_iframe input[type="text"], body.body_iframe input[type="password"], bo
 }
 .popup_bg .alert { max-width: none !important; margin: 0 !important; text-align: left; }
 .popup_bg #proceeding_main_txt { display: block; font-size: 15px; color: var(--text); }
-/* 隱藏用的舊表格（移到畫面外）不要出現 */
+/* 隐藏用的旧表格（移到画面外）不要出现 */
 .popup_bg #loadingBarBlock { display: none !important; }
 
 /* ======================================================================
- * 舊頁面的 ON/OFF 開關（engage.itoggle）：原本是點陣圖放大，高解析度螢幕很糊
- * 改成跟新介面一樣的向量開關；外掛只會切換 iTon／iToff class，JS 不用改
+ * 旧页面的 ON/OFF 开关（engage.itoggle）：原本是位图放大，高分辨率屏幕很糊
+ * 改成跟新接口一样的矢量开关；插件只会切换 iTon／iToff class，JS 不用改
  * ====================================================================== */
 div.main_itoggle label.itoggle {
   position: relative; width: 44px !important; height: 24px !important; margin: 0;
@@ -938,11 +938,11 @@ div.main_itoggle label.itoggle span {
 div.main_itoggle label.itoggle.iTon span { transform: translateX(20px); }
 div.main_itoggle label.itoggle:hover { filter: brightness(0.96); }
 
-/* 滑鼠點完分頁、連結不要留下黑框；鍵盤操作仍有焦點框 */
+/* 鼠标点完分页、链接不要留下黑框；键盘操作仍有焦点框 */
 a:focus:not(:focus-visible), button:focus:not(:focus-visible), label:focus:not(:focus-visible) { outline: none !important; }
 .nav-tabs > li > a:focus-visible { outline: 2px solid var(--accent) !important; outline-offset: -2px; border-radius: 6px 6px 0 0 !important; }
 
-/* 新介面的「進階」折疊區 */
+/* 新接口的「高端」折叠区 */
 .tw-adv-box { border: 1px solid var(--line); border-radius: var(--r-md); }
 .tw-adv-box > summary { cursor: pointer; padding: 12px 14px; font-weight: 600; font-size: 14px; list-style: none; display: flex; align-items: center; gap: 8px; min-height: 44px; box-sizing: border-box; }
 .tw-adv-box > summary::-webkit-details-marker { display: none; }
@@ -950,7 +950,7 @@ a:focus:not(:focus-visible), button:focus:not(:focus-visible), label:focus:not(:
 .tw-adv-box[open] > summary::before { transform: rotate(45deg); }
 .tw-adv-body { padding: 4px 14px 16px; display: flex; flex-direction: column; gap: 14px; }
 
-/* ---------- 黑潮 DNS 子頁組（tw_kuroshio.asp） ---------- */
+/* ---------- 智能 DNS 子页组（tw_kuroshio.asp） ---------- */
 .kr-tabs { margin: 0 0 16px; border-bottom: 1px solid var(--line); overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .kr-tabs::-webkit-scrollbar { display: none; }
 .kr-tabs ul { display: flex; gap: 2px; margin: 0; padding: 0; list-style: none; white-space: nowrap; }
@@ -985,8 +985,8 @@ textarea.kr-mono, textarea.kr-rules { width: 100%; max-width: none; box-sizing: 
 #kr-log { max-height: 70vh; }
 .kr-tiles { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 168px), 1fr)); }
 @media (max-width: 480px) { .kr-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .kr-tile { padding: 10px 12px; } .kr-tile-v { font-size: 18px; } }
-/* 黑潮狀態頁：服務一行、效能卡的「更多細節」 */
-/* 狀態頁的內容是一般區塊，卡片之間要自己留間距（跟 .kr-body 的 16px 一樣） */
+/* 智能 DNS状态页：服务一行、性能卡的「更多细节」 */
+/* 状态页的内容是一般区块，卡片之间要自己留间距（跟 .kr-body 的 16px 一样） */
 #kr-status { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 #kr-status > .tw-conclusion, #kr-status > .tw-note { margin: 0; }
 .kr-svc { margin: -10px 0 0; }
@@ -1048,49 +1048,49 @@ textarea.kr-mono, textarea.kr-rules { width: 100%; max-width: none; box-sizing: 
 }
 .kr-row-sum .kr-ellip { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 0; }
 
-/* ---------- 2026-11-20 介面整理（B6 發布前） ---------- */
-/* 舊版浮動系統記錄面板（頂部中間的「Log」標籤）：新版面裡位置不對，一律隱藏；系統記錄在「診斷 → 系統記錄」 */
+/* ---------- 2026-11-20 接口整理（B6 发布前） ---------- */
+/* 旧版浮动系统记录面板（顶部中间的「Log」标签）：新版面里位置不对，一律隐藏；系统记录在「诊断 → 系统记录」 */
 .syslog_panel { display: none !important; }
-/* 表單欄位接連排列時的間距（原本黏在一起） */
+/* 表单字段接连排列时的间距（原本黏在一起） */
 .tw-field + .tw-field, .tw-fields + .tw-field, .tw-field + .tw-fields, .tw-fields + .tw-fields,
 .tw-help + .tw-field, .tw-help + .tw-fields, .tw-note + .tw-field, .tw-note + .tw-fields { margin-top: 16px; }
 .tw-field + .tw-note, .tw-fields + .tw-note, .tw-fields + .tw-help { margin-top: 12px; }
-/* 健康路徑的卡片同一排等高 */
+/* 健康路径的卡片同一排等高 */
 .tw-path li { display: flex; }
 .tw-path-btn { height: 100%; }
-/* 手機版頂部狀態列可以左右滑：右邊淡出，提示還有內容（不像被切掉） */
+/* 手机版顶部状态栏可以左右滑：右边淡出，提示还有内容（不像被切掉） */
 @media (max-width: 900px) {
   .tw-stats { -webkit-mask-image: linear-gradient(to right, #000 85%, transparent); mask-image: linear-gradient(to right, #000 85%, transparent); }
 }
-/* 同一排並列（.tw-fields 格狀）的欄位不加上下間距，避免錯開 */
+/* 同一排并列（.tw-fields 格状）的字段不加上下间距，避免错开 */
 .tw-fields > .tw-field + .tw-field { margin-top: 0; }
 
-/* ---------- 2026-11-24 全頁巡查修正 ---------- */
-/* 勾選框、單選鈕帶了 class="input"（上游常見）：不要被當成文字欄位（變成大方框、標籤掉到下一行） */
+/* ---------- 2026-11-24 全页巡查修正 ---------- */
+/* 勾选框、单选钮带了 class="input"（上游常见）：不要被当成文本字段（变成大方框、标签掉到下一行） */
 input[type="checkbox"].input, input[type="radio"].input {
   min-height: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important;
   background: none !important; box-shadow: none !important; width: 16px !important; height: 16px !important;
 }
-/* 星期、是／否這類並排的選項：勾選框與文字同一行，選項之間留間距 */
+/* 星期、是／否这类并排的选项：勾选框与文本同一行，选项之间留间距 */
 label.checkbox.inline, label.radio.inline {
   display: inline-flex !important; align-items: center; gap: 6px; margin: 0 14px 6px 0 !important; padding: 0 !important;
   min-height: 28px; vertical-align: middle;
 }
 label.checkbox.inline input, label.radio.inline input { margin: 0 !important; float: none !important; }
 label.radio.inline > div { display: inline-flex; align-items: center; gap: 6px; }
-/* 檔案上傳欄位：配合按鈕樣式，不超出版面（韌體更新頁在手機上整頁被撐寬） */
+/* 文档上传字段：配合按钮样式，不超出版面（固件更新页在手机上整页被撑宽） */
 input[type="file"] { max-width: 100%; font: 14px var(--font); color: var(--muted); }
 input[type="file"]::file-selector-button {
   font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line-strong);
   border-radius: var(--r-sm); padding: 7px 14px; margin-right: 10px; cursor: pointer;
 }
 input[type="file"]::file-selector-button:hover { border-color: var(--accent); color: var(--accent); }
-/* USB 分享：「所有人都能存取」時蓋在帳號欄的遮罩，原本是灰色斜紋圖 */
+/* USB 分享：「所有人都能访问」时盖在账号栏的掩码，原本是灰色斜纹图 */
 #accountMask { background: var(--surface-2) !important; opacity: .75 !important; border-radius: var(--r-sm); }
 div.main_itoggle label.disabled span { background: var(--surface-2) !important; }
 .accountName { background-color: transparent !important; padding: 6px 6px 6px 24px; border-radius: var(--r-sm); }
 .machineName { color: var(--text); }
-/* USB 分享的帳號／資料夾按鈕（舊 GIF 圖示）：給一致的按鈕外框 */
+/* USB 分享的账号／文档夹按钮（旧 GIF 图标）：给一致的按钮外框 */
 #createAccountBtn, #deleteAccountBtn, #modifyAccountBtn, #createFolderBtn, #deleteFolderBtn, #modifyFolderBtn {
   box-sizing: content-box; width: 22px; height: 22px; padding: 6px; margin: 0 4px 0 0;
   border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); cursor: pointer; vertical-align: middle;
@@ -1098,11 +1098,11 @@ div.main_itoggle label.disabled span { background: var(--surface-2) !important; 
 @media (prefers-color-scheme: dark) {
   #createAccountBtn, #deleteAccountBtn, #modifyAccountBtn, #createFolderBtn, #deleteFolderBtn, #modifyFolderBtn { background: #E8EBEF; }
 }
-/* 系統記錄頁的「系統時間」：標籤與時間同一行，不重疊 */
+/* 系统记录页的「系统时间」：标签与时间同一行，不重叠 */
 #system_time { display: inline-block; margin: 0 0 0 8px !important; padding: 2px 10px !important; border-radius: var(--r-sm); font-variant-numeric: tabular-nums; }
 @media (max-width: 640px) {
   .tw-main input[type="checkbox"].input, .tw-main input[type="radio"].input { width: 20px !important; height: 20px !important; }
-  /* 同一格裡的幾個小欄位（時間 時:分－時:分、主機:連接埠）：維持同一行，不要每個都撐滿一整行 */
+  /* 同一格里的几个小字段（时间 时:分－时:分、主机:连接端口）：维持同一行，不要每个都撑满一整行 */
   .tw-main td:has(> input[type="text"] ~ input[type="text"]) {
     display: flex !important; flex-wrap: wrap; align-items: center; gap: 6px;
   }
@@ -1111,12 +1111,12 @@ div.main_itoggle label.disabled span { background: var(--surface-2) !important; 
     flex: 0 0 52px; width: 52px !important;
   }
   .tw-main td:has(> input[type="text"] ~ input[type="text"]) > :is(.help-block, br, div, span.label) { flex-basis: 100%; }
-  /* 網路流量頁：介面選單原本用負邊距疊在分頁列右側，手機上會蓋住分頁 */
+  /* 网络流量页：接口菜单原本用负边距叠在分页列右侧，手机上会盖住分页 */
   .tw-main div[align="right"]:has(> #sel_netif) { margin: 0 0 8px !important; }
   .tw-main div[align="right"]:has(> #sel_netif) + div { margin: 0 !important; }
   .tw-main #sel_netif { width: 100% !important; }
 }
-/* th 跨欄但同一列還有欄位（例如 DHCP「啟用手動指定」）：是設定的標籤，不是區段標題 */
+/* th 跨栏但同一列还有字段（例如 DHCP「激活手动指定」）：是设置的标签，不是区段标题 */
 .table th[colspan]:not(:only-child) { background: none !important; font-weight: 500 !important; }
 @media (max-width: 640px) {
   .tw-main .table:not(.tw-cards) > tbody > tr > th[colspan]:not(:only-child) {
@@ -1124,17 +1124,17 @@ div.main_itoggle label.disabled span { background: var(--surface-2) !important; 
   }
   .tw-main .table:not(.tw-cards) > tbody > tr > th[colspan]:not(:only-child) + td { border-top: 0 !important; padding: 0 4px 12px !important; }
 }
-/* 網路流量頁的下行／上行顏色圖例：小色塊，不是整條（手機卡片會把 span12 撐滿） */
+/* 网络流量页的下行／上行颜色图例：小色块，不是整条（手机卡片会把 span12 撑满） */
 #rx-sel, #tx-sel { width: 14px !important; height: 14px !important; min-height: 0 !important; border-radius: 4px !important; display: inline-block; flex: none; float: none !important; margin: 0 !important; }
-/* 網路地圖的裝置類型圖示是黑色 GIF：暗色模式反白，不然看不到 */
+/* 网络地图的设备类型图标是黑色 GIF：暗色模式反白，不然看不到 */
 @media (prefers-color-scheme: dark) { img[src*="/wl_device/"] { filter: invert(.88); } }
 @media (max-width: 640px) {
-  /* 新增列（欄位名稱在格子左側）裡的時間欄位：名稱獨佔一行，欄位排在下一行 */
+  /* 添加列（字段名称在格子左侧）里的时间字段：名称独占一行，字段排在下一行 */
   .tw-main tr.tw-labeled > td:has(> input[type="text"] ~ input[type="text"])::before { flex-basis: 100%; margin-bottom: 0; }
 }
-/* 網路流量頁的介面選單：中文名稱比原本的英文長，給足寬度 */
+/* 网络流量页的接口菜单：中文名称比原本的英文长，给足宽度 */
 #sel_netif { width: auto !important; min-width: 240px; max-width: 100%; }
-/* 時:分 這類 2 位數小欄位：上游寫死 width: 20px，加上新樣式的內距後幾乎看不到數字（D3 實機，Wi-Fi 排程） */
+/* 时:分 这类 2 位数小字段：上游写死 width: 20px，加上新样式的内距后几乎看不到数字（D3 实机，Wi-Fi 调度） */
 .tw-main input[type="text"]:is([maxlength="1"], [maxlength="2"]) { width: 52px !important; min-width: 52px; text-align: center; padding-left: 4px !important; padding-right: 4px !important; }
 
 /* ---------- 封包排序（tw_sqm.asp） ---------- */
@@ -1152,7 +1152,7 @@ div.main_itoggle label.disabled span { background: var(--surface-2) !important; 
 .sq-bar { position: sticky; bottom: 0; padding: 12px 0; background: var(--bg); z-index: 2; }
 @media (max-width: 600px) { .sq-vals b { display: block; min-width: 0; margin: 0; } }
 
-/* 遠端與分享：外面連進來的連線依序比對（路由器自己 → 轉送規則 → DMZ） */
+/* 远程与分享：外面连进来的连接依序比对（路由器自己 → 转送规则 → DMZ） */
 .tw-tier { display: flex; gap: 10px; align-items: flex-start; margin: 22px 0 10px; }
 .tw-tier:first-child { margin-top: 4px; }
 .tw-tier-n { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--surface-2); display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; }
@@ -1251,13 +1251,13 @@ div.main_itoggle label.disabled span { background: var(--surface-2) !important; 
   .tw-ap-open .tw-btn { width: 100%; justify-content: center; }
 }
 
-/* 原始頁面的下拉清單：佔版面、自己捲動，不會被卡片切掉（state.js tw_ddown_fix） */
+/* 原始页面的下拉清单：占版面、自己卷动，不会被卡片切掉（state.js tw_ddown_fix） */
 .ddown-list { position: static !important; box-sizing: border-box; width: 100% !important; max-width: 420px; margin: 6px 0 0 !important; max-height: min(50vh, 380px); overflow-y: auto; overscroll-behavior: contain; padding: 4px !important; }
 .ddown-list a { display: block; color: var(--text) !important; font-size: 13px !important; }
 .ddown-list div { height: auto !important; min-height: 36px; line-height: 1.45 !important; padding: 8px 10px !important; border-radius: 8px; box-sizing: border-box; overflow-wrap: anywhere; cursor: pointer; }
 .ddown-list a:hover div, .ddown-list div:hover { background: var(--surface-2); color: var(--text) !important; cursor: pointer !important; }
 
-/* 韌體更新 */
+/* 固件更新 */
 .tw-drop { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 28px 16px; border: 2px dashed var(--line-strong); border-radius: var(--r-md); cursor: pointer; text-align: center; position: relative; margin: 0 0 12px; }
 .tw-drop:hover, .tw-drop.on, .tw-drop:focus-within { border-color: var(--accent); background: var(--accent-soft); }
 .tw-drop input { position: absolute; inset: 0; opacity: 0; width: 100% !important; height: 100% !important; cursor: pointer; }
@@ -1271,7 +1271,7 @@ div.main_itoggle label.disabled span { background: var(--surface-2) !important; 
 .tw-fw-bar { height: 10px; border-radius: 5px; background: var(--surface-2); overflow: hidden; margin: 0 0 12px; }
 .tw-fw-bar i { display: block; height: 100%; background: var(--accent); transition: width .5s; }
 
-/* 斷線備援（tw_p_backup.js） */
+/* 断线备用（tw_p_backup.js） */
 .tw-bk-list { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 8px; }
 .tw-bk-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); line-height: 1.5; }
 .tw-bk-list li.on { border-color: var(--accent); background: var(--accent-soft); }

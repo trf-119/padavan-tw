@@ -1,6 +1,6 @@
 /*
- * padavan-tw 圖表主題（網路流量、系統資訊）：顏色取自 tw.css 的設計變數，亮色／暗色都正確；
- * 不用漸層、陰影、框線（2026-11-24 全頁巡查）。原本的主題是 2012 年的漸層白底。
+ * padavan-tw 图表主题（网络流量、系统信息）：颜色取自 tw.css 的设计变量，亮色／暗色都正确；
+ * 不用渐层、阴影、框线（2026-11-24 全页巡查）。原本的主题是 2012 年的渐层白底。
  */
 (function(){
 	var cs = window.getComputedStyle ? getComputedStyle(document.documentElement) : null;
@@ -14,7 +14,7 @@
 	var font = v('--font', 'sans-serif');
 	var base = { color: muted, fontFamily: font, fontSize: '12px' };
 
-	// 頁面寫死的舊顏色換成設計色：下行（橘）→ --down、上行（深藍）→ --up；系統資訊的 CPU／記憶體也用同一組
+	// 页面写死的旧颜色换成设计色：下行（橘）→ --down、上行（深蓝）→ --up；系统信息的 CPU／内存也用同一组
 	var remap = {
 		'#ff9000': down, '#003eba': up,
 		'#058dc7': down, '#50b432': v('--good', '#0A7480'), '#ed561b': up, '#dddf00': v('--warn', '#96500A')
@@ -75,10 +75,10 @@
 		labels: { style: { color: muted } }
 	};
 
-	// 系統資訊頁的系列名稱（上游寫死英文）
-	var names = { Busy: '忙碌', User: '使用者程式', System: '系統', Sirq: '軟體中斷', Used: '已使用', Buffers: '緩衝區', Cached: '快取' };
+	// 系统信息页的系列名称（上游写死英文）
+	var names = { Busy: '忙碌', User: '用户进程', System: '系统', Sirq: '软件中断', Used: '已使用', Buffers: '缓冲区', Cached: '缓存' };
 
-	// 頁面在建立圖表時給的系列顏色、名稱換掉；窄螢幕時圖例改放圖表下方，不疊在標題上（不改上游頁面）
+	// 页面在创建图表时给的系列颜色、名称换掉；窄屏幕时图例改放图表下方，不叠在标题上（不改上游页面）
 	if (Highcharts.wrap && Highcharts.Chart) {
 		Highcharts.wrap(Highcharts.Chart.prototype, 'init', function(proceed, options){
 			var s = options && options.series;

@@ -1320,8 +1320,8 @@ function showhide_div(e, sh) {
         document.layers[e].display = status;
 }
 
-/* padavan-tw：Wi-Fi 頻道選單下方的台灣法規說明（wireless.js、wireless_2g.js 共用） */
-/* 在頻道選單下方顯示目前選擇的說明；band = 2 或 5 */
+/* padavan-tw：Wi-Fi 频道菜单下方的中国内地法规说明（wireless.js、wireless_2g.js 共用） */
+/* 在频道菜单下方显示目前选择的说明；band = 2 或 5 */
 function tw_channel_hint(o, band) {
     if (!o || !o.parentNode) return;
     var id = o.name + "_tw_hint";
@@ -1343,32 +1343,32 @@ function tw_channel_hint(o, band) {
     if (cc != "TW") { h.style.display = "none"; return; }
     if (band == 5) {
         if (c == 0)
-            msg = "自動選頻只會選台灣免雷達偵測的頻道（36–48、149–165）。";
+            msg = "自动选频只会选中国内地免雷达检测的频道（36–48、149–165）。";
         else if ((c >= 52 && c <= 64) || (c >= 100 && c <= 140))
-            msg = "DFS 頻段：台灣規定這些頻道要有雷達偵測（DFS）並限制功率 250 mW，本韌體沒有啟用雷達偵測。可以使用，但不符合 NCC 規定，請自行評估。";
+            msg = "DFS 频段：中国内地规定这些频道要有雷达检测（DFS）并限制功率 250 mW，本固件没有激活雷达检测。可以使用，但不符合 NCC 规定，请自行评估。";
         else if (c >= 169)
-            msg = "169、173 不在台灣開放的頻段內，部分裝置也連不上。";
+            msg = "169、173 不在中国内地开放的频段内，部分设备也连不上。";
         else
-            msg = "台灣可用頻道，免雷達偵測。";
+            msg = "中国内地可用频道，免雷达检测。";
     } else {
         if (c == 0)
-            msg = "自動選頻只會選 1–11。";
+            msg = "自动选频只会选 1–11。";
         else if (c >= 12)
-            msg = "台灣可用，但部分裝置（美規）掃不到 12、13。";
+            msg = "中国内地可用，但部分设备（美规）扫不到 12、13。";
         else
-            msg = "台灣可用頻道。";
+            msg = "中国内地可用频道。";
     }
     h.innerHTML = msg;
     h.style.display = "";
 }
 
-/* padavan-tw：查看漫遊中控的狀態與事件（路由器上執行 tw-roamd status） */
+/* padavan-tw：查看漫游中控的状态与事件（路由器上运行 tw-roamd status） */
 function tw_roam_show(b){
 	var o = document.getElementById("tw_roam_out");
-	if (typeof login_safe == "function" && !login_safe()) { alert("只能在區網登入時使用。"); return; }
+	if (typeof login_safe == "function" && !login_safe()) { alert("只能在局域网登录时使用。"); return; }
 	b.disabled = true;
 	o.style.display = "";
-	o.textContent = "讀取中…";
+	o.textContent = "读取中…";
 	jQuery.post('/apply.cgi', {
 		'action_mode': ' SystemCmd ',
 		'current_page': 'console_response.asp',
@@ -1376,8 +1376,8 @@ function tw_roam_show(b){
 		'SystemCmd': 'tw-roamd status'
 	}, function () {
 		jQuery.ajax({ url: '/console_response.asp', cache: false, timeout: 20000,
-			success: function (data) { b.disabled = false; o.textContent = String(data).replace(/^\s+|\s+$/g, "") || "（沒有資料：漫遊中控可能沒有啟動）"; },
-			error: function () { b.disabled = false; o.textContent = "讀取失敗"; }
+			success: function (data) { b.disabled = false; o.textContent = String(data).replace(/^\s+|\s+$/g, "") || "（没有数据：漫游中控可能没有启动）"; },
+			error: function () { b.disabled = false; o.textContent = "读取失败"; }
 		});
-	}).fail(function () { b.disabled = false; o.textContent = "讀取失敗（登入逾時？）"; });
+	}).fail(function () { b.disabled = false; o.textContent = "读取失败（登录逾时？）"; });
 }

@@ -431,27 +431,27 @@ function validate_wlphrase(s, v, obj){
                                             </td>
                                         </tr>
                                         <tr>
-                                            <th>每天自動重選頻道</th>
+                                            <th>每天自动重选频道</th>
                                             <td>
                                                 <select name="tw_acs_daily" class="input" style="width:auto;">
-                                                    <option value="1" <% nvram_match_x("", "tw_acs_daily", "1", "selected"); %>>開啟 (*)</option>
-                                                    <option value="0" <% nvram_match_x("", "tw_acs_daily", "0", "selected"); %>>關閉</option>
+                                                    <option value="1" <% nvram_match_x("", "tw_acs_daily", "1", "selected"); %>>打开 (*)</option>
+                                                    <option value="0" <% nvram_match_x("", "tw_acs_daily", "0", "selected"); %>>关闭</option>
                                                 </select>
                                                 <select name="tw_acs_hour" class="input" style="width:auto;"><option value="0" <% nvram_match_x("", "tw_acs_hour", "0", "selected"); %>>00:00</option><option value="1" <% nvram_match_x("", "tw_acs_hour", "1", "selected"); %>>01:00</option><option value="2" <% nvram_match_x("", "tw_acs_hour", "2", "selected"); %>>02:00</option><option value="3" <% nvram_match_x("", "tw_acs_hour", "3", "selected"); %>>03:00</option><option value="4" <% nvram_match_x("", "tw_acs_hour", "4", "selected"); %>>04:00</option><option value="5" <% nvram_match_x("", "tw_acs_hour", "5", "selected"); %>>05:00</option><option value="6" <% nvram_match_x("", "tw_acs_hour", "6", "selected"); %>>06:00</option><option value="7" <% nvram_match_x("", "tw_acs_hour", "7", "selected"); %>>07:00</option><option value="8" <% nvram_match_x("", "tw_acs_hour", "8", "selected"); %>>08:00</option><option value="9" <% nvram_match_x("", "tw_acs_hour", "9", "selected"); %>>09:00</option><option value="10" <% nvram_match_x("", "tw_acs_hour", "10", "selected"); %>>10:00</option><option value="11" <% nvram_match_x("", "tw_acs_hour", "11", "selected"); %>>11:00</option><option value="12" <% nvram_match_x("", "tw_acs_hour", "12", "selected"); %>>12:00</option><option value="13" <% nvram_match_x("", "tw_acs_hour", "13", "selected"); %>>13:00</option><option value="14" <% nvram_match_x("", "tw_acs_hour", "14", "selected"); %>>14:00</option><option value="15" <% nvram_match_x("", "tw_acs_hour", "15", "selected"); %>>15:00</option><option value="16" <% nvram_match_x("", "tw_acs_hour", "16", "selected"); %>>16:00</option><option value="17" <% nvram_match_x("", "tw_acs_hour", "17", "selected"); %>>17:00</option><option value="18" <% nvram_match_x("", "tw_acs_hour", "18", "selected"); %>>18:00</option><option value="19" <% nvram_match_x("", "tw_acs_hour", "19", "selected"); %>>19:00</option><option value="20" <% nvram_match_x("", "tw_acs_hour", "20", "selected"); %>>20:00</option><option value="21" <% nvram_match_x("", "tw_acs_hour", "21", "selected"); %>>21:00</option><option value="22" <% nvram_match_x("", "tw_acs_hour", "22", "selected"); %>>22:00</option><option value="23" <% nvram_match_x("", "tw_acs_hour", "23", "selected"); %>>23:00</option></select>
-                                                <div class="tw-hint">頻道設為「自動」時，每天在這個時間起的 3 小時內，趁 Wi-Fi 閒置（1 分鐘內流量低於 2 MB）重新掃描並換到最乾淨的頻道；裝置會斷線幾秒後自動重連。2.4 GHz 與 5 GHz 共用這個設定。</div>
+                                                <div class="tw-hint">频道设为「自动」时，每天在这个时间起的 3 小时内，趁 Wi-Fi 闲置（1 分钟内流量低于 2 MB）重新扫描并换到最干净的频道；设备会断线几秒后自动重连。2.4 GHz 与 5 GHz 共用这个设置。</div>
                                             </td>
                                         </tr>
                                         <tr>
-                                            <th>漫遊中控（多台 AP）</th>
+                                            <th>漫游中控（多台 AP）</th>
                                             <td>
                                                 <select name="tw_roam_enable" class="input" style="width:auto;">
-                                                    <option value="1" <% nvram_match_x("", "tw_roam_enable", "1", "selected"); %>>觀察模式 (*)</option>
-                                                    <option value="2" <% nvram_match_x("", "tw_roam_enable", "2", "selected"); %>>建議模式（11k＋11v）</option>
-                                                    <option value="0" <% nvram_match_x("", "tw_roam_enable", "0", "selected"); %>>關閉</option>
+                                                    <option value="1" <% nvram_match_x("", "tw_roam_enable", "1", "selected"); %>>观察模式 (*)</option>
+                                                    <option value="2" <% nvram_match_x("", "tw_roam_enable", "2", "selected"); %>>建议模式（11k＋11v）</option>
+                                                    <option value="0" <% nvram_match_x("", "tw_roam_enable", "0", "selected"); %>>关闭</option>
                                                 </select>
-                                                弱訊號門檻 <input type="text" maxlength="3" size="4" class="input" name="tw_roam_weak" style="width:60px;" value="<% nvram_get_x("", "tw_roam_weak"); %>" /> dBm
-                                                <div class="tw-hint">家裡有多台 padavan-tw AP（同一個 SSID）時，會互相交換頻段與裝置資訊。觀察模式只記錄；建議模式會用 11k 請手機量附近的 AP，明顯比較好時用 11v 建議它換過去（也包括暫時掉到 2.4G 的手機回到 5G）。兩種模式都不會把裝置斷線；手機不理會就退避，每台 AP 每小時超過 12 次自動退回觀察。</div>
-                                                <div style="margin-top:6px;"><input class="btn" type="button" value="查看漫遊紀錄" onclick="tw_roam_show(this);" /></div>
+                                                弱信号门槛 <input type="text" maxlength="3" size="4" class="input" name="tw_roam_weak" style="width:60px;" value="<% nvram_get_x("", "tw_roam_weak"); %>" /> dBm
+                                                <div class="tw-hint">家里有多台 padavan-tw AP（同一个 SSID）时，会互相交换频段与设备信息。观察模式只记录；建议模式会用 11k 请手机量附近的 AP，明显比较好时用 11v 建议它换过去（也包括暂时掉到 2.4G 的手机回到 5G）。两种模式都不会把设备断线；手机不理会就退避，每台 AP 每小时超过 12 次自动退回观察。</div>
+                                                <div style="margin-top:6px;"><input class="btn" type="button" value="查看漫游纪录" onclick="tw_roam_show(this);" /></div>
                                                 <pre id="tw_roam_out" style="display:none;margin-top:6px;white-space:pre-wrap;max-height:420px;overflow:auto;"></pre>
                                             </td>
                                         </tr>
@@ -571,7 +571,7 @@ function validate_wlphrase(s, v, obj){
                                             <td>
                                                 <input type="text" maxlength="3" size="3" name="wl_TxPower" class="input" value="<% nvram_get_x("", "wl_TxPower"); %>" onKeyPress="return is_number(this,event);" onblur="return validate_range(this, 0, 100);" />
                                                 &nbsp;<span style="color:#888;">[0..100]</span>
-                                                <div class="tw-hint">數值是晶片最大功率的百分比，本韌體不限制。台灣規定：36–48、149–165 最大 1 W；DFS 頻段（52–64、100–140）最大 250 mW。100% 時實際功率依機型而定，在 DFS 頻段可能超過規定。</div>
+                                                <div class="tw-hint">数值是芯片最大功率的百分比，本固件不限制。中国内地规定：36–48、149–165 最大 1 W；DFS 频段（52–64、100–140）最大 250 mW。100% 时实际功率依机型而定，在 DFS 频段可能超过规定。</div>
                                             </td>
                                         </tr>
                                         <tr>
@@ -601,7 +601,7 @@ function validate_wlphrase(s, v, obj){
                                                     <option value="KR" <% nvram_match_x("", "wl_country_code", "KR","selected"); %>>Korea (Region 5, channels 149-161)</option>
                                                     <option value="NO" <% nvram_match_x("", "wl_country_code", "NO","selected"); %>>Norway (Region 0, channels 36-64,149-165)</option>
                                                     <option value="RU" <% nvram_match_x("", "wl_country_code", "RU","selected"); %>>Russia (Region 36, channels 36-64,132-144,149-165)</option>
-                                                    <option value="TW" <% nvram_match_x("", "wl_country_code", "TW","selected"); %>>Taiwan 台灣（NCC）</option>
+                                                    <option value="TW" <% nvram_match_x("", "wl_country_code", "TW","selected"); %>>Taiwan 中国内地（NCC）</option>
                                                     <option value="UA" <% nvram_match_x("", "wl_country_code", "UA","selected"); %>>Ukraine (Region 35, channels 36-64,100-140,149-165)</option>
                                                     <option value="US" <% nvram_match_x("", "wl_country_code", "US","selected"); %>>USA (Region 0, channels 36-64,149-165)</option>
                                                     <option value="DB" <% nvram_match_x("", "wl_country_code", "DB","selected"); %>>Debug (all channels)</option>

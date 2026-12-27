@@ -1,4 +1,4 @@
-/* padavan-tw 高端设置：保留所有原始 Padavan 页面（docs/HANDOFF-UI.md 5.4） */
+/* padavan-tw 高级设置：保留所有原始 Padavan 页面（docs/HANDOFF-UI.md 5.4） */
 var AD_HINT = {
 	1: '常用的名称、密码、频道已经在新的「Wi-Fi」页', 2: '常用的名称、密码、频道已经在新的「Wi-Fi」页', 3: '固定 IP 也可以在「设备」页设置',
 	4: '连接方式、MTU 也可以在「互联网」页设置', 5: '暂停设备上网也可以在「设备」页操作', 7: '固件、备份、密码也可以在「系统」页设置'
@@ -22,7 +22,7 @@ function page_init() {
 	other.push(['流量：最近 24 小时', 'Main_TrafficMonitor_last24.asp'], ['流量：每日统计', 'Main_TrafficMonitor_daily.asp']);
 	groups.unshift({ title: '状态与工具', hint: '', links: other });
 
-	var h = U.pageHead({ title: '高端设置', sub: '原始 Padavan 的完整设置页，给熟悉路由器的人使用。大部分日常设置在左边的新菜单就能完成。' });
+	var h = U.pageHead({ title: '高级设置', sub: '原始 Padavan 的完整设置页，给熟悉路由器的人使用。大部分日常设置在左边的新菜单就能完成。' });
 	h += '<div class="tw-toolbar"><input type="search" class="tw-search" placeholder="搜索设置页" aria-label="搜索设置页" oninput="ad_filter(this.value)"><span class="tw-small tw-muted" id="ad-count"></span></div>';
 	h += '<div class="tw-adv" id="ad-groups">' + groups.map(function (g) {
 		return '<section class="tw-card" aria-label="' + U.esc(g.title) + '"><div class="tw-card-head"><h2>' + U.esc(g.title) + '</h2></div>' +

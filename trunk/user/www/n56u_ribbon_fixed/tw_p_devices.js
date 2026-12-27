@@ -300,7 +300,7 @@ function dv_static_dialog(d, st) {
 function dv_pause(mac) {
 	var U = TW, d = dv_find(mac);
 	if (NV.mf_mode == '1') {
-		U.dialog({ title: '无法暂停', body: '<p>MAC 过滤目前是「只允许清单内的设备」（白名单）模式，暂停上网要用「封锁清单」模式。请到高端设置调整。</p>', ok: '前往 MAC 过滤' })
+		U.dialog({ title: '无法暂停', body: '<p>MAC 过滤目前是「只允许清单内的设备」（白名单）模式，暂停上网要用「封锁清单」模式。请到高级设置调整。</p>', ok: '前往 MAC 过滤' })
 			.then(function (y) { if (y) location.href = 'Advanced_MACFilter_Content.asp'; });
 		return;
 	}

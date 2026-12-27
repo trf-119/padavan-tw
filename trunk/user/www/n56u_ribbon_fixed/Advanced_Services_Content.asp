@@ -621,8 +621,8 @@ function on_ttyd_link(){
                                         <tr>
                                             <th width="50%"><a class="help_tooltip" href="javascript:void(0);" onmouseover="openTooltip(this,23,1);"><#TweaksWdg#></a></th>
                                             <td>
-                                                <!-- padavan-tw：硬體看門狗鎖定開啟（rc 的 tw_migrate.c 鎖定表） -->
-                                                <span>固定開啟（為了穩定不開放關閉；刷機時會自動暫停）</span>
+                                                <!-- padavan-tw：硬件看门狗锁定打开（rc 的 tw_migrate.c 锁定表） -->
+                                                <span>固定打开（为了稳定不开放关闭；刷机时会自动暂停）</span>
                                             </td>
                                         </tr>
                                     </table>

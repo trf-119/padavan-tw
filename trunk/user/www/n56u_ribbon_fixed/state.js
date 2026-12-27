@@ -65,7 +65,7 @@ function disableCheckChangedStatus(){
 }
 
 function update_internet_status(){
-	/* padavan-tw：新的總覽（index.asp）沒有舊網路地圖的 showMapWANStatus，只有 Main_NetMap.asp 有 */
+	/* padavan-tw：新的总览（index.asp）没有旧网络地图的 showMapWANStatus，只有 Main_NetMap.asp 有 */
 	if (typeof(showMapWANStatus) !== 'function')
 		return;
 	if (new_wan_internet == '1')
@@ -179,7 +179,7 @@ function showSystemInfo(cpu_now,force){
 	$j("#la_info").html('<span class="label label-'+getLALabelStatus(arrLA[0])+'">'+arrLA[0]+'</span>&nbsp;<span class="label label-'+getLALabelStatus(arrLA[1])+'">'+arrLA[1]+'</span>&nbsp;<span class="label label-'+getLALabelStatus(arrLA[2])+'">'+arrLA[2]+'</span>');
 	$j("#cpu_info").html(cpu_now.busy + '%');
 	$j("#mem_info").html(bytesToSize(sysinfo.ram.free*1024, 0) + " / " + bytesToSize(sysinfo.ram.total*1024, 0));
-	// padavan-tw：「23 天 04:12」，不再截字（中文會變成「小」「分」）
+	// padavan-tw：「23 天 04:12」，不再截字（中文会变成「小」「分」）
 	$j("#uptime_info").html(sysinfo.uptime.days + " <#Day#> " + h + ":" + m);
 
 	$j("#cpu_usage tr:nth-child(1) td:first").html('busy: '+cpu_now.busy+'%');
@@ -233,7 +233,7 @@ var enabledBtnCommit = '<% nvram_match_x("","nvram_manual", "0", "display:none;"
 
 // L3 = The third Level of Menu
 function tw_icon(name, size){
-	// 線條圖示（設計語彙：stroke 2、圓角端點），顏色跟隨文字
+	// 线条图标（设计语汇：stroke 2、圆角端点），颜色跟随文本
 	var sz = size || 18;
 	var p = {
 		menu: '<path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/>',
@@ -261,7 +261,7 @@ function tw_icon(name, size){
 }
 
 function tw_label(str){
-	// 字典字串常帶冒號，頂部列只要名稱
+	// 字典字符串常带冒号，顶部列只要名称
 	return str.replace(/[:：]\s*$/, '');
 }
 
@@ -293,9 +293,9 @@ function show_banner(L3){
 	bc +='<input type="hidden" name="flag" value="">\n';
 	bc +='</form>\n';
 
-	// padavan-tw 頂部列：狀態（CPU、記憶體、運作時間、負載）＋ Wi-Fi ＋ 動作
+	// padavan-tw 顶部列：状态（CPU、内存、运作时间、负载）＋ Wi-Fi ＋ 动作
 	bc += '<header class="tw-top" role="banner">\n';
-	bc += '<button type="button" class="tw-icon-btn tw-menu-btn" aria-label="開啟選單" aria-controls="tw-side" aria-expanded="false" onclick="tw_nav(true);">'+tw_icon('menu')+'</button>\n';
+	bc += '<button type="button" class="tw-icon-btn tw-menu-btn" aria-label="打开菜单" aria-controls="tw-side" aria-expanded="false" onclick="tw_nav(true);">'+tw_icon('menu')+'</button>\n';
 	bc += '<span class="tw-mobile-brand">padavan-tw</span>\n';
 
 	bc += '<div class="tw-stats" id="main_info">\n';
@@ -305,7 +305,7 @@ function show_banner(L3){
 	bc += '<span class="tw-stat tw-stat-la">'+tw_label('<#SI_LoadAvg#>')+' <span id="la_info">-- -- --</span></span>\n';
 	bc += '</div>\n';
 
-	// 舊程式碼會更新這兩個表格（CPU／記憶體細項），保留但不顯示
+	// 旧代码会更新这两个表格（CPU／内存细项），保留但不显示
 	bc += '<div id="cpu_usage" style="display: none;"><table class="table table-condensed"><tr><td></td><td></td></tr><tr><td></td><td></td></tr><tr><td></td><td></td></tr><tr><td></td><td></td></tr></table></div>\n';
 	bc += '<div id="mem_usage" style="display: none;"><table class="table table-condensed"><tr><td></td><td></td></tr><tr><td></td><td></td></tr><tr><td></td><td></td></tr><tr><td></td><td></td></tr></table></div>\n';
 
@@ -394,7 +394,7 @@ tablink[0] = new Array("", "Advanced_Wireless2g_Content.asp", "Advanced_WGuest2g
 tablink[1] = new Array("", "Advanced_Wireless_Content.asp", "Advanced_WGuest_Content.asp", "Advanced_WMode_Content.asp", "Advanced_ACL_Content.asp", "Advanced_WSecurity_Content.asp", "Advanced_WAdvanced_Content.asp");
 tablink[2] = new Array("", "Advanced_LAN_Content.asp", "Advanced_DHCP_Content.asp", "Advanced_GWStaticRoute_Content.asp", "Advanced_IPTV_Content.asp", "Advanced_Switch_Content.asp", "Advanced_WOL_Content.asp");
 tablink[3] = new Array("", "Advanced_WAN_Content.asp", "Advanced_IPv6_Content.asp", "Advanced_VirtualServer_Content.asp", "Advanced_Exposed_Content.asp", "Advanced_DDNS_Content.asp");
-/* padavan-tw：DDNS 統一由黑潮 DNS 處理，隱藏 Padavan 原本的 DDNS 分頁（最後一個） */
+/* padavan-tw：DDNS 统一由智能 DNS 处理，隐藏 Padavan 原本的 DDNS 分页（最后一个） */
 if (typeof found_app_kuroshio == "function" && found_app_kuroshio()){
 	tabtitle[3].pop();
 	tablink[3].pop();
@@ -560,14 +560,14 @@ if (found_app_frp()){
 //Level 1 Menu in Gateway, Router mode
 menuL1_title = new Array("", "<#menu1#>", "", "<#menu2#>", "<#menu6#>", "<#menu4#>", "<#menu5_8#>", "<#menu5#>");
 menuL1_link = new Array("", "index.asp", "", "vpnsrv.asp", "vpncli.asp", "Main_TrafficMonitor_realtime.asp", "Advanced_System_Info.asp", "as.asp");
-/* padavan-tw：原本的「進階設定」網站地圖（as.asp）已由主選單的「進階設定」總表取代，側欄不再重複列出 */
+/* padavan-tw：原本的「高级设置」网站地图（as.asp）已由主菜单的「高级设置」总表取代，侧栏不再重复列出 */
 menuL1_title[7] = '';
 menuL1_link[7] = '';
 menuL1_icon = new Array("", "icon-home", "icon-hdd", "icon-retweet", "icon-globe", "icon-tasks", "icon-random", "icon-wrench");
 
 if (!found_app_vpnsvr()) {
-	/* padavan-tw：沒有原本的 VPN 伺服器時，「VPN 伺服器」選單改到 WireGuard 伺服器（外出連回家，ROADMAP J4）；
-	 * 原本 WireGuard 只收在「穿透服務」底下，而且有阿里 DDNS／ZeroTier／DDNSTO 時會被擠掉 */
+	/* padavan-tw：没有原本的 VPN 服务器时，「VPN 服务器」菜单改到 WireGuard 服务器（外出连回家，ROADMAP J4）；
+	 * 原本 WireGuard 只收在「穿透服务」底下，而且有阿里 DDNS／ZeroTier／DDNSTO 时会被挤掉 */
 	if (found_app_wireguard()) {
 		menuL1_link[3] = 'Advanced_wireguard.asp';
 	} else {
@@ -676,8 +676,8 @@ function show_menu(L1, L2, L3){
 		}
 	}
 
-	/* padavan-tw：主選單改成依使用者目的分類（docs/HANDOFF-UI.md 5.4）；
-	 * 上游頁面全部收在「進階設定」，原本的第一層（網路地圖除外）與第二層選單列在它底下 */
+	/* padavan-tw：主菜单改成依用户目的分类（docs/HANDOFF-UI.md 5.4）；
+	 * 上游页面全部收在「高级设置」，原本的第一层（网络地图除外）与第二层菜单列在它底下 */
 	$("mainMenu").innerHTML = tw_nav_code(L1 == 1 ? 'home' : 'adv');
 	tw_side_brand();
 
@@ -700,7 +700,7 @@ function show_menu(L1, L2, L3){
 	if (L1 == 1)
 		menu2_code = '';
 	$("subMenu").innerHTML = menu2_code;
-	$("subMenu").setAttribute('data-title', '進階設定（原始頁面）');
+	$("subMenu").setAttribute('data-title', '高级设置（原始页面）');
 
 	if(L3){
 		tab_code = '<ul class="nav nav-tabs" style="margin-bottom: 0px;">\n';
@@ -727,25 +727,26 @@ function tw_menu_icon(cls){
 	return tw_icon(map[cls] || 'info', 18);
 }
 
-/* padavan-tw：新的主選單（8 項）。新頁面呼叫 tw_show_menu(id)，上游頁面由 show_menu() 標成「進階設定」 */
+/* padavan-tw：新的主菜单（8 项）。新页面调用 tw_show_menu(id)，上游页面由 show_menu() 标成「高级设置」 */
 var tw_nav_items = [
-	['home', 'index.asp', '總覽', 'home'],
-	['devices', 'tw_devices.asp', '裝置', 'devices'],
+	['home', 'index.asp', '总览', 'home'],
+	['devices', 'tw_devices.asp', '设备', 'devices'],
 	['wifi', 'tw_wifi.asp', 'Wi-Fi', 'wifi'],
 	['ap', 'tw_ap.asp', '多台 AP', 'router'],
-	['internet', 'tw_internet.asp', '網際網路', 'globe'],
-	['remote', 'tw_remote.asp', '遠端與分享', 'vpn'],
-	['diag', 'tw_diag.asp', '診斷', 'search'],
-	['system', 'tw_system.asp', '系統', 'gear'],
-	['adv', 'tw_advanced.asp', '進階設定', 'sliders']
+	['internet', 'tw_internet.asp', '互联网', 'globe'],
+	['remote', 'tw_remote.asp', '远程与分享', 'vpn'],
+	['mihomo', 'tw_mihomo.asp', 'Mihomo', 'globe'],
+	['diag', 'tw_diag.asp', '诊断', 'search'],
+	['system', 'tw_system.asp', '系统', 'gear'],
+	['adv', 'tw_advanced.asp', '高级设置', 'sliders']
 ];
-/* 有編 SQM 時，「流量管理」放在「遠端與分享」後面（原規劃頻寬管理的位置） */
+/* 有编 SQM 时，「流量管理」放在「远程与分享」后面（原规划带宽管理的位置） */
 if (typeof found_app_sqm == 'function' && found_app_sqm())
 	tw_nav_items.splice(6, 0, ['sqm', 'tw_sqm.asp', '流量管理', 'gauge']);
 
-/* AP 模式：上網、分享、流量、裝置都由主路由器負責，選單只留用得到的；首頁就是「這台 AP」 */
+/* AP 模式：上网、分享、流量、设备都由主路由器负责，菜单只留用得到的；首页就是「这台 AP」 */
 if (sw_mode == '3')
-	tw_nav_items = [['ap', 'tw_ap.asp', '這台 AP', 'router'], ['wifi', 'tw_wifi.asp', 'Wi-Fi', 'wifi'], ['system', 'tw_system.asp', '系統', 'gear'], ['adv', 'tw_advanced.asp', '進階設定', 'sliders']];
+	tw_nav_items = [['ap', 'tw_ap.asp', '这台 AP', 'router'], ['wifi', 'tw_wifi.asp', 'Wi-Fi', 'wifi'], ['system', 'tw_system.asp', '系统', 'gear'], ['adv', 'tw_advanced.asp', '高级设置', 'sliders']];
 
 function tw_nav_code(active){
 	var h = '';
@@ -777,8 +778,8 @@ function tw_side_brand(){
 	nav.insertBefore(b, nav.firstChild);
 }
 
-/* padavan-tw：原始頁面的下拉清單（掃描到的 AP、裝置）是浮在上面的，列表長時會被卡片下緣切掉、點不到。
- * 搬到輸入框後面、改成佔版面（樣式在 tw.css），清單自己可以捲動 */
+/* padavan-tw：原始页面的下拉清单（扫描到的 AP、设备）是浮在上面的，列表长时会被卡片下缘切掉、点不到。
+ * 搬到输入框后面、改成占版面（样式在 tw.css），清单自己可以卷动 */
 function tw_ddown_fix(){
 	var l = document.querySelectorAll('.ddown-list');
 	for (var i = 0; i < l.length; i++) {
@@ -793,9 +794,9 @@ function show_footer(){
 	footer_code = '<div align="center" class="bottom-image"></div>\n';
 	footer_code +='<div align="center" class="copyright"><#footer_copyright_desc#></div>\n';
 	footer_code +='<div align="center">\n';
-	footer_code +='  <span>開發者 © <a href="https://bitbucket.org/padavan/rt-n56u/">Andy Padavan</a>、<a href="https://github.com/hanwckf/padavan-4.4">hanwckf</a>、<a href="https://github.com/MeIsReallyBa/padavan-4.4">MeIsReallyBa</a>、<a href="https://github.com/tsl0922/padavan">tsl0922</a>、<a href="https://github.com/TurBoTse/padavan">TurBoTse</a></span></br>\n';
-	footer_code +='  <span>台灣版 <a href="https://github.com/candy999/padavan-tw">padavan-tw</a> © candy999、Claude</span></br>\n';
-	footer_code +='  <span>禁止散布韌體，僅限非商業用途（Firmware distribution is prohibited, Non-Commercial Use Only）</span></br>\n';
+	footer_code +='  <span>开发者 © <a href="https://bitbucket.org/padavan/rt-n56u/">Andy Padavan</a>、<a href="https://github.com/hanwckf/padavan-4.4">hanwckf</a>、<a href="https://github.com/MeIsReallyBa/padavan-4.4">MeIsReallyBa</a>、<a href="https://github.com/tsl0922/padavan">tsl0922</a>、<a href="https://github.com/TurBoTse/padavan">TurBoTse</a></span></br>\n';
+	footer_code +='  <span>中国内地版 <a href="https://github.com/candy999/padavan-tw">padavan-tw</a> © candy999、Claude</span></br>\n';
+	footer_code +='  <span>禁止散布固件，仅限非商业用途（Firmware distribution is prohibited, Non-Commercial Use Only）</span></br>\n';
 	footer_code +='</div>\n';
 
 	$("footer").innerHTML = footer_code;
@@ -806,7 +807,7 @@ function show_footer(){
 function show_top_status(){
 	var $j = jQuery.noConflict();
 
-	// padavan-tw：CPU／記憶體改成直接連到系統資訊頁（見 click_info_cpu），不再切換頂部列內容
+	// padavan-tw：CPU／内存改成直接连到系统信息页（见 click_info_cpu），不再切换顶部列内容
 
 	id_system_info = setTimeout('get_system_info()', 2000);
 	showSystemInfo({busy: 0, user: 0, nice: 0, system: 0, idle: 0, iowait: 0, irq: 0, sirq: 0}, 0);
@@ -819,7 +820,7 @@ function show_top_status(){
 		$("sw_mode_span").innerHTML = "Router";*/
 }
 
-/* padavan-tw：頂部列的 Wi-Fi／訪客按鈕改到新的 Wi-Fi 頁（原始頁面在「進階設定」） */
+/* padavan-tw：顶部列的 Wi-Fi／访客按钮改到新的 Wi-Fi 页（原始页面在「高级设置」） */
 function go_setting(band){
 	location.href = "tw_wifi.asp";
 }
@@ -1685,10 +1686,10 @@ function removeFromLocalStorage(name){
 })(jQuery);
 
 /* ======================================================================
- * padavan-tw 介面框架
- * - 標記側欄／內容欄 class（tw.css 用）
- * - 手機：選單抽屜、底部分頁列
- * - 手機：有表頭的資料表加上欄位名稱，改成卡片
+ * padavan-tw 接口框架
+ * - 标记侧栏／内容栏 class（tw.css 用）
+ * - 手机：菜单抽屉、底部分页列
+ * - 手机：有表头的数据表加上字段名称，改成卡片
  * ====================================================================== */
 function tw_nav(open){
 	var b = document.body;
@@ -1711,7 +1712,7 @@ function tw_tag_layout(){
 	if (!side) return false;
 	side.classList.add('tw-side');
 	side.id = side.id || 'tw-side';
-	side.setAttribute('aria-label', '主選單');
+	side.setAttribute('aria-label', '主菜单');
 	var main = side.nextElementSibling;
 	while (main && !/\bspan9\b/.test(main.className))
 		main = main.nextElementSibling;
@@ -1726,15 +1727,15 @@ function tw_tabbar(){
 	if (document.querySelector('.tw-tabbar') || !document.querySelector('.tw-side'))
 		return;
 	var here = location.pathname.replace(/^\//, '') || 'index.asp';
-	/* 手機底部分頁：總覽、裝置、Wi-Fi、診斷、更多（HANDOFF 5.4） */
+	/* 手机底部分页：总览、设备、Wi-Fi、诊断、更多（HANDOFF 5.4） */
 	var tabs = [
-		['index.asp', 'home', '總覽'],
-		['tw_devices.asp', 'devices', '裝置'],
+		['index.asp', 'home', '总览'],
+		['tw_devices.asp', 'devices', '设备'],
 		['tw_wifi.asp', 'wifi', 'Wi-Fi'],
-		['tw_diag.asp', 'search', '診斷']
+		['tw_diag.asp', 'search', '诊断']
 	];
 	if (sw_mode == '3')
-		tabs = [['tw_ap.asp', 'router', '這台 AP'], ['tw_wifi.asp', 'wifi', 'Wi-Fi'], ['tw_system.asp', 'gear', '系統']];
+		tabs = [['tw_ap.asp', 'router', '这台 AP'], ['tw_wifi.asp', 'wifi', 'Wi-Fi'], ['tw_system.asp', 'gear', '系统']];
 	var h = '', inTabs = false;
 	for (var i = 0; i < tabs.length; i++) {
 		var on = (here == tabs[i][0]);
@@ -1744,7 +1745,7 @@ function tw_tabbar(){
 	h += '<button type="button" onclick="tw_nav(true);" aria-controls="tw-side"'+(inTabs ? '' : ' aria-current="page"')+'>'+tw_icon('more', 22)+'<span>更多</span></button>';
 	var bar = document.createElement('nav');
 	bar.className = 'tw-tabbar' + (sw_mode == '3' ? ' tw-tabbar-ap' : '');
-	bar.setAttribute('aria-label', '主要分頁');
+	bar.setAttribute('aria-label', '主要分页');
 	bar.innerHTML = h;
 	document.body.appendChild(bar);
 
@@ -1755,8 +1756,8 @@ function tw_tabbar(){
 }
 
 function tw_header_labels(row, n, loose){
-	// 一列全是 th、且欄數符合時，回傳欄位名稱
-	// loose：上游清單表（table-list）有些用 td 當表頭（例如連接埠轉送），整列沒有欄位、文字都很短也算
+	// 一列全是 th、且栏数符合时，回程字段名称
+	// loose：上游清单表（table-list）有些用 td 当表头（例如连接端口转送），整列没有字段、文本都很短也算
 	if (!row || !row.cells || row.cells.length < 3 || (n && row.cells.length != n)) return null;
 	if (loose && row.querySelector('input, select, textarea, img, button')) return null;
 	var labels = [];
@@ -1780,7 +1781,7 @@ function tw_apply_labels(rows, start, labels){
 		for (var k = 0; k < cs.length && k < labels.length; k++) {
 			if (cs[k].hasAttribute('data-label')) continue;
 			var lab = labels[k];
-			if (!lab && cs[k].querySelector('input[type="checkbox"]')) lab = '選取';
+			if (!lab && cs[k].querySelector('input[type="checkbox"]')) lab = '选取';
 			if (lab) cs[k].setAttribute('data-label', lab);
 		}
 	}
@@ -1788,27 +1789,27 @@ function tw_apply_labels(rows, start, labels){
 }
 
 function tw_table_cards(root){
-	// 手機版：資料表的每一列變成卡片，欄位名稱放在每格左側
-	// 1) 表頭在同一個表格（第一列全是 th）
-	// 2) Padavan 常見寫法：表頭在上一個表格的最後幾列（例如 row_static_caption），清單是另一個 table-list
+	// 手机版：数据表的每一列变成卡片，字段名称放在每格左侧
+	// 1) 表头在同一个表格（第一列全是 th）
+	// 2) Padavan 常见写法：表头在上一个表格的最后几列（例如 row_static_caption），清单是另一个 table-list
 	var tables = (root || document).querySelectorAll('.tw-main table');
 	var lastHead = null;
 	for (var t = 0; t < tables.length; t++) {
 		var tb = tables[t];
-		if (tb.classList.contains('tw-table')) continue;	/* 新介面的清單自己處理手機版 */
+		if (tb.classList.contains('tw-table')) continue;	/* 新接口的清单自己处理手机版 */
 		var rows = tb.rows;
 		if (!rows || !rows.length) continue;
 		var own = null, start = 0;
 		for (var r = 0; r < rows.length && r < 3; r++) {
 			own = tw_header_labels(rows[r]);
-			// td 寫的表頭：要接著一列同欄數、有輸入欄位的新增列，才當成表頭
+			// td 写的表头：要接着一列同栏数、有输入字段的添加列，才当成表头
 			if (!own && /table-list/.test(tb.className) && rows[r + 1] && rows[r + 1].cells.length == rows[r].cells.length &&
 			    rows[r + 1].querySelector('input, select'))
 				own = tw_header_labels(rows[r], 0, true);
 			if (own) { start = r + 1; break; }
 		}
 		if (own && rows.length > start) {
-			// 表頭後面若是輸入列（新增項目用），只加標籤，不做成卡片
+			// 表头后面若是输入列（添加项目用），只加标签，不做成卡片
 			var next = rows[start];
 			if (next && next.querySelector('input, select') && /table-list/.test(tb.className) === false && rows.length == start + 1) {
 				rows[start - 1].classList.add('tw-head-row');
@@ -1824,7 +1825,7 @@ function tw_table_cards(root){
 			lastHead = { labels: own, row: rows[start - 1] };
 			continue;
 		}
-		// 在設定表格裡找最後一個表頭列（欄位說明列），給後面的輸入列與清單表格用
+		// 在设置表格里找最后一个表头列（字段说明列），给后面的输入列与清单表格用
 		var found = null;
 		for (var r2 = rows.length - 1; r2 >= 0; r2--) {
 			var lab = tw_header_labels(rows[r2]);
@@ -1862,8 +1863,8 @@ function tw_ui_init(){
 		var a = e.target.closest ? e.target.closest('a') : null;
 		if (a && a.getAttribute('href') && a.getAttribute('href').indexOf('javascript') != 0) tw_nav(false);
 	});
-	// 圖表（Highcharts）在版面定案前就量了寬度，分頁隱藏中的圖表也跟不上視窗縮放：
-	// 監看每個圖表的容器，寬度變了（包括從隱藏變成顯示）就重排
+	// 图表（Highcharts）在版面定案前就量了宽度，分页隐藏中的图表也跟不上窗口缩放：
+	// 监看每个图表的容器，宽度变了（包括从隐藏变成显示）就重排
 	window.addEventListener('load', function(){
 		setTimeout(function(){
 			if (!window.Highcharts || !Highcharts.charts) return;
@@ -1879,7 +1880,7 @@ function tw_ui_init(){
 			});
 		}, 300);
 	});
-	// 很多頁面在載入後才用 JS 填入表格（裝置清單、轉送規則…），內容變動時重新標記
+	// 很多页面在加载后才用 JS 填入表格（设备清单、转送规则…），内容变动时重新标记
 	var main = document.querySelector('.tw-main');
 	if (main && window.MutationObserver) {
 		var timer = 0;

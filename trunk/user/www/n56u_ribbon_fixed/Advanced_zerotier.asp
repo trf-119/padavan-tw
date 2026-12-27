@@ -223,7 +223,7 @@ function showMRULESList(){
 									<div id="tabMenu" class="submenuBlock"></div>
 									<div class="alert alert-info" style="margin: 10px;"><input type="button" class="btn btn-success" value="Zerotier官网" onclick="window.open('https://my.zerotier.com/network')" size="0"><br />
 									<br>Zerotier是一个开源，跨平台，而且适合内网穿透互联的傻瓜配置虚拟 VPN LAN
-									<br>新建或者管理网络，并允许客户端接入访问你私人网路（新接入的节点默认不允许访问）
+									<br>新建或者管理网络，并允许客户端接入访问你私人网络（新接入的节点默认不允许访问）
 									</div>
 									<table width="100%" align="center" cellpadding="4" cellspacing="0" class="table">
                                         <tr> <th><#running_status#></th>

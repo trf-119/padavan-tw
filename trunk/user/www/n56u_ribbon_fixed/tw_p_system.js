@@ -129,7 +129,7 @@ function sy_misc_card() {
 		'<div class="tw-help" style="margin-top:-8px">放在卧室嫌亮可以关掉；不影响网络。</div>' +
 		'<div class="tw-field"><label for="select_lang">语言（原始设置页）</label><div class="tw-inline"><select id="select_lang" style="width:auto">' + LANG_OPTS + '</select>' +
 		'<input type="hidden" id="preferred_lang" value="' + U.esc(NV.lang) + '">' + U.button('切换', { small: true, onclick: 'submit_language()' }) + '</div>' +
-		'<div class="tw-help">新接口目前只有繁体中文；切换语言会影响「高端设置」里的原始页面。</div></div>' +
+		'<div class="tw-help">新接口目前只有繁体中文；切换语言会影响「高级设置」里的原始页面。</div></div>' +
 		'<hr class="tw-sep"><div class="tw-actions">' + U.button('重开机', { icon: 'restart', onclick: 'TW.rebootRouter()' }) + U.button('关机', { icon: 'power', onclick: 'shutdown()' }) + U.button('注销', { onclick: 'logout()' }) + '</div>';
 	return U.card({ id: 'led', title: '灯号、语言与电源', body: b });
 }

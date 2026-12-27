@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-<title><#Web_Title#> - 總覽</title>
+<title><#Web_Title#> - 总览</title>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="-1">
@@ -19,12 +19,12 @@
 <script type="text/javascript" src="/qrcode.js"></script>
 <script type="text/javascript" src="/tw_ui.js"></script>
 <script>
-/* padavan-tw：總覽（docs/HANDOFF-UI.md 5.5）。原本的網路地圖移到 Main_NetMap.asp */
+/* padavan-tw：总览（docs/HANDOFF-UI.md 5.5）。原本的网络地图移到 Main_NetMap.asp */
 var flag = '<% get_parameter("flag"); %>';
 if (flag != '')
 	location.replace('Main_NetMap.asp?flag=' + encodeURIComponent(flag));
 else if ('<% nvram_get_x("", "sw_mode"); %>' == '3')
-	location.replace('tw_ap.asp');	/* AP 模式的首頁 */
+	location.replace('tw_ap.asp');	/* AP 模式的首页 */
 
 <% login_state_hook(); %>
 var NV = {

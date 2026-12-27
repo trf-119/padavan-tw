@@ -18,7 +18,7 @@
 <script>
 var $j = jQuery.noConflict();
 
-/* padavan-tw：切到 AP 模式時，之前設的無線橋接／中繼會留著繼續跑；上層改用網路線就要關掉，不然會形成迴圈 */
+/* padavan-tw：切到 AP 模式时，之前设的无线桥接／中继会留着继续跑；上层改用网络线就要关掉，不然会形成循环 */
 var tw_wl_mode = parseInt('<% nvram_get_x("", "wl_mode_x"); %>', 10) || 0;
 var tw_rt_mode = parseInt('<% nvram_get_x("", "rt_mode_x"); %>', 10) || 0;
 var tw_ap_loop = parseInt('<% nvram_get_x("", "tw_apcli_loop"); %>', 10) || 0;
@@ -30,7 +30,7 @@ function tw_show_uplink(mode){
 	showhide_div('tw_uplink_loop', (on && sw_mode == '3' && tw_ap_loop != 0) ? 1 : 0);
 }
 
-/* 選「網路線」：把有開的橋接一起改回一般 AP；沒開的那一段不送 */
+/* 选「网络线」：把有开的桥接一起改回一般 AP；没开的那一段不送 */
 function tw_apply_uplink(){
 	var f = document.form, sid = "IPConnection;";
 	var wired = (sw_mode != '3' && f.sw_mode[2].checked && f.tw_uplink_x[0].checked);
