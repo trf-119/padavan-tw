@@ -9,15 +9,15 @@ function page_init() {
 	var h = U.pageHead({ title: '网络总览', sub: '<span id="hm-sub">' + U.esc(U.unent(NV.productid)) + '</span>', actions: actions });
 	h += '<section class="tw-card" id="hm-health" aria-label="网络健康状态">' + U.stateBox('loading') + '</section>';
 	h += '<div id="hm-notices"></div><div id="hm-ap" hidden></div>';
-	h += U.card({ id: 'hm-trends', title: '网络质量趋势（24 小时）', extra: '<a href="tw_diag.asp#latency">详细诊断</a>', bodyId: 'hm-trends-body', body: U.stateBox('loading') });
+	var trendsCard = U.card({ id: 'hm-trends', title: '网络质量趋势（24 小时）', extra: '<a href="tw_diag.asp#latency">详细诊断</a>', bodyId: 'hm-trends-body', body: U.stateBox('loading') });
 	/* 先回答“能不能上网、哪些设备在线、Wi-Fi 是否正常”，路由器底层指标放在后面。 */
-	h += U.card({ id: 'hm-internet-card', title: '上网状态与实时流量', extra: '<a href="tw_internet.asp">连接设置</a>', bodyId: 'hm-wan', body: U.stateBox('loading') });
+	var internetCard = U.card({ id: 'hm-internet-card', title: '上网状态与实时流量', extra: '<a href="tw_internet.asp">连接设置</a>', bodyId: 'hm-wan', body: U.stateBox('loading') });
 	var wifiCard = U.card({ title: 'Wi-Fi 状态', extra: '<a href="tw_wifi.asp">管理 Wi-Fi</a>', bodyId: 'hm-wifi', body: U.stateBox('loading') });
 	var devicesCard = U.card({ title: '在线设备', extra: '<a href="tw_devices.asp">查看全部</a>', bodyId: 'hm-dev', body: U.stateBox('loading') });
 	var dnsCard = U.card({ title: 'DNS', extra: '<a href="tw_internet.asp#dns">设置</a>', bodyId: 'hm-dns', body: U.stateBox('loading') });
 	var routerCard = U.card({ id: 'hm-router-card', title: '路由器负载', extra: '<a href="tw_system.asp">系统信息</a>', bodyId: 'hm-router', body: U.stateBox('loading') });
-	/* 自适应瀑布流：卡片按真实高度紧接排列，短卡片下方的空白由下一张卡片补上。 */
-	h += '<div class="tw-masonry">' + wifiCard + routerCard + devicesCard + dnsCard + '</div>';
+	/* 一屏式仪表盘：压缩卡片高度并以三列瀑布流排列，趋势、流量、Wi‑Fi、设备、负载、DNS 同屏可见。 */
+	h += '<div class="tw-masonry hm-dashboard">' + trendsCard + internetCard + devicesCard + wifiCard + routerCard + dnsCard + '</div>';
 	/* 外出连回家：只有开着 WireGuard 服务器时才显示 */
 	if (hm_vpn_on()) h += U.card({ title: '外出连回家', extra: '<a href="tw_remote.asp#vpn">管理 VPN</a>', bodyId: 'hm-vpn', body: U.stateBox('loading') });
 	U.mount(h);
@@ -59,13 +59,13 @@ function hm_health(r) {
 		var s = segs[g[0]], ico = { ok: 'check', warn: 'alert', bad: 'alert', unknown: 'info', off: 'info' }[s.state] || 'info';
 		return '<a class="hm-glance-item tw-s-' + s.state + '" href="' + g[2] + '"><span class="hm-glance-icon">' + U.icon(ico, 18) + '</span><span class="hm-glance-text"><span class="hm-glance-label">' + g[1] + ' · ' + U.esc(U.STATE_LABEL[s.state] || s.state) + '</span><b>' + U.esc(s.label) + '</b><small>' + U.esc(s.summary) + '</small></span></a>';
 	}).join('') + '</div>';
-	h += '<ol class="tw-path" aria-label="从设备到互联网的每一段">';
+	h += '<details class="hm-path-more"><summary>查看逐段详情与建议</summary><ol class="tw-path" aria-label="从设备到互联网的每一段">';
 	(r.segments || []).forEach(function (s) {
 		h += '<li><button type="button" class="tw-path-btn" aria-expanded="' + (HM.open == s.id ? 'true' : 'false') + '" aria-controls="hm-detail" onclick="hm_toggle(\'' + s.id + '\')">' +
 			'<span class="tw-path-top">' + U.icon(HM_SEG_ICON[s.id] || 'info', 16) + U.esc(s.label) + U.dot(s.state) + '</span>' +
 			'<span class="tw-path-sum">' + U.esc(s.summary) + '</span></button></li>';
 	});
-	h += '</ol><div id="hm-detail" class="tw-path-detail" ' + (HM.open ? '' : 'hidden') + '>' + hm_detail() + '</div>';
+	h += '</ol><div id="hm-detail" class="tw-path-detail" ' + (HM.open ? '' : 'hidden') + '>' + hm_detail() + '</div></details>';
 	U.set('hm-health', h);
 
 	var n = r.notices || [];
@@ -109,10 +109,10 @@ function hm_trends(r) {
 	var rows = (r.targets || []).filter(function (t) { return t.host && t.series && t.series.values && t.series.values.some(function (x) { return x != null; }); });
 	if (!rows.length) { el.innerHTML = U.stateBox('warming', r.warming_up ? '正在采集延迟与丢包数据，路由器完成校时后开始绘制 24 小时趋势' : '趋势数据正在采集，稍后自动更新'); return; }
 	var h = U.chart({ series: rows.map(function (t, i) { return { values: t.series.values, color: colors[i % colors.length], label: t.label }; }), step: rows[0].series.step, start: rows[0].series.start,
-		height: 190, min: 0, fmt: function (v) { return Math.round(v) + ' ms'; }, label: '24 小时延迟趋势' });
+		height: 132, min: 0, fmt: function (v) { return Math.round(v) + ' ms'; }, label: '24 小时延迟趋势' });
 	var loss = (r.targets || []).filter(function (t) { return t.host && t.loss && t.loss.values && t.loss.values.some(function (x) { return x > 0; }); });
 	if (loss.length) h += U.chart({ series: loss.map(function (t) { return { values: t.loss.values, color: '#E11D48', label: t.label + ' 丢包', area: true }; }), step: loss[0].loss.step, start: loss[0].loss.start,
-		height: 88, min: 0, fmt: function (v) { return U.num(v, 1) + ' %'; }, label: '24 小时丢包趋势' });
+			height: 64, min: 0, fmt: function (v) { return U.num(v, 1) + ' %'; }, label: '24 小时丢包趋势' });
 	h += '<div class="tw-small tw-muted">' + rows.map(function (t) { return U.esc(t.label) + ' 当前 ' + U.num(t.current_ms, 1) + ' ms'; }).join('　') + '</div>';
 	el.innerHTML = h;
 }
@@ -144,7 +144,7 @@ function hm_wan_now(r) {
 	if (r.series && r.series.down_kbps) {
 		var s = r.series, mbps = function (a) { return a.map(function (x) { return x == null ? null : x / 1000; }); };
 		h += U.chart({ series: [{ values: mbps(s.down_kbps), color: 'var(--down)', label: '下载', area: true }, { values: mbps(s.up_kbps || []), color: 'var(--up)', label: '上传' }],
-			step: s.step, start: s.start, height: 190, min: 0, guide: r.plan_down_kbps ? { value: r.plan_down_kbps / 1000, label: '方案 ' + U.rateText(r.plan_down_kbps) } : null,
+			step: s.step, start: s.start, height: 122, min: 0, guide: r.plan_down_kbps ? { value: r.plan_down_kbps / 1000, label: '方案 ' + U.rateText(r.plan_down_kbps) } : null,
 			fmt: function (v) { return U.num(v, v < 10 ? 1 : 0) + ' Mbps'; }, label: '24 小时互联网流量' });
 	} else {
 		h += U.stateBox('warming', '24 小时流量记录收集中');
@@ -219,7 +219,7 @@ function hm_devices(r) {
 		U.metric({ label: '在线', value: on.length, unit: '台', href: 'tw_devices.asp' }) +
 		U.metric({ label: 'Wi-Fi', value: wifi, unit: '台', href: 'tw_devices.asp?filter=wifi' }) +
 		U.metric({ label: r.partial ? '有线或刚离开 Wi-Fi' : '有线', value: on.length - wifi, unit: '台', href: 'tw_devices.asp?filter=wired' }) + '</div>';
-	h += '<div>' + on.slice(0, 5).map(hm_dev_row).join('') + '</div>';
+	h += '<div class="hm-dev-list">' + on.slice(0, 3).map(hm_dev_row).join('') + '</div>';
 	U.set('hm-dev', h);
 }
 function hm_dev_row(d) {

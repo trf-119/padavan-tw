@@ -1584,3 +1584,49 @@ body, body.body_iframe {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-delay: 0s !important; animation-iteration-count: 1 !important; }
 }
+
+/* 网络总览：桌面三列紧凑仪表盘，常用信息一屏看完。 */
+.hm-dashboard { column-width: 340px; column-gap: 16px; }
+.hm-dashboard > .tw-card { margin-bottom: 16px; padding: 17px 19px; gap: 10px; border-radius: 18px; }
+.hm-dashboard .tw-card-head h2 { font-size: 15.5px; }
+.hm-dashboard .tw-grid-metrics { gap: 8px; }
+.hm-dashboard .tw-metric { padding: 10px 11px; border-radius: 13px; }
+.hm-dashboard .tw-metric-value { font-size: 20px; }
+.hm-dashboard .tw-metric-ref { font-size: 11.5px; }
+.hm-dashboard .tw-actions { gap: 6px; }
+#hm-health { padding: 17px 22px; gap: 11px; border-radius: 18px; }
+#hm-health .tw-conclusion-title { font-size: 20px; }
+#hm-health .tw-conclusion-ico { width: 40px; height: 40px; }
+#hm-health .tw-conclusion-sub { font-size: 12.5px; }
+.hm-glance-item { padding: 10px 12px; border-radius: 13px; gap: 9px; }
+.hm-glance-icon { width: 32px; height: 32px; border-radius: 10px; }
+.hm-glance-text b { font-size: 14px; }
+.hm-glance-text small { font-size: 12px; -webkit-line-clamp: 1; }
+.hm-path-more { margin: 0; }
+.hm-path-more > summary { cursor: pointer; color: var(--accent); font-size: 12.5px; font-weight: 600; padding: 3px 0; width: max-content; list-style: none; }
+.hm-path-more > summary::-webkit-details-marker { display: none; }
+.hm-path-more > summary::before { content: '＋'; margin-right: 5px; }
+.hm-path-more[open] > summary::before { content: '－'; }
+.hm-path-more[open] .tw-path { margin-top: 10px; }
+.hm-path-more .tw-path-btn { padding: 9px; min-height: 38px; }
+.hm-path-more .tw-path-sum { font-size: 11.5px; }
+#hm-trends .tw-card-body, #hm-internet-card .tw-card-body { gap: 8px; }
+#hm-internet-card .tw-small { line-height: 1.4; }
+.hm-dashboard .tw-table th { padding: 6px 8px; }
+.hm-dashboard .tw-table td { padding: 7px 8px; }
+.hm-dashboard .tw-dev-sub { font-size: 11.5px; }
+.hm-dashboard .tw-notice { padding: 7px 0; min-height: 40px; }
+.tw-main:has(.hm-dashboard) { padding-top: 20px; padding-bottom: 22px; }
+.tw-main:has(.hm-dashboard) .tw-head h1 { font-size: 25px; }
+.tw-main:has(.hm-dashboard) .tw-head { margin-bottom: 0; }
+.tw-main:has(.hm-dashboard) > .tw-notices, .tw-main:has(.hm-dashboard) #hm-notices { margin: 0; }
+#hm-notices:not(:empty) { margin-top: 10px; }
+#hm-notices .tw-notice { padding: 8px 12px; min-height: 38px; }
+@media (min-width: 1100px) and (min-height: 700px) {
+  .tw-main:has(.hm-dashboard) { padding-top: 16px; padding-bottom: 18px; }
+}
+@media (max-width: 900px) {
+  .hm-dashboard { column-width: auto; }
+  .hm-dashboard > .tw-card { margin-bottom: 14px; }
+  .hm-path-more > summary { padding: 6px 0; }
+}
