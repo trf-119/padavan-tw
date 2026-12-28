@@ -12,13 +12,12 @@ function page_init() {
 	h += U.card({ id: 'hm-trends', title: '网络质量趋势（24 小时）', extra: '<a href="tw_diag.asp#latency">详细诊断</a>', bodyId: 'hm-trends-body', body: U.stateBox('loading') });
 	/* 先回答“能不能上网、哪些设备在线、Wi-Fi 是否正常”，路由器底层指标放在后面。 */
 	h += U.card({ id: 'hm-internet-card', title: '上网状态与实时流量', extra: '<a href="tw_internet.asp">连接设置</a>', bodyId: 'hm-wan', body: U.stateBox('loading') });
-	h += '<div class="tw-grid-2">' +
-		U.card({ title: 'Wi-Fi 状态', extra: '<a href="tw_wifi.asp">管理 Wi-Fi</a>', bodyId: 'hm-wifi', body: U.stateBox('loading') }) +
-		U.card({ title: '在线设备', extra: '<a href="tw_devices.asp">查看全部</a>', bodyId: 'hm-dev', body: U.stateBox('loading') }) +
-		'</div>';
+	var wifiCard = U.card({ title: 'Wi-Fi 状态', extra: '<a href="tw_wifi.asp">管理 Wi-Fi</a>', bodyId: 'hm-wifi', body: U.stateBox('loading') });
+	var devicesCard = U.card({ title: '在线设备', extra: '<a href="tw_devices.asp">查看全部</a>', bodyId: 'hm-dev', body: U.stateBox('loading') });
 	var dnsCard = U.card({ title: 'DNS', extra: '<a href="tw_internet.asp#dns">设置</a>', bodyId: 'hm-dns', body: U.stateBox('loading') });
 	var routerCard = U.card({ id: 'hm-router-card', title: '路由器负载', extra: '<a href="tw_system.asp">系统信息</a>', bodyId: 'hm-router', body: U.stateBox('loading') });
-	h += '<div class="tw-grid-2">' + routerCard + dnsCard + '</div>';
+	/* 自适应瀑布流：卡片按真实高度紧接排列，短卡片下方的空白由下一张卡片补上。 */
+	h += '<div class="tw-masonry">' + wifiCard + routerCard + devicesCard + dnsCard + '</div>';
 	/* 外出连回家：只有开着 WireGuard 服务器时才显示 */
 	if (hm_vpn_on()) h += U.card({ title: '外出连回家', extra: '<a href="tw_remote.asp#vpn">管理 VPN</a>', bodyId: 'hm-vpn', body: U.stateBox('loading') });
 	U.mount(h);

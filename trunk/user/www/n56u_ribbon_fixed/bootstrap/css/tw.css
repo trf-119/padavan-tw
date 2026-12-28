@@ -1517,3 +1517,27 @@ body, body.body_iframe {
   .hm-glance-icon { width: 30px; height: 30px; border-radius: 10px; }
   .hm-glance-text small { -webkit-line-clamp: 1; }
 }
+
+/* 紧凑瀑布流：解决等高网格在短卡片下方留下大片空洞的问题。 */
+.tw-adv, .tw-masonry { display: block; column-gap: 16px; }
+.tw-adv { column-width: 220px; }
+.tw-masonry { column-width: 420px; column-gap: 20px; }
+.tw-adv > .tw-card, .tw-masonry > .tw-card {
+  display: flex; width: 100%; box-sizing: border-box; break-inside: avoid; -webkit-column-break-inside: avoid; page-break-inside: avoid;
+}
+.tw-adv > .tw-card { margin: 0 0 16px; }
+.tw-masonry > .tw-card { margin: 0 0 20px; }
+.tw-adv > .tw-card[hidden] { display: none !important; }
+/* 多栏中加入不可分割卡片后，让内容以更紧凑的节奏呈现。 */
+.tw-adv .tw-card { padding: 15px 18px; gap: 9px; }
+.tw-adv-links a { min-height: 32px; align-items: flex-start; padding: 5px 2px; }
+/* 高级设置以名称为主，隐藏底层 ASP 文件名，减少视觉噪音并让 56 个入口尽量一屏看完。 */
+.tw-adv-links a > small { display: none; }
+.tw-adv-links a > span { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
+.tw-adv-links a > small { flex: 0 1 54%; min-width: 0; max-width: 54%; white-space: normal; overflow-wrap: anywhere; word-break: break-word; line-height: 1.35; }
+.tw-adv .tw-lead { overflow-wrap: anywhere; }
+@media (max-width: 900px) {
+  .tw-adv { column-width: 260px; column-gap: 12px; }
+  .tw-adv > .tw-card { margin-bottom: 12px; }
+  .tw-masonry > .tw-card { margin-bottom: 16px; }
+}
