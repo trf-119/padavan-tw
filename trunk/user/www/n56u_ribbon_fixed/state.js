@@ -296,7 +296,7 @@ function show_banner(L3){
 	// padavan 顶部列：状态（CPU、内存、运行时间、负载）＋ Wi-Fi ＋ 动作
 	bc += '<header class="tw-top" role="banner">\n';
 	bc += '<button type="button" class="tw-icon-btn tw-menu-btn" aria-label="打开菜单" aria-controls="tw-side" aria-expanded="false" onclick="tw_nav(true);">'+tw_icon('menu')+'</button>\n';
-	bc += '<span class="tw-mobile-brand">padavan</span>\n';
+	bc += '<span class="tw-mobile-brand">星渠</span>\n';
 
 	bc += '<div class="tw-stats" id="main_info">\n';
 	bc += '<button type="button" class="tw-stat" onclick="click_info_cpu();">'+tw_label('<#SI_LoadCPU#>')+' <b id="cpu_info">-- %</b></button>\n';
@@ -775,7 +775,7 @@ function tw_side_brand(){
 	var b = document.createElement('div');
 	b.id = 'tw-brand';
 	b.className = 'tw-brand';
-	b.innerHTML = '<span class="tw-brand-mark">'+tw_icon('wifi', 18)+'</span><span>padavan<small><% nvram_get_x("", "productid"); %></small></span>';
+	b.innerHTML = '<span class="tw-brand-mark"><img src="/xingqu.svg" width="38" height="38" alt=""></span><span class="tw-brand-name">星渠<small>Padavan · <% nvram_get_x("", "productid"); %></small></span>';
 	nav.insertBefore(b, nav.firstChild);
 }
 
@@ -796,7 +796,7 @@ function show_footer(){
 	footer_code +='<div align="center" class="copyright"><#footer_copyright_desc#></div>\n';
 	footer_code +='<div align="center">\n';
 	footer_code +='  <span>开发者 © <a href="https://bitbucket.org/padavan/rt-n56u/">Andy Padavan</a>、<a href="https://github.com/hanwckf/padavan-4.4">hanwckf</a>、<a href="https://github.com/MeIsReallyBa/padavan-4.4">MeIsReallyBa</a>、<a href="https://github.com/tsl0922/padavan">tsl0922</a>、<a href="https://github.com/TurBoTse/padavan">TurBoTse</a></span></br>\n';
-	footer_code +='  <span>简体中文版 <a href="https://github.com/candy999/padavan-tw">padavan</a> © candy999、Claude</span></br>\n';
+	footer_code +='  <span><b>星渠 Padavan</b> · 作者 <b>Niku</b> © 2026 · 基于 candy999、Claude 及社区简体中文贡献</span></br>\n';
 	footer_code +='  <span>禁止散布固件，仅限非商业用途（Firmware distribution is prohibited, Non-Commercial Use Only）</span></br>\n';
 	footer_code +='</div>\n';
 

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1380 360" role="img" aria-labelledby="title">
+<title id="title">星渠 Padavan · XingQu Padavan</title>
+<defs><linearGradient id="blue" x1="84" y1="26" x2="432" y2="492" gradientUnits="userSpaceOnUse"><stop stop-color="#35A4FF"/><stop offset=".48" stop-color="#1774F2"/><stop offset="1" stop-color="#0A46D1"/></linearGradient></defs>
+<g transform="translate(48 40) scale(0.55)"><rect x="14" y="14" width="484" height="484" rx="124" fill="url(#blue)"/><path d="M256 82c15 93 79 157 174 174-95 17-159 81-174 174-15-93-79-157-174-174 95-17 159-81 174-174Z" fill="#FFFFFF"/></g>
+<text x="372" y="189" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-weight="750" font-size="142" letter-spacing="5" fill="#0F172A">星渠</text>
+<text x="704" y="177" font-family="'Segoe UI',Roboto,Arial,sans-serif" font-weight="700" font-size="58" letter-spacing="12" fill="#0B63CE">PADAVAN</text>
+<path d="M378 226h748" stroke="#D8E2F0" stroke-width="2"/>
+<text x="378" y="284" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-weight="500" font-size="34" letter-spacing="2" fill="#526174">更懂中文家庭的现代 Padavan</text>
+</svg>

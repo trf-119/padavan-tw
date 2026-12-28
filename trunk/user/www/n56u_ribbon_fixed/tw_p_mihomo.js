@@ -53,7 +53,7 @@ function mh_bytes(n) {
 function mh_mode_name(m) { return { rule: '规则分流', global: '全局代理', direct: '直接连接' }[m] || m || '--'; }
 
 function page_init() {
-	var h = TW.pageHead({ title: 'Mihomo 透明代理', sub: 'Mihomo Meta · 局域网透明代理控制台',
+	var h = TW.pageHead({ title: 'Mihomo 透明代理', sub: '星渠 Padavan · 作者 Niku · Mihomo Meta 局域网透明代理控制台',
 		actions: '<button type="button" class="tw-btn tw-btn-sm" onclick="mh_refresh(true)">刷新状态</button>' });
 	h += '<div class="tw-grid-2"><section class="tw-card" id="mh-card"><div class="tw-card-head"><h2>运行状态</h2></div><div class="tw-card-body">' +
 		'<div id="mh-status" class="tw-muted">正在连接 Mihomo 控制接口…</div><dl class="tw-kv">' +

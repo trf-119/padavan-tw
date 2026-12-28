@@ -22,7 +22,7 @@ function page_init() {
 	];
 	PL.items = catalog;
 	var yes = catalog.filter(function (x) { return x.ok; }), no = catalog.filter(function (x) { return !x.ok; });
-	var h = U.pageHead({ title: '插件中心', sub: '当前固件已集成 ' + yes.length + ' 个功能模块 · 统一查看状态和打开设置', actions: U.button('刷新状态', { icon: 'restart', onclick: 'pl_refresh_mihomo()' }) });
+	var h = U.pageHead({ title: '插件中心', sub: '星渠 Padavan · 作者 Niku · 当前固件已集成 ' + yes.length + ' 个功能模块', actions: U.button('刷新状态', { icon: 'restart', onclick: 'pl_refresh_mihomo()' }) });
 	h += '<div class="tw-note tw-s-info"><b>说明：</b>这里管理的是已经编译进本固件的插件，不下载未知二进制文件。未集成的模块需要更换带对应组件的固件；CR660x 内存有限，建议只启用实际使用的功能。</div>';
 	h += '<div class="tw-grid-metrics">' + U.metric({ label: '已集成', value: yes.length, unit: '个', state: 'ok' }) + U.metric({ label: '可管理入口', value: yes.length, unit: '个' }) + U.metric({ label: '未集成', value: no.length, unit: '个' }) + '</div>';
 	h += pl_section('已集成，可直接使用', yes, true);

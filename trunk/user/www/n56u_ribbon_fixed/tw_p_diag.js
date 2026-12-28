@@ -144,7 +144,7 @@ function dg_render(r) {
 /* ---------- 报告（自动隐藏密码与 Token） ---------- */
 function dg_report() {
 	var U = TW, r = DG.result;
-	var lines = ['padavan 诊断报告', '产生时间：' + new Date().toLocaleString('zh-CN', { hour12: false }), '路由器：' + U.unent(NV.productid) + '，固件 ' + U.unent(NV.firmver) + '，运行模式 ' + (NV.sw_mode == '3' ? 'AP' : '路由器'), ''];
+	var lines = ['星渠 Padavan 诊断报告 · 作者 Niku', '产生时间：' + new Date().toLocaleString('zh-CN', { hour12: false }), '路由器：' + U.unent(NV.productid) + '，固件 ' + U.unent(NV.firmver) + '，运行模式 ' + (NV.sw_mode == '3' ? 'AP' : '路由器'), ''];
 	if (r) {
 		lines.push('结论：' + r.headline, '');
 		(r.segments || []).forEach(function (s) { lines.push('[' + (U.STATE_LABEL[s.state] || s.state) + '] ' + s.label + '：' + s.summary + (s.evidence ? '（' + s.evidence + '）' : '') + (s.metric ? ' ' + s.metric : '')); });
@@ -178,7 +178,7 @@ function dg_copy() {
 function dg_download() {
 	var a = document.createElement('a');
 	a.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(dg_report());
-	a.download = 'padavan-diag-' + new Date().toISOString().slice(0, 10) + '.txt';
+	a.download = 'xingqu-padavan-diag-' + new Date().toISOString().slice(0, 10) + '.txt';
 	document.body.appendChild(a); a.click(); document.body.removeChild(a);
 }
 
