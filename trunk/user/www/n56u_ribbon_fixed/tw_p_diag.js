@@ -9,7 +9,7 @@ function page_init() {
 	h += '<section class="tw-card" id="dg-result"><p class="tw-small tw-muted">按「开始检查」：依序检查 Wi-Fi → 路由器 → 运营商 → DNS → 网站，每一段都会说明结果与建议。</p></section>';
 	h += U.card({ id: 'latency', title: '延迟与丢包（24 小时）', bodyId: 'dg-lat', body: U.stateBox('loading'), extra: '<span id="dg-lat-pick"></span>' });
 	h += '<div class="tw-grid-2">' + U.card({ id: 'events', title: '事件时间轴', bodyId: 'dg-events', body: U.stateBox('loading') }) + U.card({ id: 'speedtest', title: '测速', bodyId: 'dg-speed', body: U.stateBox('loading') }) + '</div>';
-	h += U.card({ id: 'tools', title: '更多任务具', body: '<div class="tw-actions">' + U.button('系统记录', { small: true, href: 'Main_LogStatus_Content.asp' }) + U.button('连接状态表', { small: true, href: 'Main_CTStatus_Content.asp' }) +
+	h += U.card({ id: 'tools', title: '更多工具', body: '<div class="tw-actions">' + U.button('系统记录', { small: true, href: 'Main_LogStatus_Content.asp' }) + U.button('连接状态表', { small: true, href: 'Main_CTStatus_Content.asp' }) +
 		U.button('路由表', { small: true, href: 'Main_RouteStatus_Content.asp' }) + U.button('实时流量', { small: true, href: 'Main_TrafficMonitor_realtime.asp' }) + U.button('网络地图', { small: true, href: 'Main_NetMap.asp' }) + '</div>' });
 	h += dg_ww_card();
 	h += dg_loop_card();
@@ -28,7 +28,7 @@ function dg_ww_card() {
 	var b = '<label class="tw-switch"><input type="checkbox" id="dg-ww"' + (on ? ' checked' : '') + '><span class="tw-track"></span>连不出去时自动重新连接（重新拨号）</label>' +
 		'<div class="tw-field"><label for="dg-ww-sec">连不出去多久之后重新连接</label><select id="dg-ww-sec" style="width:auto">' +
 		DG_WW_SECS.sort(function (a, b) { return a - b; }).map(function (s) { return '<option value="' + s + '"' + (s == sec ? ' selected' : '') + '>' + (s < 60 ? s + ' 秒' : s / 60 + ' 分钟') + '</option>'; }).join('') + '</select></div>' +
-		'<p class="tw-small tw-muted">运营商机房维护时，可能拿着 IP 却连不出去，或拨号拿到不能上网的 IP，重新拨号通常就会好。路由器每 10 秒确认 Google DNS、TWNIC、Cloudflare 连不连得到，三个都连不上超过设置的时间，再用网站连接确认一次，确定真的断了才重新连接。重新连接后还是不通，会隔 2、5、10、30 分钟再试，不会一直拨号。没有拿到 IP 时至少等 90 秒，网线没接、固定 IP 不会动作。</p>' +
+		'<p class="tw-small tw-muted">运营商机房维护时，可能拿着 IP 却连不出去，或拨号拿到不能上网的 IP，重新拨号通常就会好。路由器每 10 秒确认阿里 DNS（223.5.5.5）、腾讯 DNS（119.29.29.29）、百度 DNS（180.76.76.76）连不连得到，三个都连不上超过设置的时间，再用网站连接确认一次，确定真的断了才重新连接。重新连接后还是不通，会隔 2、5、10、30 分钟再试，不会一直拨号。没有拿到 IP 时至少等 90 秒，网线没接、固定 IP 不会动作。</p>' +
 		'<div class="tw-actions">' + U.button('应用', { small: true, onclick: 'dg_ww_apply()' }) + '</div>' +
 		'<div id="dg-ww-state" class="tw-small tw-muted" style="margin-top:12px">读取状态…</div>';
 	return U.card({ id: 'wanwatch', title: '断线自动重新连接', body: b });
@@ -144,7 +144,7 @@ function dg_render(r) {
 /* ---------- 报告（自动隐藏密码与 Token） ---------- */
 function dg_report() {
 	var U = TW, r = DG.result;
-	var lines = ['padavan 诊断报告', '产生时间：' + new Date().toLocaleString('zh-TW'), '路由器：' + U.unent(NV.productid) + '，固件 ' + U.unent(NV.firmver) + '，运行模式 ' + (NV.sw_mode == '3' ? 'AP' : '路由器'), ''];
+	var lines = ['padavan 诊断报告', '产生时间：' + new Date().toLocaleString('zh-CN', { hour12: false }), '路由器：' + U.unent(NV.productid) + '，固件 ' + U.unent(NV.firmver) + '，运行模式 ' + (NV.sw_mode == '3' ? 'AP' : '路由器'), ''];
 	if (r) {
 		lines.push('结论：' + r.headline, '');
 		(r.segments || []).forEach(function (s) { lines.push('[' + (U.STATE_LABEL[s.state] || s.state) + '] ' + s.label + '：' + s.summary + (s.evidence ? '（' + s.evidence + '）' : '') + (s.metric ? ' ' + s.metric : '')); });
@@ -163,7 +163,7 @@ function dg_report() {
 }
 function dg_redact(t) {
 	return t.replace(/(password|passwd|psk|token|secret|密码)\s*[:=：]\s*\S+/gi, '$1: ******')
-		.replace(/[\w.+-]+@(ip\.)?hinet\.net/gi, '******@hinet.net')
+		.replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g, '******@******')
 		.replace(/\b([0-9A-F]{2}:){3}([0-9A-F]{2}:){2}([0-9A-F]{2})\b/gi, function (m) { return m.slice(0, 8) + ':··:··:' + m.slice(-2); });
 }
 function dg_copy() {
@@ -185,7 +185,7 @@ function dg_download() {
 /* ---------- 延迟与丢包 ---------- */
 function dg_lat_pick(id) { DG.target = id; dg_lat(); }
 function dg_lat() {
-	var U = TW, r = DG.lat, g = U.guard(r, { unavailable: r && r.reason == 'disabled' ? '延迟监测已关闭（打开后路由器每 10 秒量一次运营商网关、Google DNS、TWNIC、Cloudflare）' : '这个固件没有延迟监测' });
+	var U = TW, r = DG.lat, g = U.guard(r, { unavailable: r && r.reason == 'disabled' ? '延迟监测已关闭（打开后路由器每 10 秒检测一次运营商网关、阿里 DNS、腾讯 DNS、百度 DNS）' : '这个固件没有延迟监测' });
 	if (g) { U.set('dg-lat', g); return; }
 	var ts = r.targets || [];
 	U.set('dg-lat-pick', '<div class="tw-seg" role="group" aria-label="目标"><button type="button" aria-pressed="' + (DG.target == 'all') + '" onclick="dg_lat_pick(\'all\')">全部</button>' +

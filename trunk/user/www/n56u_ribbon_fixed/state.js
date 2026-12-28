@@ -735,6 +735,7 @@ var tw_nav_items = [
 	['ap', 'tw_ap.asp', '多台 AP', 'router'],
 	['internet', 'tw_internet.asp', '互联网', 'globe'],
 	['remote', 'tw_remote.asp', '远程与分享', 'vpn'],
+	['plugins', 'tw_plugins.asp', '插件中心', 'plus'],
 	['mihomo', 'tw_mihomo.asp', 'Mihomo', 'globe'],
 	['diag', 'tw_diag.asp', '诊断', 'search'],
 	['system', 'tw_system.asp', '系统', 'gear'],

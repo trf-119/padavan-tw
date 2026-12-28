@@ -1320,7 +1320,7 @@ function showhide_div(e, sh) {
         document.layers[e].display = status;
 }
 
-/* padavan：Wi-Fi 频道菜单下方的中国内地法规说明（wireless.js、wireless_2g.js 共用） */
+/* padavan：Wi-Fi 频道菜单下方的无线电管理提示（wireless.js、wireless_2g.js 共用） */
 /* 在频道菜单下方显示目前选择的说明；band = 2 或 5 */
 function tw_channel_hint(o, band) {
     if (!o || !o.parentNode) return;
@@ -1340,23 +1340,23 @@ function tw_channel_hint(o, band) {
     }
     var c = parseInt(o.value, 10), msg = "";
     var cc = (band == 5) ? document.form.wl_country_code.value : document.form.rt_country_code.value;
-    if (cc != "TW") { h.style.display = "none"; return; }
+    if (cc != "TW" && cc != "CN") { h.style.display = "none"; return; }
     if (band == 5) {
         if (c == 0)
-            msg = "自动选频只会选中国内地免雷达检测的频道（36–48、149–165）。";
+            msg = "自动选频只会选免 DFS 的常规频道（36–48、149–165）。";
         else if ((c >= 52 && c <= 64) || (c >= 100 && c <= 140))
-            msg = "DFS 频段：中国内地规定这些频道要有雷达检测（DFS）并限制功率 250 mW，本固件没有激活雷达检测。可以使用，但不符合 NCC 规定，请自行评估。";
+            msg = "DFS 频段（52–64、100–140）：当地法规通常要求雷达检测并限制功率，本固件没有启用雷达检测，可能不符合当地无线电管理规定，请自行评估。";
         else if (c >= 169)
-            msg = "169、173 不在中国内地开放的频段内，部分设备也连不上。";
+            msg = "169、173 不在当前监管域开放的频段内，部分设备也连不上。";
         else
-            msg = "中国内地可用频道，免雷达检测。";
+            msg = "当前监管域常规频道，免雷达检测。";
     } else {
         if (c == 0)
             msg = "自动选频只会选 1–11。";
         else if (c >= 12)
-            msg = "中国内地可用，但部分设备（美规）扫不到 12、13。";
+            msg = "当地允许使用，但部分美规设备扫不到 12、13 频道。";
         else
-            msg = "中国内地可用频道。";
+            msg = "当地可用频道。";
     }
     h.innerHTML = msg;
     h.style.display = "";

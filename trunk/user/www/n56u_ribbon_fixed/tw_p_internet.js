@@ -135,7 +135,7 @@ function in_cgnat(r) {
 	else if (!r.cgnat) h = U.conclusion({ state: 'ok', title: '可以：你有公网 IP', sub: U.esc(r.reason) + '。连接端口转送与 WireGuard 都能用。' });
 	else if (r.kind == 'double_nat') {
 		h = U.conclusion({ state: 'warn', title: '可能不行：前面还有一台路由器', sub: U.esc(r.reason) });
-		h += '<div class="tw-note tw-s-warn"><b>怎么办（择一）：</b><br>1. 把运营商的光猫改成「桥接模式」，由这台拨号（运营商可打 0800-080-123 请客服改）<br>' +
+		h += '<div class="tw-note tw-s-warn"><b>怎么办（择一）：</b><br>1. 把运营商的光猫改成「桥接模式」，由这台拨号（联系运营商客服改为桥接模式）<br>' +
 			'2. 在前面那台路由器设置 DMZ 指到这台（' + U.esc(r.wan_ip) + '）<br>3. 如果是运营商共用 IP（CGNAT），要向运营商申请公网 IP</div>';
 	} else {
 		h = U.conclusion({ state: 'bad', title: '不行：运营商没有给你公网 IP（CGNAT）', sub: U.esc(r.reason) });

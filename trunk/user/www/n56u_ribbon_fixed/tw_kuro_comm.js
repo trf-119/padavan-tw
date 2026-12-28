@@ -25,16 +25,15 @@
 		if (p.myBlock || p.theirBlock) return 'err';
 		return p.rel === 'out' ? 'warn' : 'off';
 	}
-	/* 好友卡片的「运营商」（3.6.7，照 data/admin/community.js）：AS 号码（运营商名称）。对方自报的 ASN 优先；
-	 * 没有时用对方给的 ISP 群组（两边都开分享运营商群组才有）的第一个 AS。群组与 AS 对照同智能 DNS data/geo/tw-ip.json */
-	var ISP_NAME = { cht: '运营商', twm: '中国内地大哥大', tstar: '中国内地之星', fet: '远传', aptg: '亚太电信', kbro: '凯擘', cns: '中嘉宽带', tbc: '中国内地宽带', cable: '有线电视宽带', tanet: '学术网络', gsn: '政府网络' };
+	/* 好友卡片的「运营商」：优先显示对方自报的 AS 号码。群组映射只用于寻找 ASN，不再显示地区专属运营商名称。 */
+	var ISP_NAME = {};
 	var ISP_ASNS = { cht: [3462, 17421, 17419, 131598], twm: [24158, 131614, 131647, 131648, 131649, 131650, 9924, 4636, 4747], tstar: [24157], fet: [9674, 18412, 4780, 9919, 24161], aptg: [17709, 24154, 24155, 7482, 131142], kbro: [38841], cns: [9416, 18042], tbc: [131596], cable: [24159, 131602, 131607, 131611, 131625, 131627, 132738, 18413, 9922, 17809, 18419, 24163, 24164, 24165, 18182], tanet: [1659, 17713, 17717, 131150, 18043, 7539, 18414, 9264, 18217, 24167, 9916, 17711, 17712, 17716, 18047, 18177, 18420, 38844, 38847, 38848, 63899], gsn: [4782] };
 	var ASN_ISP = {};
 	Object.keys(ISP_ASNS).forEach(function (g) { ISP_ASNS[g].forEach(function (a) { ASN_ISP[a] = g; }); });
 	function ispLine(info) {
 		var g = info.asn ? ASN_ISP[info.asn] : info.isp;
 		var a = info.asn || (ISP_ASNS[info.isp] || [])[0];
-		var name = g ? (ISP_NAME[g] || g) : '';
+		var name = g && ISP_NAME[g] ? ISP_NAME[g] : '';
 		if (a) return 'AS' + a + (name ? '（' + name + '）' : '');
 		return name;
 	}
@@ -206,7 +205,7 @@
 				{ k: 'community.use_hints', t: 'flag', l: '使用好友的 CDN 数据', def: K.def('community.useHints') === false ? '0' : '1', d: '好友给的网站验证结果、跨 CDN 结果、中国内地节点只当候选，本机验证通过才使用。关掉 = 只靠自己找。' },
 				{ k: 'community.use_upstreams', t: 'flag', l: '使用好友的上游 DNS', def: K.def('community.useUpstreams') === false ? '0' : '1', d: '好友给的上游只当每日评测的候选（合计最多 100 个），照常经过污染、封杀、速度检查。' },
 				/* 3.5.0 E10（默认关）：开关下面显示「你的群组：○○」（ui-core.js 的 ispGroupText，refresh() 填） */
-				{ k: 'community.share_isp_group', t: 'flag', l: '跟好友说我用哪一家运营商（运营商群组）', def: K.def('community.shareIspGroup') ? '1' : '0', d: '开了之后好友会知道你用哪一家运营商（群组，例如 cht），不含 IP；身份信息不放，只有好友拿得到。收到的群组只用来决定好友提示的先后（同一家运营商的先验证），信任一律来自本机验证。<span id="kr-comm-isp"></span>' },
+				{ k: 'community.share_isp_group', t: 'flag', l: '跟好友说我用哪一家运营商（运营商群组）', def: K.def('community.shareIspGroup') ? '1' : '0', d: '开启后好友会知道你使用的运营商群组，不含 IP；身份信息不会公开，只有好友拿得到。收到的群组只用来决定好友提示的先后（同一家运营商的先验证），信任一律来自本机验证。<span id="kr-comm-isp"></span>' },
 				{ k: 'community.stale_days', t: 'text', l: '好友几天连不上就自动删除', v: 'uint', dp: 'community.staleDays' },
 				{ k: 'community.reject_days', t: 'text', l: '拒绝后几天才能再请求', v: 'uint', dp: 'community.rejectDays', pro: 1 },
 				{ k: 'community.sync_interval', t: 'text', l: '多久向好友拉一次数据（分钟）', v: 'uint', dp: 'community.syncIntervalMin', pro: 1 },
@@ -221,9 +220,9 @@
 				{ k: 'name', t: 'text', l: '名称' },
 				{ k: 'action', t: 'select', l: '动作', def: 'accept', opts: [['accept', '同意'], ['manual', '人工审核'], ['reject', '拒绝'], ['block', '封锁']] },
 				{ k: 'domain_suffix', t: 'list', l: '域名结尾', d: '例如 example.net' },
-				{ k: 'asn', t: 'list', l: '电信运营商 ASN', v: 'uint', d: '例如 3462（运营商）、4780（Seednet）、9924（中国内地固网）、17421（远传）' },
+				{ k: 'asn', t: 'list', l: '电信运营商 ASN', v: 'uint', d: '例如 4134（中国电信）、4837（中国联通）、9808（中国移动）' },
 				{ k: 'same_asn', t: 'flag', l: '跟我同一家电信运营商', def: '0' },
-				{ k: 'colo', t: 'list', l: 'Cloudflare 机房', d: '对方自报，例如 TPE、KHH' },
+				{ k: 'colo', t: 'list', l: 'Cloudflare 机房', d: '对方自报的机房代码，例如 HKG、SIN、NRT' },
 				{ k: 'max_rtt_ms', t: 'text', l: '延迟上限（毫秒）', v: 'uint' },
 				{ k: 'max_jitter_ms', t: 'text', l: '抖动上限（毫秒）', v: 'uint' },
 				{ k: 'max_loss', t: 'text', l: '丢包率上限（%）', v: K.range(0, 100) },

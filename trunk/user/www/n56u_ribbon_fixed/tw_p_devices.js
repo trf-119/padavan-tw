@@ -1,7 +1,7 @@
 /* padavan 设备：谁在用网络？某台怎么了？（docs/HANDOFF-UI.md 5.5） */
 var DV = { list: null, src: null, filter: 'all', q: '', mac: '' };
 var DV_TYPE = { phone: ['phone', '手机／平板'], computer: ['computer', '电脑'], tv: ['tv', '电视'], game: ['game', '游戏机'], iot: ['iot', '智能家电'],
-	nas: ['nas', 'NAS'], camera: ['camera', '监视器'], router: ['router', '路由器／AP'], other: ['other', '其他'] };
+	nas: ['nas', 'NAS'], camera: ['camera', '摄像头／摄像机'], router: ['router', '路由器／AP'], other: ['other', '其他'] };
 var DV_FILTERS = [['all', '全部'], ['wifi', 'Wi-Fi'], ['wired', '有线'], ['guest', 'IoT'], ['weak', '信号弱'], ['offline', '脱机／暂停']];
 
 function page_init() {
@@ -36,7 +36,7 @@ function dv_until_text(mac) {
 	var d = new Date(t * 1000), now = new Date();
 	return '（' + (d.toDateString() == now.toDateString() ? '' : (d.getMonth() + 1) + '/' + d.getDate() + ' ') + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ' 自动恢复）';
 }
-function dv_name(d) { return d.name || d.hostname || TW.maskMac(d.mac); }
+function dv_name(d) { return d.name || d.hostname || (d.vendor ? d.vendor + '设备' : '未上报型号设备'); }
 function dv_conn_text(d) {
 	if (!d.online) return d.paused ? '已暂停上网' + dv_until_text(d.mac) : '脱机' + (d.last_seen_ts ? '（' + TW.fmtAgo(d.last_seen_ts) + '）' : '');
 	if (d.conn == 'wired') return '有线';
@@ -78,7 +78,7 @@ function dv_match(d) {
 	if (f == 'weak' && !(d.online && sg == 'bad')) return false;
 	if (f == 'offline' && d.online && !d.paused) return false;
 	if (DV.q) {
-		var q = DV.q.toLowerCase(), hay = [d.name, d.hostname, d.ip, d.mac, TW.macKey(d.mac)].join(' ').toLowerCase();
+		var q = DV.q.toLowerCase(), hay = [d.name, d.hostname, d.model, d.vendor, d.ip, d.mac, TW.macKey(d.mac)].join(' ').toLowerCase();
 		if (hay.indexOf(q) < 0) return false;
 	}
 	return true;
@@ -108,7 +108,7 @@ function dv_render() {
 			_attr: '',
 			dev: '<div class="tw-dev"><span class="tw-dev-ico" title="' + U.esc(t[1]) + '">' + U.icon(t[0], 18) + '</span><span class="tw-dev-text">' +
 				'<a class="tw-dev-name" href="tw_devices.asp?mac=' + encodeURIComponent(d.mac) + '">' + U.esc(dv_name(d)) + '</a>' +
-				'<span class="tw-dev-sub">' + U.esc(U.maskMac(d.mac)) + (d.disconnects_today ? ' · 今天断线 ' + d.disconnects_today + ' 次' : '') + '</span></span></div>',
+				'<span class="tw-dev-sub">' + U.esc(U.maskMac(d.mac)) + (d.vendor && !d.model ? ' · ' + U.esc(d.vendor) + '设备' : '') + (d.disconnects_today ? ' · 今天断线 ' + d.disconnects_today + ' 次' : '') + '</span></span></div>',
 			conn: (d.paused && d.online ? '<span class="tw-inline">' + U.chip('warn', '已暂停上网' + dv_until_text(d.mac)) + '<span>' + U.esc(dv_conn_text(d)) + '</span></span>' : U.esc(dv_conn_text(d))),
 			signal: signal,
 			ip: d.ip ? '<span class="tw-inline"><span class="tw-num">' + U.esc(d.ip) + '</span>' + (d.static_ip ? U.chip('info', '固定') : '') + '</span>' : '<span class="tw-muted">--</span>',
@@ -179,7 +179,8 @@ function dv_detail_init() {
 		(r.devices || []).forEach(function (x) { if (U.macKey(x.mac) == U.macKey(DV.mac)) d = x; });
 		if (!d) {
 			var st = dv_static_of(DV.mac);
-			d = { mac: DV.mac, name: st ? st.name : '', online: false, ip: st ? st.ip : '', static_ip: !!st, paused: !!dv_pause_of(DV.mac), type: U.guessType(st && st.name) };
+			var vendor = U.vendorName(DV.mac);
+			d = { mac: DV.mac, name: st ? st.name : (vendor ? vendor + '设备' : ''), hostname: '', model: '', vendor: vendor, online: false, ip: st ? st.ip : '', static_ip: !!st, paused: !!dv_pause_of(DV.mac), type: U.guessType(st && st.name) };
 		}
 		DV.dev = d;
 		dv_detail_render(d, r);
@@ -214,7 +215,7 @@ function dv_detail_render(d, r) {
 	h += '<div class="tw-grid-2">' + U.card({ title: '怎么改善', bodyId: 'dv-advice', body: U.stateBox('loading') }) +
 		U.card({ title: '断线与漫游纪录', bodyId: 'dv-events', body: U.stateBox('loading') }) + '</div>';
 	h += U.card({ title: '设备数据', body: '<dl class="tw-kv"><dt>类型</dt><dd>' + U.esc(t[1]) + '</dd><dt>MAC</dt><dd>' + U.esc(d.mac) + '</dd>' +
-		'<dt>主机名称</dt><dd>' + U.esc(d.hostname || '--') + '</dd><dt>IP 地址</dt><dd>' + U.esc(d.ip || '--') + (d.static_ip ? '（固定 IP）' : '') + '</dd></dl>' });
+		'<dt>设备型号</dt><dd>' + U.esc(d.model || (d.vendor ? d.vendor + '设备（具体型号未上报）' : '设备未上报型号')) + '</dd><dt>主机名称</dt><dd>' + U.esc(d.hostname || '--') + '</dd><dt>IP 地址</dt><dd>' + U.esc(d.ip || '--') + (d.static_ip ? '（固定 IP）' : '') + '</dd></dl>' });
 	U.mount(h);
 }
 function dv_history(r) {

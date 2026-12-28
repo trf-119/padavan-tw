@@ -426,10 +426,10 @@
 				{ k: 'access.deny', t: 'list', l: '封锁名单', v: 'cidr', ph: '198.51.100.7', d: '优先于一切（本机除外）：局域网、好友、允许名单、全开放都挡不住它。' }
 			]));
 			h += K.card('测试 IP', '<p class="tw-lead">输入一个 IP，看它能不能连进来、是哪一条规则决定的（依已应用的设置，还没应用的变更不算）。</p>' +
-				'<div class="tw-actions"><input type="text" id="kuroshio-access-ip" placeholder="168.95.1.1" style="max-width:18em" aria-label="要测试的 IP">' + K.btn('测试', 'testIp', { primary: true, id: 'kuroshio-access-test' }) + '</div><div id="kuroshio-access-result" class="kr-out" role="status"></div>');
+				'<div class="tw-actions"><input type="text" id="kuroshio-access-ip" placeholder="223.5.5.5" style="max-width:18em" aria-label="要测试的 IP">' + K.btn('测试', 'testIp', { primary: true, id: 'kuroshio-access-test' }) + '</div><div id="kuroshio-access-result" class="kr-out" role="status"></div>');
 			h += K.card('中国大陆 IP 数据', K.fields([
 				{ k: 'access.local_update', t: 'flag', l: '每月在本机重新产生中国大陆 IP 数据', def: '1', d: '调度工作「中国大陆 IP 清单」：每月一次（每台路由器错开时间），慢慢向 RIR 与 RIPEstat 的公开数据查找，在路由器上算出新的清单；不连本项目的任何服务器。失败就继续用目前的清单；内容有变才写入 Flash（约每月一次）。不开的话跟着固件更新。' },
-				{ k: 'access.data_file', t: 'text', l: '指定数据档', v: 'path', pro: 1, d: '空白 = 固件附带的 /usr/share/kuroshio/geo/tw-ip.json。' },
+				{ k: 'access.data_file', t: 'text', l: '指定数据文件', v: 'path', pro: 1, d: '留空 = 使用固件内置的运营商 IP 数据文件。' },
 				{ k: '_apply_to', t: 'html', l: '应用在哪些服务', pro: 1, html: function () { return checkList(aopt); }, d: '社群共享默认不应用（好友的 IP 本来就一律允许）；局域网 DNS（53 端口）有「允许查找的来源」另外把关。全部取消 = 不限制任何服务。' },
 				{ k: 'access.log', t: 'flag', l: '拒绝时写进日志', def: '1', pro: 1, d: '每分钟最多一行，含这一分钟被拒绝的次数。' }
 			]));
@@ -605,7 +605,7 @@
 					/* 3.4.0：绕过防护类的清单（挡加密 DNS／VPN／代理） */
 					{ k: 'bypass', t: 'flag', l: '绕过防护', def: '0', pro: 1, d: '这份是绕过防护类的清单。上游的「提供数据给下游的智能 DNS」开着时，不挡已登记的下游智能 DNS解析它自己的上游主机名称。' },
 					/* 3.5.0 F10：每日评测的恶意网站探测能不能从这份抽域名。自动 = 不写这个选项 */
-					{ k: 'probe', t: 'select', l: '探测抽样', def: '', pro: 1, opts: [['', '自动'], ['1', '抽'], ['0', '不抽']], d: '每日评测的恶意网站探测能不能从这份的本机副本抽域名。自动 = 激活中的恶意 / 诈骗类才抽；TW165、TWNIC-RPZ（中国内地运营商的 DNS 依法停止解析）、新注册域名、绕过防护默认不抽。' }
+					{ k: 'probe', t: 'select', l: '探测抽样', def: '', pro: 1, opts: [['', '自动'], ['1', '抽'], ['0', '不抽']], d: '每日评测的恶意网站探测能不能从这份的本机副本抽域名。自动 = 激活中的恶意 / 诈骗类才抽；运营商依法停止解析的恶意清单、新注册域名、绕过防护默认不抽。' }
 				],
 				extraActions: K.btn('恢复默认清单', 'restoreLists', { id: 'kuroshio-restore-lists' })
 			}));
@@ -900,7 +900,7 @@
 				/* 3.5.0 分级评测与恶意网站探测 */
 				{ k: 'benchmark.tiers', t: 'select', l: '评测范围', def: 'auto', opts: [['auto', '自动（依内存）'], ['a', '只用 A 级（B 级不测、不选）'], ['ab', '全部都测']], d: '默认名单分成 A 级（经营者明确的公共 DNS、电信商）与 B 级（质量都过、经营者看不出来）。只用 A 级：只测、只选 A 级与自己加的上游，B 级一个都不测，连前一天选上的 B 级也不用；介意 B 级的人选这个（A 级的经营者或类型不够时只在 judge.log 写明，不从 B 级补）。自动：内存小于 256 MB 时减量（A 级为主，B 级只测前一天选上的、补位最多 32 个与轮流探索 40 个，B 级仍可能选上），其他全部都测。' },
 				{ k: 'benchmark.malware_probe', t: 'flag', l: '恶意网站探测', def: '1', d: '评测时用探测域名判出「有挡恶意网站的 DNS」，这类不选来用（不记可疑、不进黑名单）。探测域名是 probe.txt（手动指定，可以留空）加上从这台已下载的恶意类清单抽样的。评测只做 DNS 查找、不连接；但抽到的是还在活动的恶意域名，线路上的资安设备可能把这台记成「有设备中毒」（每天十几个查找）。企业或学校网络建议关掉。' },
-				{ k: 'benchmark.probe_sample', t: 'flag', l: '探测域名从已下载的清单抽样', def: K.def('benchmark.probeSample') === false ? '0' : '1', dep: { 'benchmark.malware_probe': '1' }, d: '每次评测前从这台已经下载的恶意类过滤清单（本机副本）抽 60 个域名，先确认还解析得到（留最多 30 个），再跟 probe.txt 合并；有回答的至少 6 个、挡了一半以上才算有挡。TW165、TWNIC-RPZ、新注册域名不抽。内存吃紧、清单禁用中、没有本机副本时这次不抽（不为了抽样多下载）；小 Flash 存不下副本时，清单下载时顺便抽 120 个存成几 KB 的小档（7 天重抽一次），评测用这份。关掉＝只用 probe.txt。' },
+				{ k: 'benchmark.probe_sample', t: 'flag', l: '探测域名从已下载的清单抽样', def: K.def('benchmark.probeSample') === false ? '0' : '1', dep: { 'benchmark.malware_probe': '1' }, d: '每次评测前从这台已经下载的恶意类过滤清单（本机副本）抽 60 个域名，先确认还解析得到（留最多 30 个），再跟 probe.txt 合并；有回答的至少 6 个、挡了一半以上才算有挡。运营商停止解析清单、新注册域名不抽取。内存吃紧、清单禁用中、没有本机副本时这次不抽（不为了抽样多下载）；小 Flash 存不下副本时，清单下载时顺便抽 120 个存成几 KB 的小档（7 天重抽一次），评测用这份。关掉＝只用 probe.txt。' },
 				num('benchmark', 'near_max_ms', '邻近的延迟上限（毫秒）', 'benchmark.nearMaxMs', '最低延迟在这以内就算邻近（不管国别）；中国内地、日本、香港、新加坡的上游放宽到两倍。'),
 				num('benchmark', 'min_auto', '至少选几台', 'benchmark.minAuto'), num('benchmark', 'max_avg_latency_ms', '平均延迟上限（毫秒）', 'benchmark.maxAvgLatencyMs'),
 				num('benchmark', 'keep_days', '报表保留天数', 'benchmark.keepDays')

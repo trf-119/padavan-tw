@@ -25,12 +25,12 @@ logger -t "自動啟動" "正在檢查是否已連上網際網路…"
 count=0
 while :
 do
-	ping -c 1 -W 1 -q 1.1.1.1 1>/dev/null 2>&1
+	ping -c 1 -W 1 -q 223.5.5.5 1>/dev/null 2>&1
 	if [ "$?" == "0" ]; then
 		break
 	fi
 	sleep 5
-	ping -c 1 -W 1 -q 8.8.8.8 1>/dev/null 2>&1
+	ping -c 1 -W 1 -q 119.29.29.29 1>/dev/null 2>&1
 	if [ "$?" == "0" ]; then
 		break
 	fi

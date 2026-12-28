@@ -6,9 +6,7 @@
  *
  * 每 10 秒同時對 4 個目標送一個 ICMP echo，最多等 1 秒：
  *   gw     業者閘道：預設路由的閘道；PPPoE 等點對點連線用介面的對端位址
- *   google Google DNS 8.8.8.8
- *   twnic  TWNIC 101.101.101.101
- *   cf     Cloudflare 1.1.1.1
+ *   国内公共 DNS 三个目标：阿里 223.5.5.5、腾讯 119.29.29.29、百度 180.76.76.76
  *
  * - current_ms：最近 6 次（1 分鐘）有回應的中位數；loss_pct：最近 30 次（5 分鐘）沒回應的比例
  * - 序列：15 分鐘一格、96 格（24 小時），每格存平均延遲與掉包率；時鐘還沒對時之前不記序列
@@ -20,8 +18,8 @@
  *
  * 連外中斷自動重新連線（nvram tw_wan_watch，預設開；tw_wan_watch_sec 預設 30 秒，30～600）：
  *   業者機房維護時常見「拿著 IP 卻連不出去」，或剛維護完撥號拿到不能上網的 IP、撥號沒拿到 IP，重撥才會好。
- *   - 判斷：Google DNS、TWNIC、Cloudflare 三個都沒回 ping 持續設定的秒數（用上面同一份 ping，不另外送）
- *   - 有 IPv4 時，動手前再用 TCP 連 1.1.1.1:443、101.101.101.101:53、8.8.8.8:53 確認，任何一個連得上就不重撥（只是 ping 被擋），
+ *   - 判斷：三个国内公共 DNS 都没回 ping 持续设定的秒数（用上面同一份 ping，不另外送）
+ *   - 有 IPv4 时，动手前再用 TCP 连 223.5.5.5:53、119.29.29.29:53、180.76.76.76:53 确认，任何一个连得上就不重拨（只是 ping 被挡），
  *     之後每 60 秒再確認一次
  *   - 沒有 IPv4（撥號沒拿到位址）至少等 90 秒，先讓 pppd、udhcpc 自己重試；WAN 網路線沒接、固定 IP、AP 模式都不動作
  *   - 動作：rc 的 auto_wan_reconnect（跟後台「重新連線」同一條路），寫系統記錄
@@ -80,9 +78,9 @@ struct target {
 
 static struct target g_t[NTARGETS] = {
 	{ "gw",    "業者閘道",  "" },
-	{ "google", "Google DNS", "8.8.8.8" },
-	{ "twnic", "TWNIC",     "101.101.101.101" },
-	{ "cf",    "Cloudflare", "1.1.1.1" },
+	{ "google", "阿里 DNS",   "223.5.5.5" },
+	{ "twnic", "腾讯 DNS",   "119.29.29.29" },
+	{ "cf",    "百度 DNS",   "180.76.76.76" },
 };
 
 static unsigned short g_id;
@@ -370,7 +368,7 @@ slot_baseline(const struct target *t, long now)
 static int
 ww_tcp_any(void)
 {
-	static const struct { const char *ip; int port; } tt[] = { { "1.1.1.1", 443 }, { "101.101.101.101", 53 }, { "8.8.8.8", 53 } };
+	static const struct { const char *ip; int port; } tt[] = { { "223.5.5.5", 53 }, { "119.29.29.29", 53 }, { "180.76.76.76", 53 } };
 	int fd[3], i, ok = 0;
 	long long deadline = mono_ms() + 3000;
 
@@ -494,7 +492,7 @@ ww_check(int ext_ok)
 	g_ww.ev[0].has_ip = g_ww.has_ip;
 	if (g_ww.nev < WW_MAX_EV)
 		g_ww.nev++;
-	logmessage("連外偵測", "%s，已 %d 秒（Google DNS、TWNIC、Cloudflare 都沒有回應），重新連線 WAN（開機以來第 %d 次；%d 分鐘內不會再重撥）",
+	logmessage("連外偵測", "%s，已 %d 秒（阿里 DNS、腾讯 DNS、百度 DNS 都没有响应），重新连接 WAN（开机以来第 %d 次；%d 分钟内不会再次重拨）",
 		   g_ww.has_ip ? "拿著 IP 但連不出去" : "WAN 沒有拿到 IP", g_ww.ev[0].secs, g_ww.total, gap / 60);
 	g_ww.next_ok = now + gap;
 	g_ww.bad_since = 0;

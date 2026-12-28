@@ -217,7 +217,7 @@ host_ok(int i, const char *ifname)
 	sa.sin_family = AF_INET;
 	sa.sin_addr.s_addr = inet_addr_safe(a);
 	if (sa.sin_addr.s_addr == INADDR_ANY || sa.sin_addr.s_addr == INADDR_NONE)
-		sa.sin_addr.s_addr = inet_addr(i & 1 ? "8.8.8.8" : "1.1.1.1");
+		sa.sin_addr.s_addr = inet_addr(i & 1 ? "119.29.29.29" : "223.5.5.5");
 	else
 		port = atoi(nv_i("di_port", i));
 	sa.sin_port = htons(port > 0 && port < 65536 ? port : 53);

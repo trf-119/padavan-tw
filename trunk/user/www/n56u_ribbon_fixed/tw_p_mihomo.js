@@ -18,6 +18,31 @@ function mh_request(method, path, body) {
 	});
 }
 
+/* 订阅下载必须由路由器后端完成：订阅站通常不允许浏览器跨域读取。 */
+function mh_router(query, form) {
+	var opt = { method: form ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store', headers: { 'X-TW-Request': '1' } };
+	if (form) {
+		opt.headers['Content-Type'] = 'application/x-www-form-urlencoded';
+		opt.body = Object.keys(form).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(form[k]); }).join('&');
+	}
+	var target = new URL('/tw_mihomo_api.cgi?' + query, location.href);
+	target.username = ''; target.password = ''; /* 浏览器记住 Basic 认证即可，不把凭据留在请求 URL 中 */
+	return fetch(target.href, opt).then(function (r) {
+		return r.text().then(function (text) {
+			var data;
+			try { data = JSON.parse(text); } catch (e) { throw new Error('当前固件未提供订阅管理后端，请刷入新版固件后再试'); }
+			if (!r.ok || !data.ok) throw new Error(data.msg || data.err || ('HTTP ' + r.status));
+			return data;
+		});
+	});
+}
+
+function mh_time(s) {
+	if (!s) return '';
+	var d = new Date(s);
+	return isNaN(d.getTime()) ? s : d.toLocaleString('zh-CN', { hour12: false });
+}
+
 function mh_bytes(n) {
 	if (n == null) return '--';
 	var u = ['B', 'KB', 'MB', 'GB', 'TB'], i = 0;
@@ -43,9 +68,46 @@ function page_init() {
 		'<button type="button" class="tw-btn tw-btn-sm" onclick="mh_reload()">重载运行配置</button></div>' +
 		'<div class="tw-small tw-muted" id="mh-action"></div>' +
 		'<p class="tw-small tw-muted">当前连接数：<b id="mh-conn-count">--</b>　累计上传：<b id="mh-upload">--</b>　累计下载：<b id="mh-download">--</b></p></div></section></div>' +
+		'<section class="tw-card" id="mh-sub-card"><div class="tw-card-head"><h2>订阅管理</h2></div><div class="tw-card-body">' +
+		'<p class="tw-small tw-muted">填写 Clash/Mihomo YAML 订阅地址。更新时由路由器下载并校验配置，成功后自动重启 Mihomo；下载或校验失败会保留旧配置。订阅地址只保存在这台路由器上，请勿把含令牌的地址分享给别人。</p>' +
+		'<div class="tw-field"><label for="mh-sub-url">订阅地址</label><div class="tw-inline"><input type="password" id="mh-sub-url" maxlength="2048" autocomplete="off" spellcheck="false" placeholder="https://…" style="flex:1;min-width:0">' +
+		'<button type="button" class="tw-btn tw-btn-sm" id="mh-sub-peek" onclick="mh_sub_peek()">显示</button></div></div>' +
+		'<div class="tw-actions"><button type="button" class="tw-btn tw-btn-primary" id="mh-sub-save" onclick="mh_sub_update()">保存并立即更新</button></div>' +
+		'<div class="tw-small" id="mh-sub-state">正在读取当前订阅信息…</div></div></section>' +
 		'<section class="tw-card"><div class="tw-card-head"><h2>节点与策略组</h2></div><div class="tw-card-body"><p class="tw-small tw-muted">选择节点后点击“切换”立即生效，选择会保存在路由器中。延迟测试由当前路由器发起，结果受节点负载影响。</p><div id="mh-groups" class="tw-muted">正在读取节点组…</div></div></section>';
 	TW.mount(h);
 	mh_refresh(false);
+	mh_sub_info();
+}
+
+function mh_sub_info() {
+	var st = TW.$('mh-sub-state');
+	mh_router('op=info').then(function (r) {
+		if (r.url) TW.$('mh-sub-url').value = r.url;
+		if (r.url) st.innerHTML = '<span class="tw-chip ' + (r.updated ? 'ok' : 'info') + '">' + (r.updated ? '已配置' : '使用初始订阅') + '</span>' + (r.updated ? ' 上次更新：' + TW.esc(mh_time(r.updated)) : ' 保存并更新后会显示更新时间');
+		else st.innerHTML = '<span class="tw-chip info">未配置</span> 请填写订阅地址，然后点击“保存并立即更新”';
+	}).catch(function (e) { st.innerHTML = '<span class="tw-chip warn">订阅后端未就绪</span> ' + TW.esc(e.message); });
+}
+
+function mh_sub_peek() {
+	var i = TW.$('mh-sub-url'), b = TW.$('mh-sub-peek'); if (!i) return;
+	i.type = i.type === 'password' ? 'text' : 'password';
+	b.textContent = i.type === 'password' ? '显示' : '隐藏';
+}
+
+function mh_sub_update() {
+	var input = TW.$('mh-sub-url'), st = TW.$('mh-sub-state'), btn = TW.$('mh-sub-save');
+	var url = input.value.trim();
+	if (!/^https:\/\//i.test(url)) { st.innerHTML = '<span class="tw-chip bad">地址无效</span> 订阅地址必须以 https:// 开头'; input.focus(); return; }
+	btn.disabled = true; btn.textContent = '正在下载并校验…';
+	st.innerHTML = '<span class="tw-chip info">更新中</span> 路由器正在下载订阅，校验配置并重载 Mihomo，通常需要 10～30 秒…';
+	mh_router('op=update', { op: 'update', url: url }).then(function (r) {
+		input.value = url;
+		st.innerHTML = '<span class="tw-chip ok">更新成功</span> ' + TW.esc(r.msg || '订阅已更新') + '。更新时间：' + TW.esc(mh_time(r.updated));
+		setTimeout(function () { mh_refresh(false); }, 7000);
+	}).catch(function (e) {
+		st.innerHTML = '<span class="tw-chip bad">更新失败</span> ' + TW.esc(e.message || '未知错误') + '。路由器仍在使用旧配置。';
+	}).then(function () { btn.disabled = false; btn.textContent = '保存并立即更新'; });
 }
 
 function mh_refresh(manual) {

@@ -36,7 +36,7 @@ for r in $(nvram get twq_reflectors); do
 	REFS="$REFS $r"
 done
 REFS=$(echo $REFS | cut -d' ' -f1-4)
-[ -n "$REFS" ] || REFS="gw 1.1.1.1 8.8.8.8 101.101.101.101"
+[ -n "$REFS" ] || REFS="gw 223.5.5.5 119.29.29.29 180.76.76.76"
 IDLE=$(num twq_idle_interval 5 2 60)
 NS=$(num twq_rtt_samples 5 3 15)
 NB=$(( $(num twq_base_window 600 60 3600) / 60 ))

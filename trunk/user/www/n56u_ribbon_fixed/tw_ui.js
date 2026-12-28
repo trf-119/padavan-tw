@@ -734,10 +734,11 @@ var TW = (function () {
 					if (!key || seen[key]) return;
 					seen[key] = 1;
 					var st = statics[key], w2 = wl2[key], rssi = w2 ? w2[1] : wl[key], bl = mfMode == '2' ? blocked[key] : null;
+					var rawHost = cleanHost(c[2]) || '', model = modelName(rawHost), vendor = vendorName(c[1]);
 					list.push({
 						mac: mac,
-						name: (st && st.name) || cleanHost(c[2]) || '',
-						hostname: cleanHost(c[2]) || '',
+						name: (st && st.name) || model || (vendor ? vendor + '设备' : '') || '',
+						hostname: rawHost, model: model, vendor: vendor, custom_name: !!(st && st.name),
 						type: guessType(c[2], c[3]),
 						conn: w2 ? (w2[5] ? 'guest' : 'wifi') : rssi != null ? 'wifi' : 'wired_guess',	/* 驱动表里没有的分不出有线或刚离开 Wi-Fi */
 						band: w2 ? (w2[0] == 5 ? '5' : '2.4') : null, ap: null,
@@ -754,7 +755,8 @@ var TW = (function () {
 				var offline = function (key, st, bl) {
 					if (seen[key]) return;
 					seen[key] = 1;
-					list.push({ mac: macColon(key), name: (st && st.name) || '', hostname: '', type: guessType(st && st.name), conn: null, band: null, ap: null,
+					var offlineVendor = vendorName(key);
+					list.push({ mac: macColon(key), name: (st && st.name) || (offlineVendor ? offlineVendor + '设备' : ''), hostname: '', model: '', vendor: offlineVendor, custom_name: !!st, type: guessType(st && st.name), conn: null, band: null, ap: null,
 						signal_dbm: null, tx_rate_mbps: null, ip: st ? st.ip : '', static_ip: !!st, static_index: st ? st.index : null,
 						online: false, since_s: null, paused: !!bl, pause_index: bl ? bl.index : null });
 				};
@@ -862,6 +864,33 @@ var TW = (function () {
 		return p;
 	}
 	function cleanHost(h) { return String(h || '').replace(/\.lan$/i, '').replace(/^\*$/, ''); }
+	/* 优先显示设备自己上报的型号/名称。手机隐私随机 MAC 不含厂商标识，
+	 * 如果也没有上报 DHCP 主机名，只能明确标成未上报，不能编造型号。 */
+	function modelName(h) {
+		var s = cleanHost(h).trim();
+		if (!s || /^\*+$/.test(s)) return '';
+		var alias = {
+			'hop-al00': 'HUAWEI Pura X Max（HOP-AL00）',
+			'mi-wifispeaker0798': '小米小爱音箱',
+			'xiaovv-camera-q2lite': 'Xiaovv Q2 Lite 摄像机'
+		};
+		if (alias[s.toLowerCase()]) return alias[s.toLowerCase()];
+		var m = s.match(/^HUAWEI[_-](.+?)(?:[-_][0-9a-f]{8,})?$/i);
+		if (m) return 'HUAWEI ' + m[1].replace(/[_\-]+/g, ' ').replace(/\b([a-z])/g, function (x) { return x.toUpperCase(); });
+		m = s.match(/^(.+?)[_-]miio\d+$/i);
+		if (m && alias[m[1].toLowerCase()]) return alias[m[1].toLowerCase()];
+		if (/^mi-wifispeaker/i.test(s)) return '小米小爱音箱';
+		return s.replace(/[_-]miio\d+$/i, '').replace(/_/g, ' ');
+	}
+	var OUI_VENDOR = {
+		'009EC8': '小米', '2072A9': '小米', '68ABBC': '小米', '88287D': '小米', 'D4EEDE': '小米', '3CCD57': '小米',
+		'D8F15C': '华为', 'F4DBE6': 'vivo', '103F44': 'OPPO', 'B0C4E7': '荣耀'
+	};
+	function vendorName(mac) {
+		var k = macKey(mac).toUpperCase();
+		if (k.length < 6 || (parseInt(k.substr(0, 2), 16) & 2)) return ''; /* 本地管理地址是隐私随机 MAC，不能靠 OUI 认厂商 */
+		return OUI_VENDOR[k.substr(0, 6)] || '';
+	}
 	function guessType(name, t) {
 		var n = String(name || '').toLowerCase();
 		if (/iphone|android|galaxy|pixel|redmi|xiaomi|oppo|vivo|huawei|s2\d|phone|mi-/.test(n)) return 'phone';
@@ -1052,7 +1081,7 @@ var TW = (function () {
 		qrSvg: qrSvg, wifiQrText: wifiQrText, dialog: dialog, closeDialog: closeDialog, toast: toast,
 		apply: apply, listAdd: listAdd, listDel: listDel, listEdit: listEdit, hiddenForm: hiddenForm, poll: poll, macKey: macKey, macColon: macColon,
 		api: api, base: base, rstats: rstats, adapters: adapters, reportText: reportText, latestRelease: latestRelease,
-		guessType: guessType, scenario: scenario, mount: mount, set: set, start: start, goHash: goHash,
+		guessType: guessType, modelName: modelName, vendorName: vendorName, scenario: scenario, mount: mount, set: set, start: start, goHash: goHash,
 		wanReconnect: wanReconnect, rebootRouter: rebootRouter
 	};
 })();

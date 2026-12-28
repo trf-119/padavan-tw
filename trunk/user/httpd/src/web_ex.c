@@ -4774,6 +4774,63 @@ tw_bk_api_out(const char *url, FILE *stream)
 }
 
 /*
+ * Mihomo 订阅更新：POST /tw_mihomo_api.cgi  op=update  url=https://...
+ * 与其它后台接口相同，仅接受同源、带 X-TW-Request 的局域网登录请求。
+ * 订阅地址可能含访问令牌，只写入权限 0600 的临时文件交给 root 脚本，不放在命令行或日志里。
+ */
+static void
+tw_mihomo_api_out(const char *url, FILE *stream)
+{
+	char tmp[] = "/tmp/tw-mihomo-url-XXXXXX", cmd[96], buf[1024];
+	const char *op = get_cgi("op"), *sub = get_cgi("url");
+	int is_post = tw_oc_api_is_post, fd;
+	size_t len, slen;
+	FILE *fp;
+
+	tw_oc_api_is_post = 0;
+	if (!op)
+		op = "";
+	if (!req_tw_header || strcasecmp(req_fetch_site, "cross-site") == 0 || !tw_oc_same_origin())
+		fputs("{\"ok\":0,\"err\":\"origin\"}", stream);
+	else if (!get_login_safe())
+		fputs("{\"ok\":0,\"err\":\"safe\",\"msg\":\"请从局域网或 VPN 登录后再更新订阅\"}", stream);
+	else if (!strcmp(op, "info") || !strcmp(op, "update")) {
+		if (!strcmp(op, "info"))
+			snprintf(cmd, sizeof(cmd), "/usr/bin/tw-mihomo-api info");
+		else if (!is_post)
+			snprintf(cmd, sizeof(cmd), "");
+		else {
+			slen = sub ? strlen(sub) : 0;
+			if (!sub || slen < 9 || slen > 2048 || strncmp(sub, "https://", 8) || strpbrk(sub, "\r\n\"'\\"))
+				snprintf(cmd, sizeof(cmd), "");
+			else if ((fd = mkstemp(tmp)) < 0 || !(fp = fdopen(fd, "w")))
+				snprintf(cmd, sizeof(cmd), "");
+			else {
+				fwrite(sub, 1, slen, fp);
+				fputc('\n', fp);
+				fclose(fp);
+				snprintf(cmd, sizeof(cmd), "/usr/bin/tw-mihomo-api update %s", tmp);
+			}
+		}
+		if (!cmd[0]) {
+			if (!is_post)
+				fputs("{\"ok\":0,\"err\":\"post\"}", stream);
+			else
+				fputs("{\"ok\":0,\"err\":\"url\",\"msg\":\"订阅地址必须是 https:// 开头，且不能包含引号或换行\"}", stream);
+		} else if ((fp = popen(cmd, "r")) != NULL) {
+			while ((len = fread(buf, 1, sizeof(buf), fp)) > 0)
+				fwrite(buf, 1, len, stream);
+			pclose(fp);
+		} else
+			fputs("{\"ok\":0,\"err\":\"exec\"}", stream);
+		if (strstr(cmd, tmp))
+			unlink(tmp);
+	} else
+		fputs("{\"ok\":0,\"err\":\"op\"}", stream);
+	init_cgi(NULL);
+}
+
+/*
  * padavan-tw：多台 AP 的 Wi-Fi 同步與統一管理（rc 的 tw_sync.c，docs/MULTI-AP.md 第 4 節）
  *
  *   POST /tw_ap_api.cgi  op=mode v=src|follow|off   這台的同步角色
@@ -4891,6 +4948,8 @@ struct mime_handler mime_handlers[] = {
 	{ "tw_ap_api.cgi*", "application/json", no_cache_IE, tw_oc_api_post, tw_ap_api_out, 1 },
 	/* padavan-tw：斷線自動處理的設定 */
 	{ "tw_bk_api.cgi*", "application/json", no_cache_IE, tw_oc_api_post, tw_bk_api_out, 1 },
+	/* Mihomo 订阅更新（仅局域网同源后台请求） */
+	{ "tw_mihomo_api.cgi*", "application/json", no_cache_IE, tw_oc_api_post, tw_mihomo_api_out, 1 },
 
 #if defined(APP_KUROSHIO)
 	/* padavan-tw：黑潮 DNS 管理 API 轉接與學習資料下載 */
