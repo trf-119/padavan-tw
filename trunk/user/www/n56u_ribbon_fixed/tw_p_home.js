@@ -17,7 +17,8 @@ function page_init() {
 	var dnsCard = U.card({ title: 'DNS', extra: '<a href="tw_internet.asp#dns">设置</a>', bodyId: 'hm-dns', body: U.stateBox('loading') });
 	var routerCard = U.card({ id: 'hm-router-card', title: '路由器负载', extra: '<a href="tw_system.asp">系统信息</a>', bodyId: 'hm-router', body: U.stateBox('loading') });
 	/* 一屏式仪表盘：压缩卡片高度并以三列瀑布流排列，趋势、流量、Wi‑Fi、设备、负载、DNS 同屏可见。 */
-	h += '<div class="tw-masonry hm-dashboard">' + trendsCard + internetCard + devicesCard + wifiCard + routerCard + dnsCard + '</div>';
+	/* 按“质量与设备 / 上网与无线 / 负载与 DNS”固定三列分组，紧凑且不会把卡片堆成高低两截。 */
+	h += '<div class="hm-dashboard"><div class="hm-col">' + trendsCard + devicesCard + '</div><div class="hm-col">' + internetCard + wifiCard + '</div><div class="hm-col">' + routerCard + dnsCard + '</div></div>';
 	/* 外出连回家：只有开着 WireGuard 服务器时才显示 */
 	if (hm_vpn_on()) h += U.card({ title: '外出连回家', extra: '<a href="tw_remote.asp#vpn">管理 VPN</a>', bodyId: 'hm-vpn', body: U.stateBox('loading') });
 	U.mount(h);
@@ -109,7 +110,7 @@ function hm_trends(r) {
 	var rows = (r.targets || []).filter(function (t) { return t.host && t.series && t.series.values && t.series.values.some(function (x) { return x != null; }); });
 	if (!rows.length) { el.innerHTML = U.stateBox('warming', r.warming_up ? '正在采集延迟与丢包数据，路由器完成校时后开始绘制 24 小时趋势' : '趋势数据正在采集，稍后自动更新'); return; }
 	var h = U.chart({ series: rows.map(function (t, i) { return { values: t.series.values, color: colors[i % colors.length], label: t.label }; }), step: rows[0].series.step, start: rows[0].series.start,
-		height: 132, min: 0, fmt: function (v) { return Math.round(v) + ' ms'; }, label: '24 小时延迟趋势' });
+		height: 102, min: 0, fmt: function (v) { return Math.round(v) + ' ms'; }, label: '24 小时延迟趋势' });
 	var loss = (r.targets || []).filter(function (t) { return t.host && t.loss && t.loss.values && t.loss.values.some(function (x) { return x > 0; }); });
 	if (loss.length) h += U.chart({ series: loss.map(function (t) { return { values: t.loss.values, color: '#E11D48', label: t.label + ' 丢包', area: true }; }), step: loss[0].loss.step, start: loss[0].loss.start,
 			height: 64, min: 0, fmt: function (v) { return U.num(v, 1) + ' %'; }, label: '24 小时丢包趋势' });
@@ -141,14 +142,7 @@ function hm_wan_now(r) {
 		h += U.metric({ label: '当前延迟', value: '--', href: 'tw_diag.asp#latency', ref: L && L.warming_up ? '数据收集中' : L && L.available !== false ? '连不到检测目标' : (L && L.reason == 'disabled' ? '延迟监测已关闭' : '这个固件没有延迟监测') });
 	}
 	h += '</div>';
-	if (r.series && r.series.down_kbps) {
-		var s = r.series, mbps = function (a) { return a.map(function (x) { return x == null ? null : x / 1000; }); };
-		h += U.chart({ series: [{ values: mbps(s.down_kbps), color: 'var(--down)', label: '下载', area: true }, { values: mbps(s.up_kbps || []), color: 'var(--up)', label: '上传' }],
-			step: s.step, start: s.start, height: 122, min: 0, guide: r.plan_down_kbps ? { value: r.plan_down_kbps / 1000, label: '方案 ' + U.rateText(r.plan_down_kbps) } : null,
-			fmt: function (v) { return U.num(v, v < 10 ? 1 : 0) + ' Mbps'; }, label: '24 小时互联网流量' });
-	} else {
-		h += U.stateBox('warming', '24 小时流量记录收集中');
-	}
+	/* 详细流量曲线保留在诊断与流量管理；总览保留实时值，把空间让给同屏信息密度。 */
 	var meta = [];
 	if (r.connected) meta.push((r.isp ? r.isp + ' ' : '') + (r.proto_label || '') + ' 已连接 ' + U.fmtDur(r.uptime_s));
 	if (r.ip4) meta.push((U.isPrivateIp(r.ip4) || U.isCgnatIp(r.ip4) ? '运营商给的地址 ' + r.ip4 + '（不是公网 IP）' : '公网 IP ' + r.ip4));
@@ -219,7 +213,7 @@ function hm_devices(r) {
 		U.metric({ label: '在线', value: on.length, unit: '台', href: 'tw_devices.asp' }) +
 		U.metric({ label: 'Wi-Fi', value: wifi, unit: '台', href: 'tw_devices.asp?filter=wifi' }) +
 		U.metric({ label: r.partial ? '有线或刚离开 Wi-Fi' : '有线', value: on.length - wifi, unit: '台', href: 'tw_devices.asp?filter=wired' }) + '</div>';
-	h += '<div class="hm-dev-list">' + on.slice(0, 3).map(hm_dev_row).join('') + '</div>';
+	h += '<div class="hm-dev-list">' + on.slice(0, 2).map(hm_dev_row).join('') + '</div>';
 	U.set('hm-dev', h);
 }
 function hm_dev_row(d) {
