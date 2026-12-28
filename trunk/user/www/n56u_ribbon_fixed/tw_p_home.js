@@ -104,17 +104,22 @@ function hm_toggle(id) {
 
 /* ---------- 互联网 ---------- */
 var HM_LAT = null;
+function hm_varies(values) { var v = (values || []).filter(function (x) { return x != null; }); return v.length > 1 && Math.max.apply(null, v) !== Math.min.apply(null, v); }
 function hm_latency(r) { HM_LAT = r; hm_trends(r); if (HM.dns) hm_dns(HM.dns); }
 /* 延迟、丢包以 24 小时趋势呈现；当前数值仅在图表摘要中辅助说明。 */
 function hm_trends(r) {
 	var U = TW, el = U.$('hm-trends-body'); if (!el) return;
 	if (!r || r.available === false) { el.innerHTML = U.stateBox('unavailable', r && r.reason == 'disabled' ? '延迟监测已关闭，暂时没有趋势数据' : '这个固件没有网络质量监测'); return; }
 	var colors = ['#2563EB', '#0D9488', '#D97706', '#7C3AED'];
-	var rows = (r.targets || []).filter(function (t) { return t.host && t.series && t.series.values && t.series.values.some(function (x) { return x != null; }); });
-	if (!rows.length) { el.innerHTML = U.stateBox('warming', r.warming_up ? '正在采集延迟与丢包数据，路由器完成校时后开始绘制 24 小时趋势' : '趋势数据正在采集，稍后自动更新'); return; }
-	var h = U.chart({ series: rows.map(function (t, i) { return { values: t.series.values, color: colors[i % colors.length], label: t.label }; }), step: rows[0].series.step, start: rows[0].series.start,
+	var rawRows = (r.targets || []).filter(function (t) { return t.host && t.series && t.series.values && t.series.values.some(function (x) { return x != null; }); });
+	var rows = rawRows.filter(function (t) { return hm_varies(t.series.values); });
+	var hasCurrent = (r.targets || []).some(function (t) { return t.host && t.current_ms != null; });
+	if (!rawRows.length && !hasCurrent) { el.innerHTML = U.stateBox('warming', r.warming_up ? '正在采集延迟与丢包数据，路由器完成校时后开始绘制 24 小时趋势' : '趋势数据正在采集，稍后自动更新'); return; }
+	var h = '';
+	if (rows.length) h += U.chart({ series: rows.map(function (t, i) { return { values: t.series.values, color: colors[i % colors.length], label: t.label }; }), step: rows[0].series.step, start: rows[0].series.start,
 		height: 84, min: 0, fmt: function (v) { return Math.round(v) + ' ms'; }, label: '24 小时延迟趋势' });
-	var loss = (r.targets || []).filter(function (t) { return t.host && t.loss && t.loss.values && t.loss.values.some(function (x) { return x > 0; }); });
+	else h += '<div class="hm-trend-note"><b>延迟保持平稳</b> · 当前没有变化趋势，出现波动后自动显示曲线。</div>';
+	var loss = (r.targets || []).filter(function (t) { return t.host && t.loss && hm_varies(t.loss.values) && t.loss.values.some(function (x) { return x > 0; }); });
 	if (loss.length) h += U.chart({ series: loss.map(function (t) { return { values: t.loss.values, color: '#E11D48', label: t.label + ' 丢包', area: true }; }), step: loss[0].loss.step, start: loss[0].loss.start,
 			height: 64, min: 0, fmt: function (v) { return U.num(v, 1) + ' %'; }, label: '24 小时丢包趋势' });
 	h += '<div class="hm-lat-grid">' + (r.targets || []).filter(function (t) { return t.host && t.current_ms != null; }).map(function (t) {
@@ -153,9 +158,11 @@ function hm_wan_now(r) {
 	/* 第一行右侧趋势卡：实时值在上，24 小时上下行趋势在下。 */
 	if (r.series && r.series.down_kbps) {
 		var s = r.series, mbps = function (a) { return a.map(function (x) { return x == null ? null : x / 1000; }); };
-		h += U.chart({ series: [{ values: mbps(s.down_kbps), color: 'var(--down)', label: '下载', area: true }, { values: mbps(s.up_kbps || []), color: 'var(--up)', label: '上传' }],
-			step: s.step, start: s.start, height: 52, min: 0, guide: r.plan_down_kbps ? { value: r.plan_down_kbps / 1000, label: '方案 ' + U.rateText(r.plan_down_kbps) } : null,
-			fmt: function (v) { return U.num(v, v < 10 ? 1 : 0) + ' Mbps'; }, label: '24 小时互联网流量趋势' });
+		var downV = mbps(s.down_kbps), upV = mbps(s.up_kbps || []);
+		if (hm_varies(downV) || hm_varies(upV)) h += U.chart({ series: [{ values: downV, color: 'var(--down)', label: '下载', area: true }, { values: upV, color: 'var(--up)', label: '上传' }],
+				step: s.step, start: s.start, height: 52, min: 0, guide: r.plan_down_kbps ? { value: r.plan_down_kbps / 1000, label: '方案 ' + U.rateText(r.plan_down_kbps) } : null,
+				fmt: function (v) { return U.num(v, v < 10 ? 1 : 0) + ' Mbps'; }, label: '24 小时互联网流量趋势' });
+		else h += '<div class="hm-trend-note"><b>流量平稳</b> · 当前没有变化趋势，有波动后自动显示曲线。</div>';
 	} else h += '<div class="tw-small tw-muted">24 小时流量趋势采集中</div>';
 	if (r.connected) {
 		var conn = '';
