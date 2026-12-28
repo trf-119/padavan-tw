@@ -1,5 +1,5 @@
 /* padavan 总览：网络现在好不好？要注意什幺？（docs/HANDOFF-UI.md 5.5） */
-var HM = { health: null, open: null, tick: 0, cpuHist: [], routerHist: [] };
+var HM = { health: null, open: null, tick: 0 };
 
 function page_init() {
 	var U = TW;
@@ -12,10 +12,7 @@ function page_init() {
 	/* 先回答“能不能上网、哪些设备在线、Wi-Fi 是否正常”，路由器底层指标放在后面。 */
 	var internetCard = U.card({ id: 'hm-internet-card', title: '实时流量与近 30 分钟趋势', extra: '<a href="internet.asp">连接设置</a>', bodyId: 'hm-wan', body: U.stateBox('loading') });
 	var devicesCard = U.card({ title: '在线设备', extra: '<a href="devices.asp">查看全部</a>', bodyId: 'hm-dev', body: U.stateBox('loading') });
-	var routerCard = U.card({ id: 'hm-router-card', title: '路由器负载', extra: '<a href="system.asp">系统信息</a>', bodyId: 'hm-router', body: U.stateBox('loading') });
-	/* 一屏式仪表盘：压缩卡片高度并以三列瀑布流排列，趋势、流量、Wi‑Fi、设备、负载、DNS 同屏可见。 */
-	/* 第一行路由器负载独立全宽；第二行实时流量趋势 + 在线设备。DNS、Wi‑Fi、网络质量嵌入顶部健康卡。 */
-	h += '<div class="hm-dashboard hm-router-row">' + routerCard + '</div>';
+	/* 顶部健康卡之后直接显示实时流量趋势与在线设备，总览不再显示路由器负载卡。 */
 	h += '<div class="hm-dashboard hm-trends-row">' + internetCard + devicesCard + '</div>';
 	/* 外出连回家：只有开着 WireGuard 服务器时才显示 */
 	if (hm_vpn_on()) h += U.card({ title: '外出连回家', extra: '<a href="remote.asp#vpn">管理 VPN</a>', bodyId: 'hm-vpn', body: U.stateBox('loading') });
@@ -25,7 +22,7 @@ function page_init() {
 	U.poll(function () {
 		var slow = (HM.tick++ % 6) == 0;	/* 每 30 秒更新一次的区块 */
 		var lat = slow ? U.api('latency').then(hm_latency) : Promise.resolve();
-		var jobs = [U.api('health').then(hm_health), lat.then(function () { return U.api('wan'); }).then(hm_wan_now), U.api('router').then(hm_router),
+		var jobs = [U.api('health').then(hm_health), lat.then(function () { return U.api('wan'); }).then(hm_wan_now),
 			U.api('roam').then(function (r) { AP.r = r; if (!AP.drag) hm_ap(); })];
 		if (slow) jobs.push(U.api('wifi').then(hm_wifi), U.api('devices').then(hm_devices), U.api('dns').then(hm_dns));
 		if (slow && hm_vpn_on()) jobs.push(U.api('vpn').then(hm_vpn));
@@ -153,42 +150,6 @@ function hm_wan_now(r) {
 		h += '<div class="hm-trend-note"><b>连接正常</b>' + (conn ? ' · ' + U.esc(conn) : '') + '</div>';
 	}
 	U.set('hm-wan', h);
-}
-
-/* ---------- 路由器 ---------- */
-function hm_router(r) {
-	var U = TW, g = U.guard(r);
-	if (g) { U.set('hm-router', g); return; }
-	var cpuSt = r.cpu_pct > 90 ? 'bad' : (r.cpu_pct > 75 ? 'warn' : '');
-	var newSample = false, now = Date.now() / 1000, last = HM.routerHist[HM.routerHist.length - 1];
-	if (!last || now - last.t >= 4) {
-		HM.routerHist.push({ t: now, cpu: r.cpu_pct == null ? null : Number(r.cpu_pct), mem: r.mem_used_pct == null ? null : Number(r.mem_used_pct) });
-		newSample = true;
-		while (HM.routerHist.length > 60 || (HM.routerHist.length && now - HM.routerHist[0].t > 300)) HM.routerHist.shift();
-	}
-	if (r.cpu_pct != null) {
-		if (newSample) HM.cpuHist.push({ t: now, v: Number(r.cpu_pct) });
-		while (HM.cpuHist.length > 60 || (HM.cpuHist.length && now - HM.cpuHist[0].t > 300)) HM.cpuHist.shift();
-	}
-	var cpuSeries = (r.cpu_series && r.cpu_series.values) ? r.cpu_series.values : HM.cpuHist.map(function (x) { return x.v; });
-	var memSeries = HM.routerHist.map(function (x) { return x.mem; }).filter(function (x) { return x != null; });
-	var usefulTrend = function (a) { var v = a.filter(function (x) { return x != null; }); return v.length > 1 && Math.max.apply(null, v) !== Math.min.apply(null, v) ? a : null; };
-	var cpuSpark = usefulTrend(cpuSeries), memSpark = memSeries.length > 1 ? memSeries : null;
-	var memSt = r.mem_used_pct > 90 ? 'bad' : (r.mem_used_pct > 80 ? 'warn' : '');
-	var ct = r.conntrack_count, cm = r.conntrack_max, ctp = ct && cm ? Math.round(ct / cm * 100) : null;
-	/* accel_conn＝[软件加速, 硬件加速] 的连接数，-1＝没开 */
-	var ac = r.accel_conn || [-1, -1], acn = Math.max(ac[0], 0) + Math.max(ac[1], 0);
-	var acs = ac[0] < 0 && ac[1] < 0 ? '' : '加速中 ' + U.num(acn) + ' 条';
-	var h = '<div class="tw-grid-metrics">';
-	h += U.metric({ label: cpuSpark ? 'CPU 使用率趋势' : 'CPU 使用率', value: r.cpu_pct == null ? '--' : r.cpu_pct, unit: r.cpu_pct == null ? '' : '%', state: cpuSt, ref: r.load ? '负载 ' + r.load.join(' / ') + (cpuSpark ? ' · 近 5 分钟' : (cpuSeries.length > 1 ? ' · 当前稳定' : ' · 采样中')) : '', spark: cpuSpark, sparkColor: 'var(--accent)' });
-	h += U.metric({ label: memSpark ? '内存占用趋势' : '内存占用', value: r.mem_used_pct == null ? '--' : r.mem_used_pct, unit: '%', state: memSt, ref: r.mem_total_kb ? '共 ' + U.fmtBytes(r.mem_total_kb * 1024) + (memSpark ? ' · 近 5 分钟' : (memSeries.length > 1 ? ' · 当前稳定' : ' · 采样中')) : '', spark: memSpark, sparkColor: 'var(--good)' });
-	h += '<div class="hm-router-side">';
-	h += U.metric({ label: '活跃连接数', value: ct == null ? '--' : U.num(ct), state: ctp > 90 ? 'bad' : (ctp > 75 ? 'warn' : ''), ref: (cm ? '上限 ' + U.num(cm) + (ctp != null ? '（' + ctp + ' %）' : '') : '') + (acs ? (cm ? ' · ' : '') + acs : '') });
-	if (r.temp_c != null) h += U.metric({ label: '温度', value: U.num(r.temp_c), unit: '°C', state: r.temp_c > 85 ? 'bad' : (r.temp_c > 75 ? 'warn' : '') });
-	h += '</div></div>';
-	U.set('hm-router', h);
-	var sub = TW.$('hm-sub');
-	if (sub) sub.textContent = U.unent(NV.productid) + ' · 已运行 ' + U.fmtUp(r.uptime_s) + ' · 固件 ' + U.unent(NV.firmver);
 }
 
 /* ---------- Wi-Fi ---------- */
