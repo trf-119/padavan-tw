@@ -171,11 +171,11 @@ function hm_router(r) {
 	if (!last || now - last.t >= 4) {
 		HM.routerHist.push({ t: now, cpu: r.cpu_pct == null ? null : Number(r.cpu_pct), mem: r.mem_used_pct == null ? null : Number(r.mem_used_pct), conn: r.conntrack_count == null ? null : Number(r.conntrack_count) });
 		newSample = true;
-		while (HM.routerHist.length > 360 || (HM.routerHist.length && now - HM.routerHist[0].t > 1800)) HM.routerHist.shift();
+		while (HM.routerHist.length > 60 || (HM.routerHist.length && now - HM.routerHist[0].t > 300)) HM.routerHist.shift();
 	}
 	if (r.cpu_pct != null) {
 		if (newSample) HM.cpuHist.push({ t: now, v: Number(r.cpu_pct) });
-		while (HM.cpuHist.length > 360 || (HM.cpuHist.length && now - HM.cpuHist[0].t > 1800)) HM.cpuHist.shift();
+		while (HM.cpuHist.length > 60 || (HM.cpuHist.length && now - HM.cpuHist[0].t > 300)) HM.cpuHist.shift();
 	}
 	var cpuSeries = (r.cpu_series && r.cpu_series.values) ? r.cpu_series.values : HM.cpuHist.map(function (x) { return x.v; });
 	var memSeries = HM.routerHist.map(function (x) { return x.mem; }).filter(function (x) { return x != null; });
@@ -188,8 +188,8 @@ function hm_router(r) {
 	var ac = r.accel_conn || [-1, -1], acn = Math.max(ac[0], 0) + Math.max(ac[1], 0);
 	var acs = ac[0] < 0 && ac[1] < 0 ? '' : '加速中 ' + U.num(acn) + ' 条';
 	var h = '<div class="tw-grid-metrics">';
-	h += U.metric({ label: cpuSpark ? 'CPU 使用率趋势' : 'CPU 使用率', value: r.cpu_pct == null ? '--' : r.cpu_pct, unit: r.cpu_pct == null ? '' : '%', state: cpuSt, ref: r.load ? '负载 ' + r.load.join(' / ') + (cpuSpark ? ' · 近 30 分钟' : (cpuSeries.length > 1 ? ' · 当前稳定' : ' · 采样中')) : '', spark: cpuSpark, sparkColor: 'var(--accent)' });
-	h += U.metric({ label: memSpark ? '内存占用趋势' : '内存占用', value: r.mem_used_pct == null ? '--' : r.mem_used_pct, unit: '%', state: memSt, ref: r.mem_total_kb ? '共 ' + U.fmtBytes(r.mem_total_kb * 1024) + (memSpark ? ' · 近 30 分钟' : (memSeries.length > 1 ? ' · 当前稳定' : ' · 采样中')) : '', spark: memSpark, sparkColor: 'var(--good)' });
+	h += U.metric({ label: cpuSpark ? 'CPU 使用率趋势' : 'CPU 使用率', value: r.cpu_pct == null ? '--' : r.cpu_pct, unit: r.cpu_pct == null ? '' : '%', state: cpuSt, ref: r.load ? '负载 ' + r.load.join(' / ') + (cpuSpark ? ' · 近 5 分钟' : (cpuSeries.length > 1 ? ' · 当前稳定' : ' · 采样中')) : '', spark: cpuSpark, sparkColor: 'var(--accent)' });
+	h += U.metric({ label: memSpark ? '内存占用趋势' : '内存占用', value: r.mem_used_pct == null ? '--' : r.mem_used_pct, unit: '%', state: memSt, ref: r.mem_total_kb ? '共 ' + U.fmtBytes(r.mem_total_kb * 1024) + (memSpark ? ' · 近 5 分钟' : (memSeries.length > 1 ? ' · 当前稳定' : ' · 采样中')) : '', spark: memSpark, sparkColor: 'var(--good)' });
 	h += U.metric({ label: connSpark ? '活跃连接趋势' : '活跃连接数', value: ct == null ? '--' : U.num(ct), state: ctp > 90 ? 'bad' : (ctp > 75 ? 'warn' : ''), ref: (cm ? '上限 ' + U.num(cm) + (ctp != null ? '（' + ctp + ' %）' : '') : '') + (acs ? (cm ? ' · ' : '') + acs : ''), spark: connSpark, sparkColor: 'var(--up)' });
 	h += U.metric({ label: '稳定运行', value: U.fmtUp(r.uptime_s), ref: '持续稳定运行' });
 	if (r.temp_c != null) h += U.metric({ label: '温度', value: U.num(r.temp_c), unit: '°C', state: r.temp_c > 85 ? 'bad' : (r.temp_c > 75 ? 'warn' : '') });

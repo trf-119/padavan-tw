@@ -182,7 +182,7 @@ function mh_render_connections(c) {
 		var upRate = last ? Math.max(0, up - last.up) * 8 / 1000 / dt : 0;
 		var downRate = last ? Math.max(0, down - last.down) * 8 / 1000 / dt : 0;
 		MH.rateHist.push({ t: now, count: list.length, up: upRate, down: downRate });
-		while (MH.rateHist.length > 180 || (MH.rateHist.length && now - MH.rateHist[0].t > 1800)) MH.rateHist.shift();
+		while (MH.rateHist.length > 60) MH.rateHist.shift();
 		MH.lastConn = { t: now, up: up, down: down };
 	}
 	mh_render_mode_trend();
@@ -202,7 +202,7 @@ function mh_render_mode_trend() {
 	var h = TW.chart({ series: [
 		{ values: hist.map(function (x) { return x.down; }), color: 'var(--down)', label: '下载', area: true },
 		{ values: hist.map(function (x) { return x.up; }), color: 'var(--up)', label: '上传' }
-	], step: step, start: hist[0].t, height: 54, min: 0, fmt: function (v) { var r = TW.fmtRate(v); return r.v + ' ' + r.u; }, label: '代理近 30 分钟流量趋势' });
+	], step: step, start: hist[0].t, height: 54, min: 0, fmt: function (v) { var r = TW.fmtRate(v); return r.v + ' ' + r.u; }, label: '代理实时流量趋势' });
 	if (Math.max.apply(null, counts) !== Math.min.apply(null, counts)) h += '<div class="tw-small tw-muted">活跃连接趋势：' + hist.slice(-12).map(function (x) { return x.count; }).join(' → ') + '</div>';
 	el.innerHTML = h;
 }
