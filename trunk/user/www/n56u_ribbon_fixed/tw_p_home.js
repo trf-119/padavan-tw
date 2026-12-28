@@ -72,7 +72,7 @@ function hm_health(r) {
 	if (HM.wifi) hm_wifi(HM.wifi);
 	if (HM_LAT) hm_trends(HM_LAT);
 
-	var n = r.notices || [];
+	var n = (r.notices || []).filter(function (x) { return !/Wi.?Fi.*信号弱/.test(x.title || ''); });
 	U.set('hm-notices', n.length ? '<div class="tw-notices" aria-label="值得注意">' + n.slice(0, 3).map(function (x) {
 		return '<a class="tw-notice" href="' + U.esc(x.href || '#') + '">' + U.dot(x.level) +
 			'<span class="tw-notice-text"><span class="tw-notice-title">' + U.esc(x.title) + '</span><span class="tw-notice-ev">' + U.esc(x.evidence || '') + '</span></span>' +
