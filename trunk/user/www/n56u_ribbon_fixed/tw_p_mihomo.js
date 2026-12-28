@@ -126,7 +126,7 @@ function mh_refresh(manual) {
 		for (var gn in p) if (Object.prototype.hasOwnProperty.call(p, gn) && p[gn] && p[gn].all && gn !== 'GLOBAL' && /手动|选择/.test(gn)) { selName = gn; node = p[gn].now || ''; break; }
 		var nodeInfo = p[node] || {};
 		if (box) box.innerHTML =
-			'<div class="mh-hero ok"><span class="mh-hero-ico">' + TW.icon('check', 24) + '</span><div class="mh-hero-text"><b>透明代理运行正常</b><span>连接小米的设备已自动分流，无需在每个设备上单独设置代理。</span></div><span class="tw-chip ok" id="mh-mode-now">' + TW.esc(mh_mode_name(MH.mode)) + '</span></div>' +
+			'<div class="mh-hero ok"><span class="mh-hero-ico">' + TW.icon('check', 24) + '</span><div class="mh-hero-text"><b>透明代理运行正常</b></div><span class="tw-chip ok" id="mh-mode-now">' + TW.esc(mh_mode_name(MH.mode)) + '</span></div>' +
 			'<div class="mh-facts"><div><small>当前出口节点</small><b title="' + TW.esc(node) + '">' + TW.esc(node || '未选择') + '</b><span>' + TW.esc(nodeInfo.type || '代理节点') + '</span></div>' +
 			'<div><small>工作模式</small><b>' + TW.esc(mh_mode_name(MH.mode)) + '</b><span>规则分流时境内直连、境外代理</span></div>' +
 			'<div><small>DNS 保护</small><b>Fake‑IP 已启用</b><span>局域网 DNS 自动进入 Mihomo</span></div></div>';
