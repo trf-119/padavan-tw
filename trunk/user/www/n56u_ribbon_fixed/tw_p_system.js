@@ -118,20 +118,17 @@ function sy_time_card() {
 	var U = TW, now = typeof uptimeStr == 'string' ? uptimeStr.split('(')[0] : '';
 	return U.card({ id: 'time', title: '时间', body: '<dl class="tw-kv"><dt>路由器时间</dt><dd>' + U.esc(now) + '</dd><dt>时区</dt><dd>' + U.esc(NV.tz == 'CCT-8' ? '北京（UTC+8）' : NV.tz) + '</dd>' +
 		'<dt>自动对时</dt><dd>' + U.esc([NV.ntp0, NV.ntp1].filter(Boolean).join('、') || '--') + '</dd></dl>' +
-		'<div class="tw-small tw-muted">时间会自动和国家时间与频率标准实验室（time.stdtime.gov.tw）同步。</div>' +
+		'<div class="tw-small tw-muted">时间会自动与 NTP 服务器 ' + U.esc([NV.ntp0, NV.ntp1].filter(Boolean).join('、') || '自动分配') + ' 同步。</div>' +
 		'<div class="tw-actions">' + U.button('时区与对时设置', { small: true, ghost: true, href: 'Advanced_System_Content.asp' }) + '</div>' });
 }
 
-/* ---------- 灯号、语言、电源 ---------- */
+/* ---------- 灯号与电源（本固件只提供简体中文，不再显示语言切换） ---------- */
 function sy_misc_card() {
 	var U = TW;
 	var b = '<label class="tw-switch"><input type="checkbox" id="sy-led"' + (NV.led != '0' ? ' checked' : '') + ' onchange="sy_led(this)"><span class="tw-track"></span>路由器灯号</label>' +
 		'<div class="tw-help" style="margin-top:-8px">放在卧室嫌亮可以关掉；不影响网络。</div>' +
-		'<div class="tw-field"><label for="select_lang">语言（原始设置页）</label><div class="tw-inline"><select id="select_lang" style="width:auto">' + LANG_OPTS + '</select>' +
-		'<input type="hidden" id="preferred_lang" value="' + U.esc(NV.lang) + '">' + U.button('切换', { small: true, onclick: 'submit_language()' }) + '</div>' +
-		'<div class="tw-help">新接口目前只有繁体中文；切换语言会影响「高级设置」里的原始页面。</div></div>' +
 		'<hr class="tw-sep"><div class="tw-actions">' + U.button('重启', { icon: 'restart', onclick: 'TW.rebootRouter()' }) + U.button('关机', { icon: 'power', onclick: 'shutdown()' }) + U.button('注销', { onclick: 'logout()' }) + '</div>';
-	return U.card({ id: 'led', title: '灯号、语言与电源', body: b });
+	return U.card({ id: 'led', title: '灯号与电源', body: b });
 }
 function sy_led(el) {
 	var v = el.checked ? '1' : '0';
