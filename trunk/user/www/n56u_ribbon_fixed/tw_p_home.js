@@ -231,7 +231,7 @@ function hm_devices(r) {
 		U.metric({ label: '在线', value: on.length, unit: '台', href: 'tw_devices.asp' }) +
 		U.metric({ label: 'Wi-Fi', value: wifi, unit: '台', href: 'tw_devices.asp?filter=wifi' }) +
 		U.metric({ label: r.partial ? '有线/暂离' : '有线', value: on.length - wifi, unit: '台', href: 'tw_devices.asp?filter=wired' }) + '</div>';
-	h += '<div class="hm-dev-list">' + on.slice(0, 1).map(hm_dev_row).join('') + '</div>';
+	h += '<div class="hm-dev-list">' + on.slice(0, 3).map(hm_dev_row).join('') + '</div>';
 	U.set('hm-dev', h);
 }
 function hm_dev_row(d) {
