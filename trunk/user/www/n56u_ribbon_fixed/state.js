@@ -253,6 +253,7 @@ function tw_icon(name, size){
 		devices: '<rect x="3" y="4" width="13" height="10" rx="2"/><rect x="15" y="9" width="6" height="11" rx="1"/><path d="M7 18h5"/>',
 		router: '<rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 16.5h.01"/><path d="M12 13V8"/><path d="M8.5 6a5 5 0 0 1 7 0"/>',
 		gauge: '<path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/>',
+		plugin: '<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/><path d="M17 17h.01"/>',
 		search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
 		sliders: '<path d="M4 6h10"/><path d="M18 6h2"/><circle cx="16" cy="6" r="2"/><path d="M4 12h4"/><path d="M12 12h8"/><circle cx="10" cy="12" r="2"/><path d="M4 18h12"/><circle cx="18" cy="18" r="2"/>',
 		more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'
@@ -735,7 +736,7 @@ var tw_nav_items = [
 	['ap', 'tw_ap.asp', '多台 AP', 'router'],
 	['internet', 'tw_internet.asp', '互联网', 'globe'],
 	['remote', 'tw_remote.asp', '远程与分享', 'vpn'],
-	['plugins', 'tw_plugins.asp', '插件中心', 'plus'],
+	['plugins', 'tw_plugins.asp', '插件中心', 'plugin'],
 	['mihomo', 'tw_mihomo.asp', 'Mihomo', 'globe'],
 	['diag', 'tw_diag.asp', '诊断', 'search'],
 	['system', 'tw_system.asp', '系统', 'gear'],
