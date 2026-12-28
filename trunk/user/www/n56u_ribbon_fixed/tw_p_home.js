@@ -50,7 +50,7 @@ function hm_health(r) {
 	var U = TW, g = U.guard(r);
 	if (g) { U.set('hm-health', g); return; }
 	HM.health = r;
-	var h = U.conclusion({ state: r.level, title: r.headline, sub: r.partial ? (r.has_latency ? '依设备、Wi-Fi、连接、延迟与 DNS 的数据判断；详细记录在「诊断」页' : '依路由器现有的数据判断（延迟数据还没有，详细记录在「诊断」页）') : '' });
+	var h = U.conclusion({ state: r.level, title: r.headline });
 	/* 一眼看懂：把最重要的四个结论做成可视化状态块，点一下进入对应详情。 */
 	var segs = {}, glance = [['internet', '上网', 'tw_internet.asp'], ['wifi', 'Wi-Fi', 'tw_wifi.asp'], ['device', '在线设备', 'tw_devices.asp'], ['router', '路由器', 'tw_system.asp']];
 	(r.segments || []).forEach(function (s) { segs[s.id] = s; });
