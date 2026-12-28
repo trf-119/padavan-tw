@@ -2106,10 +2106,14 @@ body, body.body_iframe {
 .hm-quality-values { grid-column: 1 / -1; grid-row: 2; width: 100%; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 .hm-quality-item { padding: 3px 6px; }
 
-/* 路由器负载：CPU、内存趋势与连接数、温度四项等宽，两个趋势图使用相同高度。 */
-#hm-router-card > .tw-card-body > .tw-grid-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 8px; }
+/* 路由器负载：CPU、内存两张等宽趋势卡铺满高度；连接数与温度在右侧上下叠放，消除无内容的底部空白。 */
+#hm-router-card > .tw-card-body > .tw-grid-metrics { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(260px, .82fr) !important; gap: 8px; align-items: stretch; }
 #hm-router-card .tw-metric { min-width: 0; padding: 9px 11px; }
-#hm-router-card > .tw-card-body .tw-metric .tw-spark { height: 25px; margin-top: 2px; }
+#hm-router-card > .tw-card-body > .tw-grid-metrics > .tw-metric { justify-content: center; }
+#hm-router-card > .tw-card-body .tw-metric .tw-spark { height: 54px; margin-top: 3px; }
+#hm-router-card .hm-router-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+#hm-router-card .hm-router-side .tw-metric { flex: 1 1 0; min-height: 0; padding: 4px 11px; justify-content: center; }
+#hm-router-card .hm-router-side .tw-metric-value { font-size: 20px; }
 #hm-router-card .tw-metric-ref { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* 不再把底部两张卡强行拉满整屏高度：内容决定合理高度，两张卡只保持彼此等高。 */
@@ -2123,6 +2127,8 @@ body, body.body_iframe {
 }
 @media (max-width: 1150px) {
   #hm-router-card > .tw-card-body > .tw-grid-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  #hm-router-card .hm-router-side { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #hm-router-card .hm-router-side .tw-metric { padding: 8px 11px; }
 }
 @media (max-width: 900px) {
   #hm-health > .hm-inline-status { grid-template-columns: 1fr; }
