@@ -201,7 +201,8 @@ function mh_render_groups(p) {
 		var row = '<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin:10px 0"><select id="mh-sel-' + i + '" style="width:100%;min-width:0">' + opts + '</select>' +
 			'<div style="white-space:nowrap"><button type="button" class="tw-btn tw-btn-sm" onclick="mh_switch(' + i + ')">切换</button> ' +
 			'<button type="button" class="tw-btn tw-btn-sm" onclick="mh_delay(' + i + ')">测延迟</button> ' +
-			'<button type="button" class="tw-btn tw-btn-sm" id="mh-delay-all-' + i + '" onclick="mh_delay_all(' + i + ')">全部测延迟</button></div></div>' +
+			'<button type="button" class="tw-btn tw-btn-sm" id="mh-delay-all-' + i + '" onclick="mh_delay_all(' + i + ',false)">全部测延迟</button> ' +
+			'<button type="button" class="tw-btn tw-btn-sm tw-btn-primary" id="mh-auto-' + i + '" onclick="mh_delay_all(' + i + ',true)">自动选最快</button></div></div>' +
 			'<div class="tw-small tw-muted">当前：<b>' + TW.esc(g.now || '--') + '</b>　延迟：<span id="mh-lat-' + i + '">--</span>　<span id="mh-delay-all-status-' + i + '"></span></div>';
 		if (i === 0) h += '<div style="margin-bottom:12px">' + row + '</div>';
 		else h += '<details style="border-top:1px solid var(--line,#e5e7eb);padding:8px 0"' + open + '><summary style="cursor:pointer"><b>' + TW.esc(name) + '</b>　<span class="tw-small tw-muted">' + TW.esc(g.now || '') + '</span></summary>' + row + '</details>';
@@ -232,12 +233,13 @@ function mh_delay(i) {
 }
 
 /* 全部测延迟：小并发分批执行，避免同时向路由器发上百个请求；结果直接写回对应选项。 */
-function mh_delay_all(i) {
+function mh_delay_all(i, auto) {
 	var btn = TW.$('mh-delay-all-' + i), out = TW.$('mh-delay-all-status-' + i), sel = TW.$('mh-sel-' + i);
+	var autoBtn = TW.$('mh-auto-' + i), bestNode = '', bestDelay = 1e12;
 	var group = MH.groups[i], g = MH.proxyMap && MH.proxyMap[group];
-	if (!btn || !out || !sel || !g || !g.all || !g.all.length || btn.disabled) return;
+	if (!btn || !out || !sel || !g || !g.all || !g.all.length || btn.disabled || (auto && autoBtn && autoBtn.disabled)) return;
 	var queue = g.all.slice(), total = queue.length, done = 0, ok = 0, active = 0, limit = 5;
-	btn.disabled = true; btn.textContent = '测试中…';
+	btn.disabled = true; if (autoBtn) autoBtn.disabled = true; btn.textContent = '测试中…';
 	function setOption(name, suffix) {
 		for (var k = 0; k < sel.options.length; k++) if (sel.options[k].value === name) {
 			var base = sel.options[k].getAttribute('data-label') || name;
@@ -247,16 +249,25 @@ function mh_delay_all(i) {
 	}
 	function progress() { out.textContent = '已完成 ' + done + ' / ' + total + '，可用 ' + ok + ' 个'; }
 	function finish() {
-		btn.disabled = false; btn.textContent = '重新测全部';
-		out.innerHTML = '<span class="tw-chip ok">完成</span> 可用 ' + ok + ' / ' + total + ' 个节点';
-		if (TW.toast) TW.toast('全部节点测试完成：可用 ' + ok + ' 个', ok ? 'ok' : 'warn');
+		btn.disabled = false; btn.textContent = '重新测全部'; if (autoBtn) autoBtn.disabled = false;
+		if (auto && bestNode) {
+			out.innerHTML = '<span class="tw-chip info">正在自动切换</span> 最快可用节点延迟 ' + bestDelay + ' ms';
+			mh_request('PUT', '/proxies/' + encodeURIComponent(group), { name: bestNode }).then(function () {
+				out.innerHTML = '<span class="tw-chip ok">已自动选择最快</span> ' + TW.esc(bestNode) + ' · ' + bestDelay + ' ms';
+				if (TW.toast) TW.toast('已切换到最快可用节点', 'ok');
+				setTimeout(function () { mh_refresh(false); }, 700);
+			}).catch(function (e) { out.innerHTML = '<span class="tw-chip bad">切换失败</span> ' + TW.esc(e.message || ''); });
+		} else {
+			out.innerHTML = '<span class="tw-chip ok">完成</span> 可用 ' + ok + ' / ' + total + ' 个节点';
+			if (TW.toast) TW.toast(auto ? '没有可自动切换的可用节点' : '全部节点测试完成：可用 ' + ok + ' 个', ok ? 'ok' : 'warn');
+		}
 	}
 	function launch() {
 		while (active < limit && queue.length) {
 			(function (name) {
 				active++; setOption(name, '测试中…'); progress();
 				mh_request('GET', '/proxies/' + encodeURIComponent(name) + '/delay?timeout=4500&url=' + encodeURIComponent('https://www.gstatic.com/generate_204')).then(function (r) {
-					if (r && r.delay) { ok++; setOption(name, r.delay + ' ms'); } else setOption(name, '不可用');
+					if (r && r.delay) { ok++; setOption(name, r.delay + ' ms'); if (r.delay < bestDelay) { bestDelay = r.delay; bestNode = name; } } else setOption(name, '不可用');
 				}).catch(function () { setOption(name, '超时/不可用'); }).then(function () {
 					active--; done++; progress();
 					if (done >= total) finish(); else launch();
