@@ -1621,6 +1621,7 @@ body, body.body_iframe {
 .tw-main:has(.hm-dashboard) .tw-head { margin-bottom: 0; }
 .tw-main:has(.hm-dashboard) > .tw-notices, .tw-main:has(.hm-dashboard) #hm-notices { margin: 0; }
 #hm-notices:not(:empty) { margin-top: 10px; }
+#hm-notices:empty { display: none; }
 #hm-notices .tw-notice { padding: 8px 12px; min-height: 38px; }
 @media (min-width: 1100px) and (min-height: 700px) {
   .tw-main:has(.hm-dashboard) { padding-top: 16px; padding-bottom: 18px; }
@@ -1716,8 +1717,8 @@ body, body.body_iframe {
 .hm-lat-item span { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hm-lat-item b { font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .hm-lat-item b small { font-size: 10px; font-weight: 500; color: var(--muted); }
-#hm-health { padding-top: 11px; padding-bottom: 11px; }
-.tw-main:has(.hm-dashboard) { padding-top: 10px; }
+#hm-health { padding-top: 9px; padding-bottom: 9px; }
+.tw-main:has(.hm-dashboard) { padding-top: 6px; }
 @media (max-width: 1150px) and (min-width: 801px) {
   .hm-dashboard.hm-common-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -1741,4 +1742,53 @@ body, body.body_iframe {
 @media (max-width: 900px) {
   .tw-adv { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
   .tw-adv > .tw-card { margin: 0 !important; padding: 14px 16px; }
+}
+
+/* 总览最终排版：每行严格两张宽卡片。利用横向空间压缩高度，三行仍能落在一屏。 */
+.hm-dashboard.hm-trends-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hm-dashboard.hm-common-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.hm-dashboard > .tw-card { padding: 12px 15px; gap: 6px; }
+.hm-dashboard .tw-legend { display: none; }
+
+/* 网络质量：左边趋势图，右边四个目标延迟与整体结论。 */
+#hm-trends > .tw-card-body { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-rows: auto auto; gap: 6px 12px; align-items: center; }
+#hm-trends .tw-chart { grid-column: 1; grid-row: 1 / 3; min-width: 0; }
+#hm-trends .hm-lat-grid { grid-column: 2; grid-row: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+#hm-trends .hm-trend-note { grid-column: 2; grid-row: 2; align-self: stretch; display: flex; align-items: center; }
+.hm-dashboard .hm-lat-item { padding: 4px 7px; border-radius: 9px; }
+.hm-dashboard .hm-lat-item b { font-size: 13px; }
+
+/* 实时流量：上面一行三项实时指标，下面左侧趋势图、右侧连接状态。 */
+#hm-internet-card > .tw-card-body { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(175px, 1fr); gap: 6px 10px; align-items: center; }
+#hm-internet-card > .tw-card-body > .tw-grid-metrics { grid-column: 1 / -1; grid-row: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+#hm-internet-card > .tw-card-body > .tw-chart { grid-column: 1; grid-row: 2; min-width: 0; }
+#hm-internet-card > .tw-card-body > .hm-trend-note { grid-column: 2; grid-row: 2; align-self: stretch; display: flex; align-items: center; }
+#hm-internet-card > .tw-card-body > .tw-small { grid-column: 1 / -1; }
+#hm-internet-card .tw-metric { padding: 6px 8px; border-radius: 11px; }
+#hm-internet-card .tw-metric-value { font-size: 18px; }
+#hm-internet-card .tw-metric-label { font-size: 11.5px; }
+
+/* 第二行：设备与 Wi-Fi 两张宽卡，保持等高。 */
+.hm-common-grid > #hm-dev > .tw-card-body,
+.hm-common-grid > #hm-wifi > .tw-card-body { gap: 6px; }
+.hm-common-grid > #hm-dev > .tw-card-body { height: 100%; justify-content: space-between; }
+.hm-common-grid #hm-dev .tw-metric,
+.hm-common-grid #hm-wifi .tw-metric { padding: 7px 9px; }
+.hm-common-grid .tw-table th { padding: 4px 8px; }
+.hm-common-grid .tw-table td { padding: 5px 8px; }
+.hm-common-grid .tw-notice { padding: 4px 0; min-height: 32px; }
+
+/* 第三行：路由器四项指标一排显示，DNS 等比等高并居中。 */
+#hm-router-card > .tw-card-body > .tw-grid-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 6px; }
+#hm-router-card .tw-metric { padding: 7px 8px; }
+#hm-router-card .tw-metric-label { font-size: 11.5px; }
+#hm-router-card .tw-metric-value { font-size: 18px; }
+#hm-router-card .tw-metric-ref { font-size: 11px; }
+@media (max-width: 1150px) and (min-width: 801px) {
+  #hm-router-card > .tw-card-body > .tw-grid-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 800px) {
+  .hm-dashboard.hm-trends-row, .hm-dashboard.hm-common-grid { grid-template-columns: 1fr; }
+  #hm-trends > .tw-card-body, #hm-internet-card > .tw-card-body { display: flex; }
+  #hm-router-card > .tw-card-body > .tw-grid-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 }

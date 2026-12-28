@@ -118,7 +118,7 @@ function hm_trends(r) {
 	h += '<div class="hm-lat-grid">' + (r.targets || []).filter(function (t) { return t.host && t.current_ms != null; }).map(function (t) {
 		return '<div class="hm-lat-item"><span>' + U.esc(t.label) + '</span><b>' + U.num(t.current_ms, 1) + '<small> ms</small></b></div>';
 	}).join('') + '</div>';
-	h += '<div class="hm-trend-note"><b>整体丢包 ' + U.num(r.loss_pct || 0, 1) + '%</b> · 延迟或丢包明显升高时，趋势线会同步变化，可点击“详细诊断”定位。</div>';
+	h += '<div class="hm-trend-note"><b>整体丢包 ' + U.num(r.loss_pct || 0, 1) + '%</b> · 趋势异常时查看详细诊断</div>';
 	el.innerHTML = h;
 }
 function hm_wan_now(r) {
@@ -154,9 +154,9 @@ function hm_wan_now(r) {
 			fmt: function (v) { return U.num(v, v < 10 ? 1 : 0) + ' Mbps'; }, label: '24 小时互联网流量趋势' });
 	} else h += '<div class="tw-small tw-muted">24 小时流量趋势采集中</div>';
 	if (r.connected) {
-		var conn = (r.proto_label || '已连接') + ' · 已连接 ' + U.fmtDur(r.uptime_s);
-		if (r.ip4) conn += ' · ' + (U.isPrivateIp(r.ip4) || U.isCgnatIp(r.ip4) ? '内网地址 ' : '公网 IP ') + r.ip4;
-		h += '<div class="hm-trend-note"><b>连接正常</b> · ' + U.esc(conn) + '</div>';
+		var conn = '';
+		if (r.ip4) conn = (U.isPrivateIp(r.ip4) || U.isCgnatIp(r.ip4) ? '内网地址 ' : '公网 IP ') + r.ip4;
+		h += '<div class="hm-trend-note"><b>连接正常</b>' + (conn ? ' · ' + U.esc(conn) : '') + '</div>';
 	}
 	U.set('hm-wan', h);
 }
