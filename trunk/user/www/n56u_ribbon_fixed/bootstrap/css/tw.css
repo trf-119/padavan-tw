@@ -1782,7 +1782,8 @@ body, body.body_iframe {
 .hm-common-grid .tw-notice { padding: 4px 0; min-height: 32px; }
 
 /* 第三行：路由器四项指标一排显示，DNS 等比等高并居中。 */
-#hm-router-card > .tw-card-body > .tw-grid-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 6px; }
+#hm-router-card > .tw-card-body > .tw-grid-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 8px; }
+#hm-router-card .tw-metric { min-width: 0; }
 #hm-router-card .tw-metric { padding: 7px 8px; }
 #hm-router-card .tw-metric-label { font-size: 11.5px; }
 #hm-router-card .tw-metric-value { font-size: 18px; }
