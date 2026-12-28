@@ -1976,13 +1976,13 @@ body, body.body_iframe {
 .hm-dns-inline { grid-column: 2; grid-row: 2; min-width: 0; }
 .hm-dns-embedded { display: flex; align-items: center; gap: 11px; padding: 8px 11px; border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--line)); border-radius: 13px; background: color-mix(in srgb, var(--surface) 82%, var(--accent-soft)); min-width: 0; }
 .hm-dns-inline-title { flex: none; height: 26px; padding: 0 9px; border-radius: 8px; background: var(--accent); color: #fff; font-size: 11.5px; font-weight: 750; display: inline-flex; align-items: center; letter-spacing: .04em; }
-.hm-dns-embedded .hm-dns-layout { flex: 1; grid-template-columns: minmax(0, 1.45fr) minmax(130px, .72fr); gap: 5px 12px; }
+.hm-dns-embedded .hm-dns-layout { flex: 1; grid-template-columns: minmax(0, 1.12fr) minmax(175px, .96fr); gap: 5px 10px; }
 .hm-dns-embedded .hm-dns-primary { gap: 2px; }
 .hm-dns-embedded .hm-dns-primary .tw-inline { font-size: 13.5px; }
 .hm-dns-embedded .hm-dns-row { font-size: 11.5px; grid-template-columns: 52px minmax(0, 1fr); gap: 5px; }
 .hm-dns-embedded .hm-dns-side { flex-direction: row; align-items: center; justify-content: flex-end; gap: 9px; }
 .hm-dns-embedded .hm-dns-latency { text-align: right; }
-.hm-dns-embedded .hm-dns-latency small { font-size: 9.5px; }
+.hm-dns-embedded .hm-dns-latency small { font-size: 9.5px; white-space: nowrap; }
 .hm-dns-embedded .hm-dns-latency b { font-size: 18px; }
 .hm-dns-embedded .hm-dns-buttons .tw-btn-sm { min-height: 27px; padding: 0 8px; }
 .hm-dns-embedded > .tw-small, .hm-dns-embedded > .tw-partial { display: none; }
@@ -2000,16 +2000,16 @@ body, body.body_iframe {
 }
 
 /* DNS 与 Wi-Fi 并排嵌入顶部健康卡；在线设备独立铺满第三行。 */
-.hm-inline-status { grid-column: 2; grid-row: 2; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 8px; min-width: 0; }
+.hm-inline-status { grid-column: 2; grid-row: 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; min-width: 0; align-items: stretch; }
 .hm-inline-status .hm-dns-inline { grid-column: auto; grid-row: auto; min-width: 0; }
-.hm-wifi-inline { min-width: 0; }
-.hm-wifi-embedded { display: flex; align-items: center; gap: 9px; padding: 8px 10px; min-height: 60px; box-sizing: border-box; border: 1px solid color-mix(in srgb, var(--good) 24%, var(--line)); border-radius: 13px; background: color-mix(in srgb, var(--surface) 84%, var(--good-soft)); }
+.hm-wifi-inline { min-width: 0; display: flex; }
+.hm-wifi-embedded { display: flex; align-items: center; gap: 9px; padding: 8px 10px; min-height: 60px; box-sizing: border-box; border: 1px solid color-mix(in srgb, var(--good) 24%, var(--line)); border-radius: 13px; background: color-mix(in srgb, var(--surface) 84%, var(--good-soft)); width: 100%; }
 .hm-wifi-inline-title { flex: none; height: 26px; padding: 0 8px; border-radius: 8px; background: var(--good); color: #fff; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .hm-wifi-inline-title .tw-ico { width: 13px; height: 13px; }
-.hm-wifi-bands { flex: 1; min-width: 0; display: grid; gap: 3px; }
-.hm-wifi-band { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; white-space: nowrap; }
+.hm-wifi-bands { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.hm-wifi-band { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; white-space: nowrap; padding: 4px 7px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); min-width: 0; }
 .hm-wifi-band span { color: var(--muted); font-size: 10.5px; }
-.hm-wifi-band b { font-size: 11px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; }
+.hm-wifi-band b { font-size: 11.5px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .hm-wifi-total { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 650; color: var(--good); white-space: nowrap; }
 .hm-dashboard.hm-common-grid { grid-template-columns: 1fr; }
 .hm-common-grid > #hm-dev .hm-dev-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 12px; }
