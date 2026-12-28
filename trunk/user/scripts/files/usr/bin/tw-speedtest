@@ -1,0 +1,52 @@
+#!/bin/sh
+# Lightweight router-side broadband test for the CR660x diagnostics page.
+RESULT=/tmp/tw-speedtest-result.json
+LOCK=/tmp/tw-speedtest.lock
+UPFILE=/tmp/tw-speedtest-up.bin
+
+status() {
+	if [ -r "$RESULT" ]; then cat "$RESULT"; else echo '{"ok":true,"available":true,"running":false,"last":null}'; fi
+}
+
+run_test() {
+	if ! mkdir "$LOCK" 2>/dev/null; then
+		echo '{"ok":false,"err":"busy","msg":"已有测速任务正在进行"}'
+		return
+	fi
+	echo '{"ok":true,"available":true,"running":true,"last":null}' > "$RESULT"
+	trap 'rm -f "$UPFILE"; rmdir "$LOCK" 2>/dev/null' 0
+
+	# 下载：阿里云开源镜像，最多 8 秒；即使到达时限，curl 的平均速率仍然有效。
+	dout=$(curl -4 -L -sS --connect-timeout 5 --max-time 8 -o /dev/null -w '%{http_code} %{speed_download} %{time_starttransfer}' 'https://mirrors.aliyun.com/ubuntu/ls-lR.gz' 2>/dev/null)
+	drc=$?
+
+	# 上传：6 MB 临时零数据发送到 Cloudflare 测速端点，最多 8 秒。
+	dd if=/dev/zero of="$UPFILE" bs=65536 count=96 2>/dev/null
+	uout=$(curl -4 -sS --connect-timeout 5 --max-time 8 -X POST -H 'Content-Type: application/octet-stream' --data-binary @"$UPFILE" -o /dev/null -w '%{http_code} %{speed_upload} %{time_total}' 'https://speed.cloudflare.com/__up' 2>/dev/null)
+	urc=$?
+	rm -f "$UPFILE"
+
+	vals=$(awk -v d="$dout" -v drc="$drc" -v u="$uout" -v urc="$urc" 'BEGIN {
+		split(d, a, " "); split(u, b, " ");
+		down=(a[1] ~ /^[0-9]+$/ && a[1] != "000") ? a[2] * 8 / 1000 : 0;
+		up=(b[2] ~ /^[0-9.]+$/) ? b[2] * 8 / 1000 : 0;
+		lat=(a[3] ~ /^[0-9.]+$/) ? a[3] * 1000 : 0;
+		ok=(down > 0);
+		printf "%.0f %.0f %.0f %d", down, up, lat, ok;
+	}')
+	set -- $vals
+	down=$1; up=$2; lat=$3; ok=$4; now=$(date +%s)
+	if [ "$ok" = "1" ]; then
+		printf '{"ok":true,"available":true,"running":false,"last":{"ts":%s,"down_kbps":%s,"up_kbps":%s,"latency_ms":%s,"server":"阿里云镜像 / Cloudflare","down_code":"%s","up_code":"%s"}}\n' "$now" "$down" "$up" "$lat" "$(echo "$dout" | cut -d' ' -f1)" "$(echo "$uout" | cut -d' ' -f1)" > "$RESULT.new"
+		mv -f "$RESULT.new" "$RESULT"
+		cat "$RESULT"
+	else
+		echo '{"ok":false,"available":true,"running":false,"err":"network","msg":"路由器无法连接测速服务，请检查 WAN"}'
+	fi
+}
+
+case "$1" in
+	status) status ;;
+	run) run_test ;;
+	*) echo '{"ok":false,"err":"op"}' ;;
+esac

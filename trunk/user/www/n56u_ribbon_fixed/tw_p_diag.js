@@ -17,7 +17,7 @@ function page_init() {
 	dg_bpdu_load();
 	if (TW.qs('run') == '1') dg_run();
 	U.poll(function () { return Promise.all([U.api('latency').then(function (r) { DG.lat = r; dg_lat(); dg_ww_state(); }), U.api('events').then(dg_events)]); }, 30000);
-	U.api('speedtest').then(dg_speed);
+	dg_speed_load();
 }
 
 /* ---------- 断线自动重新连接（tw_wan_watch、tw_wan_watch_sec；rc 的 tw_stats.c，状态在 latency 的 wan_watch） ---------- */
@@ -223,8 +223,8 @@ function dg_events(r) {
 function dg_speed(r) {
 	var U = TW;
 	if (!r || r.available === false) {
-		U.set('dg-speed', U.stateBox('unavailable', '路由器不提供测速（路由器自己测会受 CPU 限制，测不出方案的真实速度）') +
-			'<p class="tw-small">现在可以在电脑用 <b>Speedtest.net</b> 或运营商的测速网站，用网线接路由器测，结果最准。</p>');
+		U.set('dg-speed', U.stateBox('unavailable', r && r.msg || '路由器测速后端未就绪，请刷入新版固件') +
+			'<p class="tw-small">也可以用电脑或手机连接路由器，在 <b>Speedtest.net</b> 或运营商测速网站测试。</p>');
 		return;
 	}
 	var h = '';
@@ -234,12 +234,24 @@ function dg_speed(r) {
 			U.metric({ label: '上传', value: U.fmtRate(r.last.up_kbps).v, unit: U.fmtRate(r.last.up_kbps).u, state: 'up' }) +
 			U.metric({ label: '延迟', value: r.last.latency_ms, unit: 'ms' }) + '</div><div class="tw-small tw-muted">' + U.fmtTime(r.last.ts, true) + ' · ' + U.esc(r.last.server || '') + '</div>';
 	} else h += U.stateBox('empty', '还没有测过');
-	h += '<div class="tw-actions">' + U.button('开始测速', { onclick: 'dg_speed_run()', disabled: !!r.running }) + '<span class="tw-cost">约 20 秒，期间网络会被占满</span></div>';
+	h += '<div class="tw-actions">' + U.button('路由器开始测速', { onclick: 'dg_speed_run()', disabled: !!r.running }) + '<span class="tw-cost">约 15～20 秒，期间网络会被占满</span></div>';
+	h += '<p class="tw-small tw-muted">由路由器本机直接测试，结果会受 MIPS CPU 解密性能影响；手机或电脑测速可能更高，适合比较升级前后的相对变化。</p>';
 	U.set('dg-speed', h);
 }
+function dg_speed_req(post) {
+	var target = new URL('/tw_mihomo_api.cgi?op=' + (post ? 'run' : 'status'), location.href);
+	target.username = ''; target.password = '';
+	var opt = { method: post ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store', headers: { 'X-TW-Request': '1' } };
+	if (post) { opt.headers['Content-Type'] = 'application/x-www-form-urlencoded'; opt.body = 'op=run'; }
+	return fetch(target.href, opt).then(function (r) { return r.text().then(function (t) { var j; try { j = JSON.parse(t); } catch (e) { throw new Error('测速后端返回异常'); } if (!r.ok || !j.ok) throw new Error(j.msg || j.err || '测速失败'); return j; }); });
+}
+function dg_speed_load() { dg_speed_req(false).then(dg_speed, function (e) { dg_speed({ available: false, msg: e.message }); }); }
 function dg_speed_run() {
-	TW.dialog({ title: '开始测速？', ok: '开始', impacts: ['约 20 秒，期间网络带宽会被占满', '家人正在视频或玩游戏时会卡'] }).then(function (y) {
+	TW.dialog({ title: '路由器开始测速？', ok: '开始', impacts: ['约 15～20 秒，期间网络带宽会被占满', '家人正在视频或玩游戏时会卡', '测速由路由器 CPU 执行，结果用于相对比较'] }).then(function (y) {
 		if (!y) return;
-		TW.api('speedtest', { run: 1 }).then(dg_speed);
+		TW.set('dg-speed', TW.stateBox('loading', '路由器正在测速：下载 → 上传 → 计算延迟，请稍候…'));
+		dg_speed_req(true).then(function (r) { dg_speed(r); TW.toast('路由器测速完成', 'ok'); }, function (e) {
+			TW.set('dg-speed', TW.stateBox('error', e.message || '测速失败') + '<div class="tw-actions">' + TW.button('重试', { onclick: 'dg_speed_run()' }) + '</div>');
+		});
 	});
 }

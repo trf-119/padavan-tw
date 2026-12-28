@@ -4794,12 +4794,20 @@ tw_mihomo_api_out(const char *url, FILE *stream)
 		fputs("{\"ok\":0,\"err\":\"origin\"}", stream);
 	else if (!get_login_safe())
 		fputs("{\"ok\":0,\"err\":\"safe\",\"msg\":\"请从局域网或 VPN 登录后再更新订阅\"}", stream);
-	else if (!strcmp(op, "info") || !strcmp(op, "update")) {
+	else if (!strcmp(op, "info") || !strcmp(op, "update") || !strcmp(op, "status") || !strcmp(op, "run")) {
 		if (!strcmp(op, "info"))
 			snprintf(cmd, sizeof(cmd), "/usr/bin/tw-mihomo-api info");
+		else if (!strcmp(op, "status"))
+			snprintf(cmd, sizeof(cmd), "/usr/bin/tw-speedtest status");
+		else if (!strcmp(op, "run")) {
+			if (is_post)
+				snprintf(cmd, sizeof(cmd), "/usr/bin/tw-speedtest run");
+			else
+				snprintf(cmd, sizeof(cmd), "");
+		}
 		else if (!is_post)
 			snprintf(cmd, sizeof(cmd), "");
-		else {
+		else if (!strcmp(op, "update")) {
 			slen = sub ? strlen(sub) : 0;
 			if (!sub || slen < 9 || slen > 2048 || strncmp(sub, "https://", 8) || strpbrk(sub, "\r\n\"'\\"))
 				snprintf(cmd, sizeof(cmd), "");
