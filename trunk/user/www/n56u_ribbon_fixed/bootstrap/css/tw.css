@@ -163,6 +163,8 @@ hr { border-color: var(--line); }
 }
 .tw-brand-mark svg { stroke: var(--on-accent); }
 .tw-brand-mark img { display: block; width: 38px; height: 38px; border-radius: 12px; }
+.tw-vendor-ico { display: block; width: 22px; height: 22px; border-radius: 6px; flex: none; }
+.tw-dev-ico:has(.tw-vendor-ico) { background: transparent !important; padding: 0; color: inherit; }
 .tw-brand small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
 .side_nav ul, .side_nav ul li, #mainMenu, #mainMenu li {
   list-style: none !important; margin: 0 !important; padding: 0 !important;
@@ -1706,7 +1708,8 @@ body, body.body_iframe {
 }
 
 /* 总览优先级布局：第一行两张趋势大卡，第二行四个常用状态卡。 */
-.hm-dashboard.hm-trends-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: -8px; }
+.tw-page:has(.hm-dashboard) { gap: 12px; }
+.hm-dashboard.hm-trends-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: -4px; }
 .hm-dashboard.hm-common-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .hm-trends-row > .tw-card, .hm-common-grid > .tw-card { padding: 14px 17px; }
 .hm-common-grid #hm-router-card .tw-grid-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1821,4 +1824,31 @@ body, body.body_iframe {
 @media (max-width: 900px) {
   .tw-adv { column-width: 190px; padding: 6px 2px; border-radius: 18px; }
   .tw-adv > .tw-card, .tw-adv > .tw-card.tw-adv-common { padding: 10px 13px 12px; }
+}
+
+/* 路由器负载：CPU 使用更宽的指标区和真实近 5 分钟趋势线。 */
+#hm-router-card > .tw-card-body > .tw-grid-metrics { grid-template-columns: minmax(0, 1.75fr) repeat(3, minmax(0, 1fr)) !important; }
+#hm-router-card .tw-metric:first-child .tw-spark { height: 25px; margin-top: 2px; }
+#hm-router-card .tw-metric:first-child .tw-metric-ref { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* DNS 卡片：状态、解析方式、服务器、延迟和操作按钮。 */
+.hm-dns-layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(145px, .8fr); gap: 8px 14px; align-items: center; width: 100%; }
+.hm-dns-primary { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.hm-dns-primary .tw-inline { font-size: 15px; }
+.hm-dns-row { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 7px; align-items: baseline; font-size: 12px; }
+.hm-dns-row span { color: var(--muted); }
+.hm-dns-row b { font-weight: 560; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.hm-dns-side { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+.hm-dns-latency { text-align: right; line-height: 1.1; }
+.hm-dns-latency small { display: block; color: var(--muted); font-size: 10.5px; margin-bottom: 2px; }
+.hm-dns-latency b { font-size: 21px; font-weight: 720; color: var(--accent); font-variant-numeric: tabular-nums; }
+.hm-dns-latency b small { display: inline; font-size: 10.5px; color: var(--muted); font-weight: 500; margin-left: 2px; }
+.hm-dns-buttons { display: flex; gap: 5px; }
+.hm-dns-buttons .tw-btn-sm { min-height: 28px; padding: 0 9px; }
+#hm-dns-card > .tw-card-body > .tw-small, #hm-dns-card > .tw-card-body > .tw-partial { width: 100%; }
+@media (max-width: 800px) {
+  #hm-router-card > .tw-card-body > .tw-grid-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .hm-dns-layout { grid-template-columns: 1fr; }
+  .hm-dns-side { align-items: flex-start; }
+  .hm-dns-latency { text-align: left; }
 }

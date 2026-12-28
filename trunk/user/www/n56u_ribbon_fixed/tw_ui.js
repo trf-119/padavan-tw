@@ -734,11 +734,11 @@ var TW = (function () {
 					if (!key || seen[key]) return;
 					seen[key] = 1;
 					var st = statics[key], w2 = wl2[key], rssi = w2 ? w2[1] : wl[key], bl = mfMode == '2' ? blocked[key] : null;
-					var rawHost = cleanHost(c[2]) || '', model = modelName(rawHost), vendor = vendorName(c[1]);
+					var rawHost = cleanHost(c[2]) || '', model = modelName(rawHost), vendor = vendorName(c[1]), brand = brandOf(rawHost);
 					list.push({
 						mac: mac,
 						name: (st && st.name) || model || (vendor ? vendor + '设备' : '') || '',
-						hostname: rawHost, model: model, vendor: vendor, custom_name: !!(st && st.name),
+						hostname: rawHost, model: model, vendor: vendor, brand: brand, custom_name: !!(st && st.name),
 						type: guessType(c[2], c[3]),
 						conn: w2 ? (w2[5] ? 'guest' : 'wifi') : rssi != null ? 'wifi' : 'wired_guess',	/* 驱动表里没有的分不出有线或刚离开 Wi-Fi */
 						band: w2 ? (w2[0] == 5 ? '5' : '2.4') : null, ap: null,
@@ -870,13 +870,21 @@ var TW = (function () {
 		var s = cleanHost(h).trim();
 		if (!s || /^\*+$/.test(s)) return '';
 		var alias = {
-			'hop-al00': 'HUAWEI Pura X Max（HOP-AL00）',
+			'hop-al00': '华为 Pura X Max 手机',
 			'mi-wifispeaker0798': '小米小爱音箱',
-			'xiaovv-camera-q2lite': 'Xiaovv Q2 Lite 摄像机'
+			'xiaovv-camera-q2lite': '小值 Q2 Lite 摄像机',
+			'redmagic-11-series': '红魔 11 系列手机',
+			'xiaomi-17-pro-max': '小米 17 Pro Max 手机',
+			'vivo-s30-pro-mini': 'vivo S30 Pro mini 手机',
+			't1_pro': 'T1 Pro 智能设备',
+			'mcl-switch-1k_mibt2970': 'MCL 智能开关 1K',
+			'iphone': '苹果 iPhone 手机',
+			'ipad': '苹果 iPad 平板',
+			'mitv': '小米电视'
 		};
 		if (alias[s.toLowerCase()]) return alias[s.toLowerCase()];
 		var m = s.match(/^HUAWEI[_-](.+?)(?:[-_][0-9a-f]{8,})?$/i);
-		if (m) return 'HUAWEI ' + m[1].replace(/[_\-]+/g, ' ').replace(/\b([a-z])/g, function (x) { return x.toUpperCase(); });
+		if (m) return '华为 ' + m[1].replace(/[_\-]+/g, ' ').replace(/\b([a-z])/g, function (x) { return x.toUpperCase(); });
 		m = s.match(/^(.+?)[_-]miio\d+$/i);
 		if (m && alias[m[1].toLowerCase()]) return alias[m[1].toLowerCase()];
 		if (/^mi-wifispeaker/i.test(s)) return '小米小爱音箱';
@@ -891,15 +899,37 @@ var TW = (function () {
 		if (k.length < 6 || (parseInt(k.substr(0, 2), 16) & 2)) return ''; /* 本地管理地址是隐私随机 MAC，不能靠 OUI 认厂商 */
 		return OUI_VENDOR[k.substr(0, 6)] || '';
 	}
+	function brandOf(name) {
+		var n = (String(name || '') + ' ' + modelName(name)).toLowerCase();
+		if (/hop-al00|huawei|华为/.test(n)) return 'huawei';
+		if (/redmagic|红魔/.test(n)) return 'redmagic';
+		if (/iphone|ipad|apple|苹果/.test(n)) return 'apple';
+		if (/vivo/.test(n)) return 'vivo';
+		if (/xiaomi|redmi|小米|mi-wifi|mibt|mitv/.test(n) && !/xiaovv|小值/.test(n)) return 'xiaomi';
+		if (/xiaovv|小值/.test(n)) return 'xiaovv';
+		return '';
+	}
+	function brandIcon(brand, type) {
+		var brandSvg = {
+			xiaomi: '<svg class="tw-vendor-ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#FF6900"/><text x="12" y="16.2" text-anchor="middle" font-family="Arial,sans-serif" font-size="11.5" font-weight="800" fill="#fff">mi</text></svg>',
+			huawei: '<svg class="tw-vendor-ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#D71920"/><text x="12" y="14.7" text-anchor="middle" font-family="Arial,sans-serif" font-size="5.1" font-weight="800" letter-spacing=".15" fill="#fff">HUAWEI</text></svg>',
+			vivo: '<svg class="tw-vendor-ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#1769E8"/><text x="12" y="15.6" text-anchor="middle" font-family="Arial,sans-serif" font-size="8.7" font-weight="800" fill="#fff">vivo</text></svg>',
+			redmagic: '<svg class="tw-vendor-ico" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="rmg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#E6002E"/><stop offset="1" stop-color="#760018"/></linearGradient></defs><rect width="24" height="24" rx="6" fill="#111827"/><path d="M14.8 3.8 7.3 13h4.1l-1.5 7.2 7.9-10.1h-4.4z" fill="url(#rmg)"/></svg>',
+			apple: '<svg class="tw-vendor-ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#1F2937"/><path d="M15.9 12.2c0-2.1 1.7-3.1 1.8-3.2-1-1.5-2.6-1.7-3.2-1.7-1.4-.1-2.7.8-3.4.8-.7 0-1.8-.8-3-.8-1.5 0-2.9.9-3.7 2.3-1.6 2.7-.4 6.7 1.1 8.9.8 1.1 1.7 2.3 2.9 2.2 1.1 0 1.5-.7 2.9-.7 1.3 0 1.7.7 2.9.7 1.2 0 2-1.1 2.7-2.2.9-1.3 1.2-2.5 1.2-2.6-.1-.1-2.2-1-2.2-3.7Z" fill="#fff"/><path d="M13.8 5.8c.6-.8 1.1-1.8.9-2.8-.9 0-2 .6-2.7 1.3-.6.7-1.1 1.8-.9 2.8 1 .1 2-.5 2.7-1.3Z" fill="#fff"/></svg>',
+			xiaovv: '<svg class="tw-vendor-ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#0F766E"/><circle cx="12" cy="11" r="5" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="12" cy="11" r="2" fill="#fff"/><path d="M8.5 19h7" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>'
+		};
+		return brandSvg[brand] || icon(type || 'other', 18);
+	}
 	function guessType(name, t) {
-		var n = String(name || '').toLowerCase();
-		if (/iphone|android|galaxy|pixel|redmi|xiaomi|oppo|vivo|huawei|s2\d|phone|mi-/.test(n)) return 'phone';
-		if (/ipad|tab/.test(n)) return 'phone';
+		var pretty = modelName(name).toLowerCase();
+		var n = (String(name || '') + ' ' + pretty).toLowerCase();
+		if (/摄像|cam|ipc|tapo|ezviz/.test(n)) return 'camera';
+		if (/音箱|speaker|开关|switch-1k|t1[ _]pro|插座|传感器|扫地|机器人/.test(n)) return 'iot';
+		if (/ipad|tab|平板/.test(n)) return 'phone';
+		if (/iphone|android|galaxy|pixel|redmi|xiaomi|oppo|vivo|huawei|s2\d|phone|mi-|手机/.test(n)) return 'phone';
 		if (/tv|bravia|chromecast|appletv|mibox|mod/.test(n)) return 'tv';
-		if (/ps[45]|playstation|xbox|switch|nintendo/.test(n)) return 'game';
+		if (/ps[45]|playstation|xbox|nintendo/.test(n)) return 'game';
 		if (/nas|synology|diskstation|qnap/.test(n)) return 'nas';
-		if (/cam|ipc|tapo|ezviz/.test(n)) return 'camera';
-		if (/desktop|laptop|macbook|imac|pc|win|notebook/.test(n)) return 'computer';
 		if (/esp|tuya|plug|bulb|robot|vacuum|roborock|sensor|iot/.test(n)) return 'iot';
 		if (t == '2' || t == '3') return 'router';
 		return 'other';
@@ -1081,7 +1111,7 @@ var TW = (function () {
 		qrSvg: qrSvg, wifiQrText: wifiQrText, dialog: dialog, closeDialog: closeDialog, toast: toast,
 		apply: apply, listAdd: listAdd, listDel: listDel, listEdit: listEdit, hiddenForm: hiddenForm, poll: poll, macKey: macKey, macColon: macColon,
 		api: api, base: base, rstats: rstats, adapters: adapters, reportText: reportText, latestRelease: latestRelease,
-		guessType: guessType, modelName: modelName, vendorName: vendorName, scenario: scenario, mount: mount, set: set, start: start, goHash: goHash,
+		guessType: guessType, modelName: modelName, vendorName: vendorName, brandOf: brandOf, brandIcon: brandIcon, scenario: scenario, mount: mount, set: set, start: start, goHash: goHash,
 		wanReconnect: wanReconnect, rebootRouter: rebootRouter
 	};
 })();

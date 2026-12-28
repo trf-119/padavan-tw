@@ -1,5 +1,5 @@
 /* padavan 总览：网络现在好不好？要注意什幺？（docs/HANDOFF-UI.md 5.5） */
-var HM = { health: null, open: null, tick: 0 };
+var HM = { health: null, open: null, tick: 0, cpuHist: [] };
 
 function page_init() {
 	var U = TW;
@@ -102,7 +102,7 @@ function hm_toggle(id) {
 
 /* ---------- 互联网 ---------- */
 var HM_LAT = null;
-function hm_latency(r) { HM_LAT = r; hm_trends(r); }
+function hm_latency(r) { HM_LAT = r; hm_trends(r); if (HM.dns) hm_dns(HM.dns); }
 /* 延迟、丢包以 24 小时趋势呈现；当前数值仅在图表摘要中辅助说明。 */
 function hm_trends(r) {
 	var U = TW, el = U.$('hm-trends-body'); if (!el) return;
@@ -124,6 +124,8 @@ function hm_trends(r) {
 function hm_wan_now(r) {
 	var U = TW, g = U.guard(r);
 	if (g) { U.set('hm-wan', g); return; }
+	HM.wan = r;
+	if (HM.dns) hm_dns(HM.dns);
 	var down = U.fmtRate(r.rx_kbps), up = U.fmtRate(r.tx_kbps);
 	var sqm = (typeof found_app_sqm == 'function' && found_app_sqm()) ? 'tw_sqm.asp#sq-status-card' : '';
 	var h = '';
@@ -166,13 +168,19 @@ function hm_router(r) {
 	var U = TW, g = U.guard(r);
 	if (g) { U.set('hm-router', g); return; }
 	var cpuSt = r.cpu_pct > 90 ? 'bad' : (r.cpu_pct > 75 ? 'warn' : '');
+	if (r.cpu_pct != null) {
+		var now = Date.now() / 1000, last = HM.cpuHist[HM.cpuHist.length - 1];
+		if (!last || now - last.t >= 4) HM.cpuHist.push({ t: now, v: Number(r.cpu_pct) });
+		while (HM.cpuHist.length > 60 || (HM.cpuHist.length && now - HM.cpuHist[0].t > 300)) HM.cpuHist.shift();
+	}
+	var cpuSeries = (r.cpu_series && r.cpu_series.values) ? r.cpu_series.values : HM.cpuHist.map(function (x) { return x.v; });
 	var memSt = r.mem_used_pct > 90 ? 'bad' : (r.mem_used_pct > 80 ? 'warn' : '');
 	var ct = r.conntrack_count, cm = r.conntrack_max, ctp = ct && cm ? Math.round(ct / cm * 100) : null;
 	/* accel_conn＝[软件加速, 硬件加速] 的连接数，-1＝没开 */
 	var ac = r.accel_conn || [-1, -1], acn = Math.max(ac[0], 0) + Math.max(ac[1], 0);
 	var acs = ac[0] < 0 && ac[1] < 0 ? '' : '加速中 ' + U.num(acn) + ' 条';
 	var h = '<div class="tw-grid-metrics">';
-	h += U.metric({ label: 'CPU 使用率趋势', value: r.cpu_pct == null ? '--' : r.cpu_pct, unit: r.cpu_pct == null ? '' : '%', state: cpuSt, ref: r.load ? '负载 ' + r.load.join(' / ') : '', spark: r.cpu_series ? r.cpu_series.values : null });
+	h += U.metric({ label: r.cpu_series ? 'CPU 使用率趋势' : 'CPU 使用率（实时趋势）', value: r.cpu_pct == null ? '--' : r.cpu_pct, unit: r.cpu_pct == null ? '' : '%', state: cpuSt, ref: r.load ? '负载 ' + r.load.join(' / ') + (cpuSeries.length > 1 ? ' · 近 5 分钟' : ' · 采样中') : '', spark: cpuSeries });
 	h += U.metric({ label: '内存占用', value: r.mem_used_pct == null ? '--' : r.mem_used_pct, unit: '%', state: memSt, ref: r.mem_total_kb ? '共 ' + U.fmtBytes(r.mem_total_kb * 1024) : '' });
 	h += U.metric({ label: '活跃连接数', value: ct == null ? '--' : U.num(ct), state: ctp > 90 ? 'bad' : (ctp > 75 ? 'warn' : ''), ref: (cm ? '上限 ' + U.num(cm) + (ctp != null ? '（' + ctp + ' %）' : '') : '') + (acs ? (cm ? ' · ' : '') + acs : '') });
 	h += U.metric({ label: '稳定运行', value: U.fmtUp(r.uptime_s), ref: '' });
@@ -236,7 +244,7 @@ function hm_dev_row(d) {
 	if (d.ip) sub.push(d.ip);
 	var st = d.conn == 'wired' ? U.chip('ok', '有线') : (d.signal_dbm != null ? U.chip(sg.state, '信号' + sg.label) : '');
 	return '<a class="tw-notice" style="background:none;padding:8px 0;border-top:1px solid var(--line);border-radius:0" href="tw_devices.asp?mac=' + encodeURIComponent(d.mac) + '">' +
-		'<span class="tw-dev-ico">' + U.icon(HM_TYPE_ICON[d.type] || 'other', 18) + '</span>' +
+		'<span class="tw-dev-ico">' + U.brandIcon(d.brand, HM_TYPE_ICON[d.type] || 'other') + '</span>' +
 		'<span class="tw-notice-text"><span class="tw-notice-title">' + U.esc(d.name || d.hostname || U.maskMac(d.mac)) + '</span><span class="tw-notice-ev tw-num">' + U.esc(sub.join(' · ')) + '</span></span>' + st + '</a>';
 }
 
@@ -244,19 +252,47 @@ function hm_dev_row(d) {
 function hm_dns(r) {
 	var U = TW, g = U.guard(r, { unavailable: '这个固件没有智能 DNS' });
 	if (g) { U.set('hm-dns', g); return; }
-	var st = !r.enabled ? 'off' : (r.healthy ? 'ok' : (r.running ? 'warn' : 'bad'));
-	var title = !r.enabled ? '使用运营商的 DNS' : (r.healthy ? '智能 DNS 运行中' : (r.running ? '智能 DNS 暂时改用运营商 DNS' : '智能 DNS 没有运行'));
-	var h = '<div class="tw-inline">' + U.dot(st) + '<b>' + title + '</b></div>';
-	if (!r.enabled) h += '<div class="tw-small tw-muted">由上游光猫或运营商自动分配，可在设置中修改。</div>';
+	HM.dns = r;
+	var targets = ((HM_LAT && HM_LAT.targets) || []).filter(function (t) { return t.id != 'gw' && t.current_ms != null; });
+	var fastest = targets.length ? Math.min.apply(null, targets.map(function (t) { return t.current_ms; })) : null;
+	var st, title, mode, servers, latLabel, latValue;
+	if (!r.enabled) {
+		st = fastest == null ? 'ok' : (fastest > 250 ? 'bad' : (fastest > 100 ? 'warn' : 'ok'));
+		title = fastest != null && fastest > 250 ? 'DNS 响应偏慢' : 'DNS 正常';
+		mode = '运营商自动分配';
+		servers = (HM.wan && HM.wan.dns && HM.wan.dns.length ? HM.wan.dns.join('、') : '由上游光猫自动分配');
+		latLabel = '公共 DNS 最快'; latValue = fastest;
+	} else if (!r.running) {
+		st = 'bad'; title = 'DNS 服务未运行'; mode = '智能 DNS'; servers = '服务未启动'; latLabel = '公共 DNS 最快'; latValue = fastest;
+	} else {
+		st = r.healthy ? 'ok' : 'warn'; title = r.healthy ? 'DNS 正常' : 'DNS 响应异常';
+		mode = r.healthy ? '智能 DNS' : '临时备用：运营商 DNS';
+		var ups = (r.upstreams || []).filter(function (u) { return u.ok && !u.paused; });
+		servers = ups.length ? ups.slice(0, 2).map(function (u) { return u.name; }).join('、') + (ups.length > 2 ? ' 等 ' + ups.length + ' 个上游' : '') : (HM.wan && HM.wan.dns ? HM.wan.dns.join('、') : '自动选择上游');
+		latLabel = '缓存响应'; latValue = r.p50_ms != null ? r.p50_ms : fastest;
+	}
+	var latHtml = latValue == null ? '--' : U.num(latValue, latValue < 10 ? 1 : 0) + '<small> ms</small>';
+	var h = '<div class="hm-dns-layout"><div class="hm-dns-primary"><div class="tw-inline">' + U.dot(st) + '<b>' + title + '</b></div>' +
+		'<div class="hm-dns-row"><span>当前方式</span><b>' + U.esc(mode) + '</b></div>' +
+		'<div class="hm-dns-row"><span>服务器</span><b title="' + U.esc(servers) + '">' + U.esc(servers) + '</b></div></div>' +
+		'<div class="hm-dns-side"><div class="hm-dns-latency"><small>' + latLabel + '</small><b>' + latHtml + '</b></div>' +
+		'<div class="hm-dns-buttons"><button type="button" class="tw-btn tw-btn-sm" id="hm-dns-test" onclick="hm_dns_test()">测试</button>' +
+		U.button('设置', { small: true, href: 'tw_internet.asp#dns' }) + '</div></div></div>';
 	if (r.queries != null) {
-		h += '<div class="tw-grid-metrics">' +
-			U.metric({ label: '今天查询', value: U.num(r.queries), ref: r.p50_ms != null ? '响应中位数 ' + r.p50_ms + ' ms' : (r.hit_pct != null ? '缓存命中 ' + r.hit_pct + ' %' : '') }) +
-			U.metric({ label: '挡下的广告与追踪', value: U.num(r.blocked), ref: r.queries ? '占 ' + Math.round(r.blocked / r.queries * 100) + ' %' : '' }) +
-			U.metric({ label: '换到中国内地 CDN', value: U.num(r.cdn_rewrites), ref: '音视频、更新下载更快' }) + '</div>';
+		h += '<div class="tw-small tw-muted">今日查询 ' + U.num(r.queries) + ' 次 · 拦截广告与追踪 ' + U.num(r.blocked) + ' 次' + (r.cdn_rewrites ? ' · CDN 优化 ' + U.num(r.cdn_rewrites) + ' 次' : '') + '</div>';
 	} else if (r.enabled) {
 		h += '<div class="tw-partial">' + U.icon('info', 14) + '<span>' + (r.running ? '智能 DNS 的统计暂时读不到（可能正在重新启动）' : '智能 DNS 没有运行，没有统计') + '</span></div>';
 	}
 	U.set('hm-dns', h);
+}
+function hm_dns_test() {
+	var b = TW.$('hm-dns-test'); if (!b || b.disabled) return;
+	b.disabled = true; b.textContent = '测试中…';
+	TW.api('latency').then(function (r) {
+		HM_LAT = r; hm_latency(r); if (HM.dns) hm_dns(HM.dns);
+		var ok = r && r.available !== false && r.targets && r.targets.some(function (t) { return t.id != 'gw' && t.current_ms != null; });
+		TW.toast(ok ? 'DNS 检测完成' : 'DNS 检测失败，请查看诊断', ok ? 'ok' : 'bad');
+	}, function () { TW.toast('DNS 检测失败，请稍后重试', 'bad'); });
 }
 
 /* ---------- 外出连回家（WireGuard 服务器） ---------- */

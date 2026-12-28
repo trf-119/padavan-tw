@@ -106,7 +106,7 @@ function dv_render() {
 		acts += d.paused ? U.button('恢复上网', { small: true, onclick: "dv_resume('" + d.mac + "')" }) : U.button('暂停', { small: true, onclick: "dv_pause('" + d.mac + "')" });
 		return {
 			_attr: '',
-			dev: '<div class="tw-dev"><span class="tw-dev-ico" title="' + U.esc(t[1]) + '">' + U.icon(t[0], 18) + '</span><span class="tw-dev-text">' +
+			dev: '<div class="tw-dev"><span class="tw-dev-ico" title="' + U.esc(t[1]) + '">' + U.brandIcon(d.brand, t[0]) + '</span><span class="tw-dev-text">' +
 				'<a class="tw-dev-name" href="tw_devices.asp?mac=' + encodeURIComponent(d.mac) + '">' + U.esc(dv_name(d)) + '</a>' +
 				'<span class="tw-dev-sub">' + U.esc(U.maskMac(d.mac)) + (d.vendor && !d.model ? ' · ' + U.esc(d.vendor) + '设备' : '') + (d.disconnects_today ? ' · 今天断线 ' + d.disconnects_today + ' 次' : '') + '</span></span></div>',
 			conn: (d.paused && d.online ? '<span class="tw-inline">' + U.chip('warn', '已暂停上网' + dv_until_text(d.mac)) + '<span>' + U.esc(dv_conn_text(d)) + '</span></span>' : U.esc(dv_conn_text(d))),
