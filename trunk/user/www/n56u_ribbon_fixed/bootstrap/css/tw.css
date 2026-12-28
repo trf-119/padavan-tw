@@ -1630,3 +1630,33 @@ body, body.body_iframe {
   .hm-dashboard > .tw-card { margin-bottom: 14px; }
   .hm-path-more > summary { padding: 6px 0; }
 }
+
+/* 桌面高密度模式：所有选项页尽量铺满一屏，减少无意义留白与翻页；手机端保持触控尺寸。 */
+@media (min-width: 1101px) {
+  .tw-main, .wrapper form > .container-fluid > .row-fluid > .span9 { max-width: 1480px; padding: 20px 26px 32px; }
+  .tw-head h1 { font-size: 26px; }
+  .tw-head { gap: 8px 14px; }
+  .tw-card { padding: 18px 20px; gap: 11px; border-radius: 18px; }
+  .tw-card-body { gap: 10px; }
+  .tw-card-head h2 { font-size: 15.5px; }
+  .tw-lead { line-height: 1.55; }
+  .tw-grid-2 { gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); }
+  .tw-grid-metrics { gap: 9px; }
+  .tw-metric { padding: 11px 13px; border-radius: 14px; }
+  .tw-metric-value { font-size: 21px; }
+  .tw-options { gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); }
+  .tw-option { padding: 11px 13px; border-radius: 14px; gap: 4px; }
+  .tw-option-title { font-size: 14px; }
+  .tw-option-desc { font-size: 12.5px; line-height: 1.42; }
+  .tw-actions { gap: 6px; }
+  .tw-btn { min-height: 36px; padding: 0 13px; }
+  .tw-btn-sm { min-height: 30px; padding: 0 9px; }
+  .tw-field input[type="text"], .tw-field input[type="password"], .tw-field input[type="number"], .tw-field input[type="url"], .tw-field select { min-height: 36px; }
+  .tw-table th { padding: 6px 8px; }
+  .tw-table td { padding: 7px 8px; }
+  .tw-note { padding: 10px 12px; }
+  .tw-path-btn { padding: 9px 10px; min-height: 38px; }
+  .tw-notice { min-height: 38px; padding: 8px 11px; }
+  .tw-empty, .tw-state { padding-top: 16px; padding-bottom: 16px; }
+  .tw-main:has(.hm-dashboard) { padding-top: 16px; padding-bottom: 18px; }
+}
