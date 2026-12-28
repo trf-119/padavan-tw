@@ -19,7 +19,7 @@
 <script type="text/javascript" src="/qrcode.js"></script>
 <script type="text/javascript" src="/tw_ui.js"></script>
 <script>
-/* padavan-tw：设备：谁在用网络？某台怎幺了？（docs/HANDOFF-UI.md 5.5） */
+/* padavan：设备：谁在用网络？某台怎么了？（docs/HANDOFF-UI.md 5.5） */
 <% login_state_hook(); %>
 var NV = {
 	lan_ip: "<% nvram_get_x("", "lan_ipaddr"); %>",

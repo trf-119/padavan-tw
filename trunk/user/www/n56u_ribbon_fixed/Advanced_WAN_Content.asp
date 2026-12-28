@@ -23,14 +23,14 @@
 <script>
 var $j = jQuery.noConflict();
 
-/* padavan-tw：自动检测 PPPoE 能通过的最大封包，填入 MTU／MRU（路由器上运行 tw-mtu-probe） */
+/* padavan：自动检测 PPPoE 能通过的最大数据包，填入 MTU／MRU（路由器上运行 tw-mtu-probe） */
 function tw_mtu_detect(){
 	var b = document.getElementById("tw_mtu_btn"), r = document.getElementById("tw_mtu_result");
 	if (typeof login_safe == "function" && !login_safe()) {
 		alert("只能在局域网登录时使用。");
 		return;
 	}
-	if (!confirm("会用 10～20 秒测试 WAN 能通过的最大封包，期间网络可能短暂不稳。\nPPPoE 要已经连接。开始测试？"))
+	if (!confirm("会用 10～20 秒测试 WAN 能通过的最大数据包，期间网络可能短暂不稳。\nPPPoE 要已经连接。开始测试？"))
 		return;
 	b.disabled = true;
 	r.innerHTML = "测试中，请稍候…";
@@ -1289,7 +1289,7 @@ function simplyMAC(fullMAC){
                                             <td>
                                                 <input type="text" maxlength="4" size="5" name="wan_pppoe_mtu" class="input" value="<% nvram_get_x("", "wan_pppoe_mtu"); %>" onkeypress="return is_number(this,event);"/>
                                                 &nbsp;<span style="color:#888;">[1000..1492]</span>
-                                                <div class="tw-hint">运营商光世代缺省 1480（PPPoE 理论上限 1492）。部分网站打不开、IPv6 时好时坏时，可以再往下调，例如 1460。</div>
+                                                <div class="tw-hint">运营商光纤宽带默认 1480（PPPoE 理论上限 1492）。部分网站打不开、IPv6 时好时坏时，可以再往下调，例如 1460。</div>
                                                 <div style="margin-top:6px;"><input class="btn" type="button" id="tw_mtu_btn" value="自动检测" onclick="tw_mtu_detect();" /></div>
                                                 <div class="tw-hint" id="tw_mtu_result"></div>
                                             </td>

@@ -1,5 +1,5 @@
 /*
- * padavan-tw：智能 DNS 的「日志」分页（移植自 LuCI log.js，GPL-3.0-or-later，跟到 3.6.11）：
+ * padavan：智能 DNS 的「日志」分页（移植自 LuCI log.js，GPL-3.0-or-later，跟到 3.6.11）：
  * 「出问题了」标记、查找纪录（筛选、一键拷贝给 AI）、运行纪录、带密钥的调试网址。
  * 域名、来源、规则、附注都是外来的文本：一律 esc，当纯文本显示
  */
@@ -54,8 +54,8 @@
 		var t = d.permanent ? K.badge('一律保留 ' + (d.keepMinutes || '-') + ' 分钟', 'ok') : K.badge('暂时打开到 ' + K.time(d.until, 'time'), 'info');
 		var more = [];
 		if (d.oldest) more.push('可以回看到 ' + when(d.oldest));
-		more.push('目前 ' + n(d.size || 0) + ' 笔，上限 ' + n(d.capacity || 0) + ' 笔');
-		return t + ' ' + esc(more.join('，')) + (d.shrunk ? '<br>' + K.badge('内存不足', 'warn') + ' 暂时从 ' + n(d.configuredCapacity) + ' 笔缩小，有空间会自己恢复。' : '');
+		more.push('目前 ' + n(d.size || 0) + ' 次，上限 ' + n(d.capacity || 0) + ' 次');
+		return t + ' ' + esc(more.join('，')) + (d.shrunk ? '<br>' + K.badge('内存不足', 'warn') + ' 暂时从 ' + n(d.configuredCapacity) + ' 次缩小，有空间会自己恢复。' : '');
 	}
 	function row(e) {
 		var ans = [].concat(e.answers || []), more = (e.answerCount || 0) - ans.length, t = ans.join('、');
@@ -84,7 +84,7 @@
 				if (U.$('kr-q-off')) U.$('kr-q-off').hidden = !!d.permanent || !d.enabled;
 			}
 			var n = (d.entries || []).length;
-			cnt.textContent = n ? '显示最新 ' + K.fmtNum(n) + ' 笔' + (d.total > n ? '（符合的有 ' + K.fmtNum(d.total) + ' 笔）' : '') : '';
+			cnt.textContent = n ? '显示最新 ' + K.fmtNum(n) + ' 次' + (d.total > n ? '（符合的有 ' + K.fmtNum(d.total) + ' 次）' : '') : '';
 			out.innerHTML = K.table(['时间', '次数', '来源', '域名', '类型', '结果', '延迟', '答案', '答案来源'], (d.entries || []).map(row),
 				d.enabled || x.q.id ? '没有符合的纪录' : '还没有纪录：先按「暂时打开 60 分钟」', [1, 6]);
 		});
@@ -108,7 +108,7 @@
 		if (m.cutByCap) f += ' ' + K.badge('笔数上限舍弃了两端', 'warn');
 		if (m.cutByMemory) f += ' ' + K.badge('因内存不足缩短', 'warn');
 		return '<div class="kr-peer" data-mark="' + esc(m.id) + '"><div class="tw-inline"><b class="kr-break">' + esc(markName(m)) + '</b>' + f + '</div>' +
-			'<p class="tw-small tw-muted" style="margin:6px 0 10px">实际涵盖 ' + when(m.from) + '～' + when(m.to) + '，' + K.fmtNum(m.size) + ' 笔；' + K.time(m.expires) + ' 自动删除</p>' +
+			'<p class="tw-small tw-muted" style="margin:6px 0 10px">实际涵盖 ' + when(m.from) + '～' + when(m.to) + '，' + K.fmtNum(m.size) + ' 次；' + K.time(m.expires) + ' 自动删除</p>' +
 			'<div class="tw-actions">' + K.btn('拷贝（给 AI）', 'markCopy', { arg: m.id, primary: true }) + K.btn('看纪录', 'markView', { arg: m.id }) + K.btn('下载 .txt', 'markSave', { arg: m.id }) + K.btn('删除', 'markDel', { arg: m.id, danger: true }) + '</div>' +
 			'<details style="margin-top:8px"' + (openMark === String(m.id) ? ' open' : '') + '><summary class="tw-small">改范围、保留时间或附注</summary><div class="tw-actions" style="margin-top:8px">' +
 			num(i + '-before', m.before, 0, 120, '前', '分钟') + num(i + '-after', m.after, 0, 120, '后', '分钟') +
@@ -123,7 +123,7 @@
 			var cur = sel.value;
 			marks = (d && d.marks) || [];
 			box.innerHTML = !d ? '<p class="tw-muted">' + OLD + '</p>' : marks.length ? marks.map(markCard).join('') :
-				'<p class="tw-small tw-muted">目前没有标记（最多 ' + (d.max || 0) + ' 个，每个最多 ' + K.fmtNum(d.recordsMax || 0) + ' 笔）。</p>';
+				'<p class="tw-small tw-muted">目前没有标记（最多 ' + (d.max || 0) + ' 个，每个最多 ' + K.fmtNum(d.recordsMax || 0) + ' 次）。</p>';
 			sel.innerHTML = '<option value="">目前的纪录</option>' + marks.map(function (m) { return '<option value="' + esc(m.id) + '">标记：' + esc(markName(m)) + '</option>'; }).join('');
 			sel.value = markOf(cur) ? cur : '';
 			sel.parentNode.hidden = !marks.length;
@@ -244,7 +244,7 @@
 					var x = K.done(r);
 					if (!x) return;
 					U.$('kr-mark-note').value = '';
-					U.toast(x.warning || '已标记：锁住 ' + K.fmtNum(x.size || 0) + ' 笔，之后 ' + (x.after || 0) + ' 分钟的也会收进来', x.warning ? 'warn' : 'ok');
+					U.toast(x.warning || '已标记：锁住 ' + K.fmtNum(x.size || 0) + ' 次，之后 ' + (x.after || 0) + ' 分钟的也会收进来', x.warning ? 'warn' : 'ok');
 					return reload();
 				});
 			},

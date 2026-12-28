@@ -1320,7 +1320,7 @@ function showhide_div(e, sh) {
         document.layers[e].display = status;
 }
 
-/* padavan-tw：Wi-Fi 频道菜单下方的中国内地法规说明（wireless.js、wireless_2g.js 共用） */
+/* padavan：Wi-Fi 频道菜单下方的中国内地法规说明（wireless.js、wireless_2g.js 共用） */
 /* 在频道菜单下方显示目前选择的说明；band = 2 或 5 */
 function tw_channel_hint(o, band) {
     if (!o || !o.parentNode) return;
@@ -1362,7 +1362,7 @@ function tw_channel_hint(o, band) {
     h.style.display = "";
 }
 
-/* padavan-tw：查看漫游中控的状态与事件（路由器上运行 tw-roamd status） */
+/* padavan：查看漫游中控的状态与事件（路由器上运行 tw-roamd status） */
 function tw_roam_show(b){
 	var o = document.getElementById("tw_roam_out");
 	if (typeof login_safe == "function" && !login_safe()) { alert("只能在局域网登录时使用。"); return; }

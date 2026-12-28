@@ -18,7 +18,7 @@
 <script type="text/javascript" src="/popup.js"></script>
 <script type="text/javascript" src="/tw_ui.js"></script>
 <script>
-/* padavan-tw：接回主路由器（docs/MULTI-AP.md） */
+/* padavan：接回主路由器（docs/MULTI-AP.md） */
 <% login_state_hook(); %>
 var NV = {
 	sw_mode: "<% nvram_get_x("", "sw_mode"); %>",

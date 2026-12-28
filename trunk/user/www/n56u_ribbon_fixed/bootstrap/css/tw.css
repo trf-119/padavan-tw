@@ -1,5 +1,5 @@
 /*
- * padavan-tw 后台主题
+ * padavan 后台主题
  * 设计语汇：docs/UI-PLAN.md、设计稿「设计语汇」
  * 由 www/Makefile 在安装时注入到每个 .asp 的 main.css 之后，覆盖 Bootstrap 2 与 main.css。
  * 亮色／暗色依系统设置自动切换。不使用外部字体。
@@ -1078,19 +1078,19 @@ label.checkbox.inline, label.radio.inline {
 }
 label.checkbox.inline input, label.radio.inline input { margin: 0 !important; float: none !important; }
 label.radio.inline > div { display: inline-flex; align-items: center; gap: 6px; }
-/* 文档上传字段：配合按钮样式，不超出版面（固件更新页在手机上整页被撑宽） */
+/* 文件上传字段：配合按钮样式，不超出版面（固件更新页在手机上整页被撑宽） */
 input[type="file"] { max-width: 100%; font: 14px var(--font); color: var(--muted); }
 input[type="file"]::file-selector-button {
   font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line-strong);
   border-radius: var(--r-sm); padding: 7px 14px; margin-right: 10px; cursor: pointer;
 }
 input[type="file"]::file-selector-button:hover { border-color: var(--accent); color: var(--accent); }
-/* USB 分享：「所有人都能访问」时盖在账号栏的掩码，原本是灰色斜纹图 */
+/* USB 共享：「所有人都能访问」时盖在账号栏的掩码，原本是灰色斜纹图 */
 #accountMask { background: var(--surface-2) !important; opacity: .75 !important; border-radius: var(--r-sm); }
 div.main_itoggle label.disabled span { background: var(--surface-2) !important; }
 .accountName { background-color: transparent !important; padding: 6px 6px 6px 24px; border-radius: var(--r-sm); }
 .machineName { color: var(--text); }
-/* USB 分享的账号／文档夹按钮（旧 GIF 图标）：给一致的按钮外框 */
+/* USB 共享的账号／文件夹按钮（旧 GIF 图标）：给一致的按钮外框 */
 #createAccountBtn, #deleteAccountBtn, #modifyAccountBtn, #createFolderBtn, #deleteFolderBtn, #modifyFolderBtn {
   box-sizing: content-box; width: 22px; height: 22px; padding: 6px; margin: 0 4px 0 0;
   border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); cursor: pointer; vertical-align: middle;
@@ -1137,7 +1137,7 @@ div.main_itoggle label.disabled span { background: var(--surface-2) !important; 
 /* 时:分 这类 2 位数小字段：上游写死 width: 20px，加上新样式的内距后几乎看不到数字（D3 实机，Wi-Fi 调度） */
 .tw-main input[type="text"]:is([maxlength="1"], [maxlength="2"]) { width: 52px !important; min-width: 52px; text-align: center; padding-left: 4px !important; padding-right: 4px !important; }
 
-/* ---------- 封包排序（tw_sqm.asp） ---------- */
+/* ---------- 数据包排序（tw_sqm.asp） ---------- */
 .sq-field { display: flex; flex-direction: column; gap: 8px; padding: 14px 0; border-top: 1px solid var(--line); }
 .tw-card-body > .sq-field:first-child, .tw-lead + .sq-field, .tw-adv-body > .sq-field:first-child { border-top: 0; padding-top: 4px; }
 .sq-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }

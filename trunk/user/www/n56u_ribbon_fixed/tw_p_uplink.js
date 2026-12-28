@@ -1,8 +1,8 @@
 /*
- * padavan-tw：接回主路由器（docs/MULTI-AP.md 第 2 节）
- * 取代原始 Padavan 的「无线桥接 → STA SSID」。一页做完：怎幺接 → 选 Wi-Fi → 这台叫什幺 → 应用
+ * padavan：接回主路由器（docs/MULTI-AP.md 第 2 节）
+ * 取代原始 Padavan 的「无线桥接 → STA SSID」。一页做完：怎么接 → 选 Wi-Fi → 这台叫什幺 → 应用
  *  - 只选名称：2.4G、5G 一起设好，频道由驱动自动找；上层换频道时 rc 的 tw_apcli_keep() 会重新搜索
- *  - 同名的 AP 用「名字＋MAC 后六码」分辨，缺省接信号最好的，也可以指定一台
+ *  - 同名的 AP 用「名字＋MAC 后六码」分辨，默认接信号最好的，也可以指定一台
  *  - 连不到主路由器 5 分钟后自动还原（tw_ap_try_check()）
  */
 var UL = { how: 'both', list: [], nets: [], hidden: 0, scanning: 0, idle: false, err: 0, region: '', pick: null, pin: '', manual: false, psk: '', same: true, name: '', tw: false, roam: null };
@@ -100,8 +100,8 @@ function ul_net() { return UL.nets.filter(function (n) { return n.ssid == UL.pic
 /* ---------- 画面 ---------- */
 function ul_render() {
 	var U = TW;
-	var how = [['both', 'link', '网络线＋Wi-Fi 备用', '平常走网络线，线断了自动改用 Wi-Fi'], ['wire', 'link', '只用网络线', '最单纯。线断了就没有网络'], ['wifi', 'wifi', '只用 Wi-Fi', '拉不到线的地方。速度比网络线慢']];
-	var h = U.card({ title: '1. 怎幺接', body: '<div class="tw-options" role="group" aria-label="怎幺接">' + how.map(function (o) {
+	var how = [['both', 'link', '网线＋Wi-Fi 备用', '平常走网线，线断了自动改用 Wi-Fi'], ['wire', 'link', '只用网线', '最单纯。线断了就没有网络'], ['wifi', 'wifi', '只用 Wi-Fi', '拉不到线的地方。速度比网线慢']];
+	var h = U.card({ title: '1. 怎么接', body: '<div class="tw-options" role="group" aria-label="怎么接">' + how.map(function (o) {
 		return '<button type="button" class="tw-option" aria-pressed="' + (UL.how == o[0]) + '" onclick="ul_how(\'' + o[0] + '\')"><span class="tw-option-title"><span class="tw-inline">' + U.icon(o[1], 18) + o[2] + '</span>' + (o[0] == 'both' ? U.chip('ok', '建议') : '') + '</span><span class="tw-option-desc">' + o[3] + '</span></button>'; }).join('') + '</div>' });
 	h += U.card({ title: '2. 选主路由器的 Wi-Fi', bodyId: 'ul-pick', body: '' });
 	h += U.card({ title: '3. 这台 AP 的名字', body: '<div class="tw-field"><label for="ul-name">放在哪里就叫什幺，拓扑图上比较好认</label><input type="text" id="ul-name" maxlength="16" value="' + U.esc(UL.name) + '" placeholder="例如：客厅">' +
@@ -209,7 +209,7 @@ function ul_apply() {
 
 	imp = ap ? ['这台的 Wi-Fi 会断线约 30 秒'] : ['这台会重启，约 2 分钟不能上网', '上网、防火墙、连接端口转送、DNS（含智能 DNS）改由主路由器负责，这台禁用。设置会保留', '后台网址会变，由主路由器重新分配'];
 	imp.push('5 分钟内连不到主路由器，会自动改回现在的设置');
-	U.dialog({ title: ap ? '换成新的接法？' : '把这台变成 AP？', body: '<dl class="tw-kv"><dt>接法</dt><dd>' + ({ both: '网络线＋Wi-Fi 备用', wire: '只用网络线', wifi: '只用 Wi-Fi' })[UL.how] + '</dd>' + (want ? '<dt>主路由器的 Wi-Fi</dt><dd>' + U.esc(ssid) + (UL.pin ? '（只接 ' + U.esc(ul_apname(UL.pin.split(',')[0].slice(2))) + '）' : '') + '</dd>' : '') + '<dt>这台的 Wi-Fi</dt><dd>' + (UL.same && ssid ? '跟主路由器相同' : '不变') + '</dd></dl>',
+	U.dialog({ title: ap ? '换成新的接法？' : '把这台变成 AP？', body: '<dl class="tw-kv"><dt>接法</dt><dd>' + ({ both: '网线＋Wi-Fi 备用', wire: '只用网线', wifi: '只用 Wi-Fi' })[UL.how] + '</dd>' + (want ? '<dt>主路由器的 Wi-Fi</dt><dd>' + U.esc(ssid) + (UL.pin ? '（只接 ' + U.esc(ul_apname(UL.pin.split(',')[0].slice(2))) + '）' : '') + '</dd>' : '') + '<dt>这台的 Wi-Fi</dt><dd>' + (UL.same && ssid ? '跟主路由器相同' : '不变') + '</dd></dl>',
 		impacts: imp, ok: '应用' }).then(function (y) { if (y) ul_send(f, ap, UL.same && ssid ? ssid : NV.rt_ssid); });
 }
 function ul_has5() { return typeof support_5g_radio != 'function' || support_5g_radio(); }
@@ -218,10 +218,10 @@ function ul_send(f, ap, ssid) {
 	var x = { current_page: '', next_page: '', group_id: '', action_script: '', action_mode: ' Apply ', sid_list: 'WLANConfig11b;' + (ul_has5() ? 'WLANConfig11a;' : '') + 'IPConnection;' };
 	Object.keys(f).forEach(function (k) { x[k] = f[k]; });
 	U.hiddenForm(x).submit();
-	window.showLoading = function () {};	/* 回应页会盖上倒数掩码，这里改用下面的说明 */
+	window.showLoading = function () {};	/* 响应页会盖上倒数掩码，这里改用下面的说明 */
 	U.set('ul-now', '');
 	U.set('ul-body', U.card({ title: ap ? '正在换成新的接法' : '正在变成 AP', body: U.stateBox('loading', ap ? '约 30 秒' : '重启中，约 2 分钟') + (ap ? '<p>这页没有自动更新的话，重新连上「<b>' + U.esc(ssid) + '</b>」再打开后台。</p>' :
-		'<h3 style="margin-top:16px">接下来怎幺找到这台</h3><ol class="tw-ap-next"><li>手机或电脑连上 <b>' + U.esc(ssid) + '</b></li><li>打开<b>任何一台</b> padavan-tw 的后台，拓扑图上会出现这台，点它就能进后台</li><li>这是第一台的话：到主路由器的设备清单找「' + U.esc(NV.name) + '」的 IP</li></ol>' +
+		'<h3 style="margin-top:16px">接下来怎么找到这台</h3><ol class="tw-ap-next"><li>手机或电脑连上 <b>' + U.esc(ssid) + '</b></li><li>打开<b>任何一台</b> padavan 的后台，拓扑图上会出现这台，点它就能进后台</li><li>这是第一台的话：到主路由器的设备清单找「' + U.esc(NV.name) + '」的 IP</li></ol>' +
 		'<p class="tw-help">5 分钟后还是找不到，这台会自动改回原本的设置，用 http://' + U.esc(NV.lan_ip) + ' 进来。</p>') }));
 	if (ap) setTimeout(function () { location.href = 'tw_ap.asp'; }, 45000);
 }

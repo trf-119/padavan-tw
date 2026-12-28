@@ -20,7 +20,7 @@
 <script type="text/javascript" src="/wg.js"></script>
 <script type="text/javascript" src="/tw_ui.js"></script>
 <script>
-/* padavan-tw：远程与分享：外出怎幺连回家？外面怎幺连进来？（docs/HANDOFF-UI.md 5.5） */
+/* padavan：远程与分享：外出怎么连回家？外面怎么连进来？（docs/HANDOFF-UI.md 5.5） */
 <% login_state_hook(); %>
 var NV = {
 	wgs_on: "<% nvram_get_x("", "wgs_enable"); %>",

@@ -104,7 +104,7 @@ function show_endpoint_hint(){
 		msg = "设备在外面连接时用的域名或 IP。";
 	var ip = (wgs.host == "" ? h : "");
 	if (ip != "" && tw_wg.is_private_ip(ip))
-		msg += "<br><b>注意：WAN 拿到的是私人地址（" + ip + "），外面连不进来。</b>可能是调制解调器还在路由模式（改成桥接）、或是运营商给的共用 IP（CGNAT，要向运营商申请实体 IP）。";
+		msg += "<br><b>注意：WAN 拿到的是私人地址（" + ip + "），外面连不进来。</b>可能是光猫还在路由模式（改成桥接）、或是运营商给的共用 IP（CGNAT，要向运营商申请实体 IP）。";
 	$("wgs_host_hint").innerHTML = msg;
 }
 
@@ -204,7 +204,7 @@ function gen_peer(){
 	var a = $("tw_wgs_dl");
 	a.href = "data:text/plain;charset=utf-8," + encodeURIComponent(conf);
 	a.setAttribute("download", name.replace(/[^\w\-]+/g, "_").replace(/^_+|_+$/g, "") + "-wg.conf");
-	if (a.getAttribute("download") == "-wg.conf") a.setAttribute("download", "padavan-tw-wg.conf");
+	if (a.getAttribute("download") == "-wg.conf") a.setAttribute("download", "padavan-wg.conf");
 	showhide_div("tw_wgs_result", 1);
 }
 
@@ -367,7 +367,7 @@ function done_validating(action){
 											<th width="40%">连接端口（UDP）</th>
 											<td>
 												<input type="text" maxlength="5" size="6" class="input" name="wgs_port" value="<% nvram_get_x("", "wgs_port"); %>" onkeypress="return is_number(this,event);" />
-												<div class="tw-hint">缺省 51820。路由器会自动开放这个连接端口。</div>
+												<div class="tw-hint">默认 51820。路由器会自动开放这个连接端口。</div>
 											</td>
 										</tr>
 										<tr>

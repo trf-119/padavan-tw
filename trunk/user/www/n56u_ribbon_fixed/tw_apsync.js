@@ -1,5 +1,5 @@
 /*
- * padavan-tw：多台 AP 的 Wi-Fi 同步与统一管理（docs/MULTI-AP.md 第 4 节；后端 rc 的 tw_sync.c）
+ * padavan：多台 AP 的 Wi-Fi 同步与统一管理（docs/MULTI-AP.md 第 4 节；后端 rc 的 tw_sync.c）
  * 状态在 /tw_api.asp?q=roam 的 sync；操作 POST /tw_ap_api.cgi。密码不会出现在这里。
  */
 function as_post(d) {
@@ -38,7 +38,7 @@ function as_stop() {
 	TW.dialog({ title: '停止同步？', ok: '停止', body: '<p>' + (src ? '各台保留现在的名称和密码，之后改这台不会再影响其他台。' : '这台保留现在的名称和密码，之后不再跟着来源改。') + '</p>' }).then(function (y) { if (y) as_set('off').then(function (ok) { if (ok) AP.draw(); }); });
 }
 
-var AS_ST = { ok: ['ok', '已同步'], wait: ['info', '更新中'], err: ['bad', '没有应用'], off: ['warn', '没有回应'] };
+var AS_ST = { ok: ['ok', '已同步'], wait: ['info', '更新中'], err: ['bad', '没有应用'], off: ['warn', '无响应'] };
 function as_card(role) {
 	var U = TW, s = as_sync(), h, src, kids;
 	if (!s) return '';
@@ -100,7 +100,7 @@ function as_reboot() {
 	TW.dialog({ title: '「' + ap_name(a) + '」重启？', ok: '重启', impacts: ['连在这台的设备会断线约 2 分钟'] }).then(function (y) { if (y) as_cmd({ op: 'cmd', id: a.id, 'do': 'reboot' }, '已送出'); });
 }
 
-/* ---------- 频道互相干扰：算出怎幺错开，用户确认才换 ---------- */
+/* ---------- 频道互相干扰：算出怎么错开，用户确认才换 ---------- */
 function as_block(b, ch) { return b == 2 ? (ch <= 3 ? 1 : ch <= 8 ? 6 : 11) : ch >= 149 ? 149 : 36 + Math.floor((ch - 36) / 16) * 16; }
 function as_plan() {
 	var plan = [], up = function (a, b) { return a.role != 'router' && a.up_band == b; };

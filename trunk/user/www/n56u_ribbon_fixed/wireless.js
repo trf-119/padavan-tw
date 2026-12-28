@@ -615,7 +615,7 @@ function insertChannelOption() {
 function insertExtChannelOption() {
 }
 
-/* padavan-tw：中国内地 5 GHz 频道（NCC LP0002）。不锁频道，只标示：
+/* padavan：中国内地 5 GHz 频道（NCC LP0002）。不锁频道，只标示：
  *   36-48、149-165：免雷达检测，可直接使用
  *   52-64、100-140：DFS 频段，中国内地规定要有雷达检测，本固件（Padavan）没有激活雷达检测
  *   169、173：不在中国内地开放的频段内

@@ -1,12 +1,12 @@
 /*
- * padavan-tw：怎幺上网（docs/TRAVEL-MODE.md）：网络线，或用别人的 Wi-Fi（饭店、店家、手机分享）
+ * padavan：怎么上网（docs/TRAVEL-MODE.md）：网线，或用别人的 Wi-Fi（饭店、店家、手机分享）
  * 放在「互联网 → 连接方式 → 别人的 Wi-Fi」（12/25 并进来，原本是单独的 tw_wifiwan.asp）。
  * 搜索、清单、密码栏沿用 tw_p_uplink.js（UL.how='wan'），这里只有表单与应用。
  * Wi-Fi 上网＝中继频段的 mode_x=4、sta_wisp=1：rc 会把 WAN 换成 apcli 接口并做 NAT，设备都在这台后面。
  * WAN 只能是一个频段（get_apcli_wisp_ifname() 先看 2.4G），所以另一个频段的中继要关掉。
  */
 var WW = { band: '', now: null, wan: null };
-var WW_PROTO = { pppoe: 'PPPoE 拨号', dhcp: '自动取得 IP', static: '固定 IP', pptp: 'PPTP', l2tp: 'L2TP' };
+var WW_PROTO = { pppoe: 'PPPoE 拨号', dhcp: '自动获取 IP', static: '固定 IP', pptp: 'PPTP', l2tp: 'L2TP' };
 
 function ww_cur() {
 	function on(p) { return NV[p + '_radio'] != '0' && /^[34]$/.test(NV[p + '_mode']) && NV[p + '_wisp'] == '1' && NV[p + '_sta']; }
@@ -17,7 +17,7 @@ function ww_cur() {
 function ww_form() {
 	var U = TW, w = WW.now, h = '<div class="tw-card-body" id="ul-pick"></div><div id="ul-err" role="alert"></div>';
 	if (!ul_alloff()) h += '<div class="tw-actions">' + U.button(w ? '换成选的 Wi-Fi' : '用这个 Wi-Fi 上网', { primary: true, onclick: 'ww_apply()' }) +
-		(w ? U.button('改回网络线（' + (WW_PROTO[ww_wire()] || ww_wire()) + '）', { onclick: 'ww_back()' }) : '') + '<span class="tw-cost">Wi-Fi 会断线约 30 秒</span></div>';
+		(w ? U.button('改回网线（' + (WW_PROTO[ww_wire()] || ww_wire()) + '）', { onclick: 'ww_back()' }) : '') + '<span class="tw-cost">Wi-Fi 会断线约 30 秒</span></div>';
 	return h;
 }
 /* 正在用 Wi-Fi 上网就不自动搜索：搜索会让目前的连接顿几秒，还没接上时也会打断驱动自己的搜索 */
@@ -86,7 +86,7 @@ function ww_apply() {
 	if (NV.modem_rule == '1' && NV.modem_type == '3') f.modem_rule = '0';
 	if (UL.tw) { f.wl_country_code = 'TW'; f.rt_country_code = 'TW'; }
 	imp = ['Wi-Fi 会断线约 30 秒，手机会自动连回来', '这台的 Wi-Fi 名称和密码不变'];
-	if (!WW.now) imp.push('网络线不再当上网来源。原本的连接方式（' + (WW_PROTO[NV.wan_proto] || NV.wan_proto) + '）会记住，随时可以改回来');
+	if (!WW.now) imp.push('网线不再当上网来源。原本的连接方式（' + (WW_PROTO[NV.wan_proto] || NV.wan_proto) + '）会记住，随时可以改回来');
 	ww_send(f, '改用「' + ssid + '」上网？', imp);
 }
 function ww_send(f, title, imp) {

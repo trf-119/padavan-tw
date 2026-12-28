@@ -233,7 +233,7 @@ function done_validating(action){
 					<input type="text" class="input" name="ald_cache_ttl" id="ald_cache_ttl" style="width: 200px" value="<% nvram_get_x("","ald_cache_ttl"); %>" />
 				</td>
 				<tr>
-										<th width="30%" style="border-top: 0 none;">禁止上传、修改和删除文档操作</th>
+										<th width="30%" style="border-top: 0 none;">禁止上传、修改和删除文件操作</th>
 											<td style="border-top: 0 none;">
 													<div class="main_itoggle">
 													<div id="ald_no_trash_on_of">

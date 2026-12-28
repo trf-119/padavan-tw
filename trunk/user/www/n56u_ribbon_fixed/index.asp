@@ -19,7 +19,7 @@
 <script type="text/javascript" src="/qrcode.js"></script>
 <script type="text/javascript" src="/tw_ui.js"></script>
 <script>
-/* padavan-tw：总览（docs/HANDOFF-UI.md 5.5）。原本的网络地图移到 Main_NetMap.asp */
+/* padavan：总览（docs/HANDOFF-UI.md 5.5）。原本的网络地图移到 Main_NetMap.asp */
 var flag = '<% get_parameter("flag"); %>';
 if (flag != '')
 	location.replace('Main_NetMap.asp?flag=' + encodeURIComponent(flag));

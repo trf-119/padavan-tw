@@ -19,7 +19,7 @@
 <script type="text/javascript" src="/qrcode.js"></script>
 <script type="text/javascript" src="/tw_ui.js"></script>
 <script>
-/* padavan-tw：系统：路由器本身（docs/HANDOFF-UI.md 5.5） */
+/* padavan：系统：路由器本身（docs/HANDOFF-UI.md 5.5） */
 <% login_state_hook(); %>
 var NV = {
 	productid: "<% nvram_get_x("", "productid"); %>",

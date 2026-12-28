@@ -1,10 +1,10 @@
 /*
- * padavan-tw：智能 DNS 的设置类分页（基本设置、连接来源、广告过滤、CDN 中国内地节点、高端）
+ * padavan：智能 DNS 的设置类分页（基本设置、连接来源、广告过滤、CDN 中国内地节点、高端）
  * 字段名称、合法值、默认值照智能 DNS 的 LuCI（settings.js、access.js、filter.js、cdn.js、advanced.js；3.2.0 起移植，跟到 3.6.7）
  * Padavan 不同的地方（docs/HANDOFF-UI.md 13.2、13.4）：
  * - 域名、DNS 运营商与各家的 Token、DDNS、DoT/DoQ/DoH、开放外网、来源模式、日志等级用 nvram（KuroshioConf），不是 UCI
  * - DNS 接管方式、DNS 端口、管理 API 端口、数据目录、凭据来源、IP 来源由 kuroshio.sh 决定，不显示
- * 注意：httpd 会处理 .js 里的 ej 标记，这个文档不能出现小于号接百分号或井号
+ * 注意：httpd 会处理 .js 里的 ej 标记，这个文件不能出现小于号接百分号或井号
  */
 (function (K) {
 	'use strict';
@@ -63,7 +63,7 @@
 		var seen = {};
 		return out.filter(function (h) { return seen[h.text] ? false : (seen[h.text] = true); });
 	}
-	/* 选了的运营商怎幺申请、要注意什幺（ui-core.js 的文本一律当纯文本） */
+	/* 选了的运营商怎么申请、要注意什幺（ui-core.js 的文本一律当纯文本） */
 	function provPanel() {
 		var id = ddnsProv(), i = provInfo(id), h = '';
 		if (!i) return '<em class="tw-muted">读不到运营商的说明（智能 DNS 的数据档还没加载）。</em>';
@@ -130,7 +130,7 @@
 		if (v) v.skipped.forEach(function (x) { extra += '<p class="tw-small tw-muted">略过' + esc(x.label) + '：' + esc(x.note) + '</p>'; });
 		return (st.error ? K.note('上次更新有错误：' + esc(st.error), 'warn') : '') + extra + '<p class="tw-small">上次检查：' + K.time(st.lastRun) + '</p>' +
 			K.table(['出口（网卡）', '类型', '检测到的 IP', '状态'], [].concat(st.sources || []).map(function (x) {
-				return [esc(x.interface || '自动（缺省路由）'), 'IPv' + esc(x.family), esc(x.ip || '-'), x.ok ? K.badge('正常', 'ok') : bad(x)];
+				return [esc(x.interface || '自动（默认路由）'), 'IPv' + esc(x.family), esc(x.ip || '-'), x.ok ? K.badge('正常', 'ok') : bad(x)];
 			}), '还没有检测结果') +
 			K.table(['名称', '类型', '内容', '结果'], [].concat(st.records || []).map(function (x) {
 				return [esc(x.name), esc(x.type), esc(x.content || x.ip || '-'), x.ok ? K.badge(DDNS_ACTION[x.action] || x.action || '-', x.action === 'kept' ? 'warn' : 'ok') : bad(x)];
@@ -155,7 +155,7 @@
 		var t = p.tls || {}, code = function (x) { return x ? '<code class="kr-break">' + esc(x) + '</code>' : '<em class="tw-muted">（没有）</em>'; };
 		return K.table(['项目', '位置', '用途'], [
 			['设置档', code('/etc/storage/kuroshio/kuroshio.uci'), '用户设置（这些页面修改的就是它）；启动时拷贝到 ' + esc(p.configFile || '/tmp/kuroshio') + ' 再加上 nvram 的值'],
-			['设置文档夹', code(p.configDir), '凭据、自定义规则、评测名单'],
+			['设置文件夹', code(p.configDir), '凭据、自定义规则、评测名单'],
 			['凭据档', code(t.cert), 'acme.sh 申请的凭据（含中继凭据，PEM），续期时会更新'],
 			['私钥档', code(t.key), '凭据的私钥（PEM）' + (t.key ? ' ' + K.badge('含密钥，请勿外流', 'warn') : '')],
 			['学习数据', code(p.stateDir), '评测结果、节点池、CDN 域名库、统计'],
@@ -163,7 +163,7 @@
 			['进程附带的数据', code(p.shareDir), '内置名单，更新固件时更新'],
 			['自定义规则', code(p.customRules), '自己加的过滤规则'],
 			['评测报表', code(p.benchmarkDir), '每日 DNS 评测的报表'],
-			['社群密钥', code(p.communityKeyDir), '好友社群的身分密钥 ' + K.badge('含密钥', 'warn')]
+			['社群密钥', code(p.communityKeyDir), '好友社群的身份密钥 ' + K.badge('含密钥', 'warn')]
 		]);
 	}
 	/* 积极劫持（rc 的 firewall_ex.c、services_ex.c、tw_nat66.c）：已应用时显示实际的导向地址 */
@@ -196,24 +196,24 @@
 		render: function () {
 			var h = '';
 			h += K.card('服务', K.fields([
-				{ k: 'nv:kuroshio_enable', t: 'flag', l: '激活智能 DNS', def: '0', d: '打开后由路由器的 DNS（dnsmasq）转给智能 DNS；智能 DNS 没有回应时会自动暂时改用运营商 DNS，不会断网。' },
+				{ k: 'nv:kuroshio_enable', t: 'flag', l: '激活智能 DNS', def: '0', d: '打开后由路由器的 DNS（dnsmasq）转给智能 DNS；智能 DNS 无响应时会自动暂时改用运营商 DNS，不会断网。' },
 				{ k: 'main.ddr', t: 'flag', l: '自动发现（DDR）', def: '0', d: '局域网设备（Windows 11、iPhone、Mac）会自动改用 DoH / DoT / DoQ 加密连接，不用手动设置。需要设置域名并打开至少一种加密协定。' },
 				{ k: 'main.dnr', t: 'flag', l: '用 DHCP 通知加密 DNS（DNR）', def: '1', d: 'RFC 9463：在 DHCP 里告诉局域网设备这台路由器有加密 DNS，设备不用先查找就能改用加密连接。要有绑定域名、涵盖域名的有效凭据才会发布；条件不符就不发。' },
 				{ k: '_dnr', t: 'html', l: 'DNR 目前状态', html: function () { return '<div id="kr-dnr">' + dnrPanel() + '</div>'; } },
 				{ k: 'nv:kuroshio_takeover', t: 'select', l: 'DNS 接管方式', def: '', opts: [['', 'dnsmasq 上游（建议）'], ['hijack', '积极劫持（IPv4＋IPv6）']],
-					d: 'dnsmasq 上游：设备照 DHCP 拿到的路由器问 DNS，自己设置别的 DNS（例如 8.8.8.8）的设备不经过智能 DNS。<br>积极劫持：局域网设备送往<b>任何</b> DNS 的 53 端口查找都转回路由器（IPv4 → 局域网 IP，IPv6 → 路由器的 ULA 地址 fd…::1，没有就自动创建），DHCP 与 IPv6 RA 也只发路由器当 DNS（DHCP 页自定义的 DNS 这时不发）。改回 dnsmasq 上游后，ULA 地址留到重启（设备记住的 IPv6 DNS 照样查得到）。DoH／DoT 这类加密 DNS 挡不到。智能 DNS没有回应时照样暂时改用运营商 DNS，不会断网。' },
+					d: 'dnsmasq 上游：设备照 DHCP 拿到的路由器问 DNS，自己设置别的 DNS（例如 8.8.8.8）的设备不经过智能 DNS。<br>积极劫持：局域网设备送往<b>任何</b> DNS 的 53 端口查找都转回路由器（IPv4 → 局域网 IP，IPv6 → 路由器的 ULA 地址 fd…::1，没有就自动创建），DHCP 与 IPv6 RA 也只发路由器当 DNS（DHCP 页自定义的 DNS 这时不发）。改回 dnsmasq 上游后，ULA 地址留到重启（设备记住的 IPv6 DNS 照样查得到）。DoH／DoT 这类加密 DNS 挡不到。智能 DNS无响应时照样暂时改用运营商 DNS，不会断网。' },
 				{ k: '_hijack', t: 'html', l: '积极劫持目前状态', dep: { 'nv:kuroshio_takeover': 'hijack' }, html: function () { return '<div id="kr-hijack">' + hijackPanel() + '</div>'; } },
 				{ k: 'nv:kuroshio_log', t: 'select', l: '日志等级', def: 'warn', opts: [['warn', '只记警告与错误（建议）'], ['info', '一般'], ['debug', '调试（很多）']] },
 				/* 3.5.0 起查找纪录只在内存（不写系统日志、不进备份），在「日志」页看 */
 				{ k: 'main.query_log', t: 'flag', l: '查找纪录一律保留', def: '0', d: '一直记录每一笔查找，出问题时可以回头查。只放在内存（不写进 Flash、不进备份），重启就没了；内存不足时会自动缩短。没打开时，可以在「日志」页暂时打开（最长 60 分钟）。' },
 				{ k: 'main.query_log_minutes', t: 'text', l: '查找纪录保留几分钟', v: K.range(1, 1440), ph: '120', dep: { 'main.query_log': '1' }, d: '1～1440 分钟。实际能看多久还要看查找量与内存，「日志」页会显示可以回看到几点。' },
-				{ k: 'main.allow_from', t: 'list', l: '允许查找的来源', v: 'cidr', ph: '192.168.0.0/16', pro: 1, d: '局域网 DNS 只回答这些网段（空白用缺省的私有网段）。' }
+				{ k: 'main.allow_from', t: 'list', l: '允许查找的来源', v: 'cidr', ph: '192.168.0.0/16', pro: 1, d: '局域网 DNS 只回答这些网段（空白用默认的私有网段）。' }
 			]) + '<p class="tw-small tw-muted">两种接管方式都由 dnsmasq 照常处理 DHCP 与局域网主机名称，再转给智能 DNS；端口号与数据目录由固件决定。</p>');
 
 			h += K.card('内存与保存', '<p class="tw-lead">内存有空就多用（缓存、CDN 数据库、过滤清单），系统可用内存低于保留量就依序让出来，DNS 转送永远不停；同时连接数依 CPU 内核数自动决定。</p>' + (K.isPro() ? K.fields([
-				{ k: 'system.persist_max_age_hours', t: 'text', l: '最久未存（小时）', v: K.range(1, 24), ph: '24', d: '学到的数据至少每隔这幺久一定存一次（最多 24 小时）。越小，断电时遗失越少，但 Flash 写入越多。' },
-				{ k: 'system.storage_reserve_mb', t: 'text', l: '保存保留空间（MB）', v: 'uint', ph: '0', d: 'Flash 至少留这幺多给系统。空间在保留量以上时，可重建的数据大方留着；低于保留量就依序删日志 → 清单副本 → 可重建的数据，内核数据绝不自动删除。0 = 自动（max(1 MB, 10%)）。' },
-				{ k: 'system.storage_reserve_percent', t: 'text', l: '保存保留空间（%）', v: K.range(0, 90), ph: '0', d: '文档系统大小的百分比（最多 90）；跟 MB 都填取大的。' },
+				{ k: 'system.persist_max_age_hours', t: 'text', l: '最久未存（小时）', v: K.range(1, 24), ph: '24', d: '学到的数据至少每隔这么久一定存一次（最多 24 小时）。越小，断电时丢失越少，但 Flash 写入越多。' },
+				{ k: 'system.storage_reserve_mb', t: 'text', l: '保存保留空间（MB）', v: 'uint', ph: '0', d: 'Flash 至少留这么多给系统。空间在保留量以上时，可重建的数据大方留着；低于保留量就依序删日志 → 清单副本 → 可重建的数据，内核数据绝不自动删除。0 = 自动（max(1 MB, 10%)）。' },
+				{ k: 'system.storage_reserve_percent', t: 'text', l: '保存保留空间（%）', v: K.range(0, 90), ph: '0', d: '文件系统大小的百分比（最多 90）；跟 MB 都填取大的。' },
 				{ k: 'system.memory_governor', t: 'flag', l: '内存控制', def: '1', d: '系统可用内存低于保留量时依序让出：诊断缓冲 → DNS 缓存 → CDN 冷数据移到 Flash → 优先级最低的过滤清单 → 只转送 → 最后才暂停保护清单。宽裕后依相反顺序恢复。' },
 				{ k: 'system.memory_reserve_mb', t: 'text', l: '内存保留量（MB）', v: 'uint', ph: '0', dep: { 'system.memory_governor': '1' }, d: '0 = 自动：max(16 MB, 物理内存 5%, min_free_kbytes × 3)。' },
 				{ k: 'system.memory_reserve_percent', t: 'text', l: '内存保留量（%）', v: K.range(0, 90), ph: '0', dep: { 'system.memory_governor': '1' }, d: '物理内存的百分比；跟 MB 都填取大的。' },
@@ -223,7 +223,7 @@
 			h += K.card('域名与凭据', '<p class="tw-lead">DoH / DoT / DoQ、DDNS、社群共用同一个域名：可以用自己的域名（交给 Cloudflare 代管），或免费的 DuckDNS、Dynu、deSEC 名称。只在家里用过滤功能的话可以不填。</p>' + K.fields([
 				{ k: 'nv:kuroshio_domain', t: 'text', l: '绑定域名', v: 'domain', ph: 'dns.example.com', d: '固定域名或 DDNS 名称（例如 <名称>.duckdns.org）。WireGuard 的连接地址也会用它。' },
 				{ k: 'nv:kuroshio_dns_provider', t: 'select', l: 'DNS 运营商', def: 'cloudflare', opts: provOpts(), d: 'DDNS 与申请凭据都通过这家运营商改域名的 DNS 记录。每家的 token 分开存，换运营商不会清掉另一家的。' },
-				{ k: '_prov', t: 'html', l: '怎幺申请', html: function () { return '<div id="kr-provinfo">' + provPanel() + '</div>'; } },
+				{ k: '_prov', t: 'html', l: '怎么申请', html: function () { return '<div id="kr-provinfo">' + provPanel() + '</div>'; } },
 				{ k: 'nv:kuroshio_cf_token', t: 'pass', l: 'Cloudflare API Token', ph: setPh('cloudflare'), v: tokenCheck, dep: function () { return usesProv('cloudflare'); }, d: '到 Cloudflare 后台「我的设置档 → API 权杖」创建，权限：区域 → DNS → 编辑、区域 → 区域 → 读取。DDNS 与申请凭据共用。' },
 				{ k: 'nv:kuroshio_duckdns_token', t: 'pass', l: 'DuckDNS Token', ph: setPh('duckdns'), v: tokenCheck, dep: function () { return usesProv('duckdns'); }, d: 'duckdns.org 登录后，页面上方的 token。' },
 				{ k: 'nv:kuroshio_dynu_id', t: 'text', l: 'Dynu Client ID', v: tokenCheck, dep: function () { return usesProv('dynu'); }, d: 'Dynu 控制台「API Credentials」的 OAuth2 Client ID（不是密码，会照常显示）。' },
@@ -238,10 +238,10 @@
 				{ k: 'nv:kuroshio_dot', t: 'flag', l: 'DoT（853 端口）', def: '0' },
 				{ k: 'nv:kuroshio_doq', t: 'flag', l: 'DoQ（853 端口 UDP）', def: '0' },
 				{ k: 'nv:kuroshio_doh', t: 'flag', l: 'DoH／DoH3', def: '0', d: '网址是 https://域名/dns-query。DoH3（HTTP/3）跟着 DoH 一起开。' },
-				{ k: 'nv:kuroshio_doh_port', t: 'text', l: 'DoH 在路由器上的端口', v: 'port', ph: '8443', dep: { 'nv:kuroshio_doh': '1' }, d: '后台通常已经占用 443，所以缺省听 8443，再由防火墙把外网的端口转过来。' },
-				{ k: 'nv:kuroshio_wan', t: 'flag', l: '开放给外面使用', def: '0', d: '手机在外面也能用家里的加密 DNS。谁可以连进来看「连接来源」分页（缺省只开放中国大陆 IP）；路由器自动开放对应的端口。' },
-				{ k: 'nv:kuroshio_doh_wan_port', t: 'text', l: 'DoH 对外的端口', v: 'port', ph: '443', dep: { 'nv:kuroshio_doh': '1', 'nv:kuroshio_wan': '1' }, d: '外面连这个端口会转到路由器上的 DoH 端口。缺省 443（网址就不用写端口号）。好友也用这个端口连你（DoT、DoQ 另外设），改了会自动通知好友。' },
-				/* 3.6.8：上面还有一台路由器（调制解调器）转端口、外面的数字不同时才要填；只影响告诉别人的端口，不改防火墙 */
+				{ k: 'nv:kuroshio_doh_port', t: 'text', l: 'DoH 在路由器上的端口', v: 'port', ph: '8443', dep: { 'nv:kuroshio_doh': '1' }, d: '后台通常已经占用 443，所以默认听 8443，再由防火墙把外网的端口转过来。' },
+				{ k: 'nv:kuroshio_wan', t: 'flag', l: '开放给外面使用', def: '0', d: '手机在外面也能用家里的加密 DNS。谁可以连进来看「连接来源」分页（默认只开放中国大陆 IP）；路由器自动开放对应的端口。' },
+				{ k: 'nv:kuroshio_doh_wan_port', t: 'text', l: 'DoH 对外的端口', v: 'port', ph: '443', dep: { 'nv:kuroshio_doh': '1', 'nv:kuroshio_wan': '1' }, d: '外面连这个端口会转到路由器上的 DoH 端口。默认 443（网址就不用写端口号）。好友也用这个端口连你（DoT、DoQ 另外设），改了会自动通知好友。' },
+				/* 3.6.8：上面还有一台路由器（光猫）转端口、外面的数字不同时才要填；只影响告诉别人的端口，不改防火墙 */
 				{ k: 'dot.wan_port', t: 'text', l: '对外的 DoT 端口', v: 'port', ph: '853', pro: 1, dep: { 'nv:kuroshio_dot': '1', 'nv:kuroshio_wan': '1' }, d: '上面还有一台路由器转端口，而且外面的端口不是 853 时才填外面的。好友的连接地址与公开页会用它。Android「私人 DNS」只能连 853。' },
 				{ k: 'doq.wan_port', t: 'text', l: '对外的 DoQ 端口（UDP）', v: 'port', ph: '853', pro: 1, dep: { 'nv:kuroshio_doq': '1', 'nv:kuroshio_wan': '1' }, d: '同上，好友的连接地址会用它。' },
 				{ k: 'doh.trust_proxy', t: 'flag', l: 'DoH：信任 X-Forwarded-For', def: '0', pro: 1, d: '只有前面还有反向代理时才打开，否则客户端可以伪造来源 IP。' },
@@ -259,7 +259,7 @@
 				{ k: '_fwddns', t: 'html', l: '', dep: function () { return !!fwDdnsPanel(); }, html: function () { return '<div id="kr-fwddns">' + fwDdnsPanel() + '</div>'; } },
 				{ k: 'ddns.record', t: 'list', l: '要更新的记录', v: 'hostname', dep: { 'nv:kuroshio_ddns': '1' }, d: '完整域名名称，例如 home.example.com。空白 = 用绑定域名。记录不存在会自动创建。' },
 				{ k: 'ddns.ipv4', t: 'flag', l: '发布 IPv4（A）', def: '1', dep: { 'nv:kuroshio_ddns': '1' } },
-				{ k: 'ddns.ipv6', t: 'flag', l: '发布 IPv6（AAAA）', def: '0', dep: { 'nv:kuroshio_ddns': '1' }, d: '缺省关闭。打开后，路由器有公网 IPv6 就发布 AAAA；IPv6 消失约 15 分钟后会自动删除智能 DNS发布过的 AAAA，设备不会连到失效的地址。路由器的 IPv6 防火墙会跟 IPv4 一样放行 WireGuard 与对外的加密 DNS。有些线路会挡外面连进来的 IPv6，打开后请用手机移动网络连连看。' },
+				{ k: 'ddns.ipv6', t: 'flag', l: '发布 IPv6（AAAA）', def: '0', dep: { 'nv:kuroshio_ddns': '1' }, d: '默认关闭。打开后，路由器有公网 IPv6 就发布 AAAA；IPv6 消失约 15 分钟后会自动删除智能 DNS发布过的 AAAA，设备不会连到失效的地址。路由器的 IPv6 防火墙会跟 IPv4 一样放行 WireGuard 与对外的加密 DNS。有些线路会挡外面连进来的 IPv6，打开后请用手机移动网络连连看。' },
 				{ k: 'ddns.interval', t: 'text', l: '检查间隔（分钟）', v: K.range(1, 1440), ph: '5', dep: { 'nv:kuroshio_ddns': '1' } },
 				{ k: 'ddns.proxied', t: 'flag', l: '经过 Cloudflare 代理（橘色云朵）', def: '0', pro: 1, dep: function () { return K.nvGet('kuroshio_ddns') == '1' && ddnsProv() == 'cloudflare'; }, d: 'DoT 不能经过代理，给 DoH / DoT 用的记录请保持关闭。' },
 				{ k: 'ddns.ttl', t: 'text', l: 'TTL（秒）', v: 'uint', ph: '1', pro: 1, dep: function () { return K.nvGet('kuroshio_ddns') == '1' && ddnsProv() != 'duckdns'; }, d: '1 = 自动（deSEC 用域名的最小 TTL，Dynu 用域名上原本的 TTL）。DuckDNS 不能设置。' },
@@ -272,11 +272,11 @@
 
 			if (K.isPro()) h += K.card('公开网页', '<p class="tw-lead">Windows 版的官网与统计页。路由器上建议关闭，改用这里的仪表板；关闭不影响 DoH。</p>' + K.fields([
 				{ k: 'site.enabled', t: 'flag', l: '激活', def: '0' },
-				/* 3.5.1：缺省 auto（对外开放时 2，其他 1） */
-				{ k: 'site.min_clients', t: 'text', l: '排行最少人数', v: K.range(1, 1e9), dp: 'site.minClients', ph: '自动', dep: { 'site.enabled': '1' }, d: '公开页的网站排行只列出至少这幺多位不同用户造访过的网站。留空 = 自动：对外开放（公开页、DoH 都开着、有设置域名）时 2，其他 1。后台的仪表板不受限制。' }
+				/* 3.5.1：默认 auto（对外开放时 2，其他 1） */
+				{ k: 'site.min_clients', t: 'text', l: '排行最少人数', v: K.range(1, 1e9), dp: 'site.minClients', ph: '自动', dep: { 'site.enabled': '1' }, d: '公开页的网站排行只列出至少这么多位不同用户造访过的网站。留空 = 自动：对外开放（公开页、DoH 都开着、有设置域名）时 2，其他 1。后台的仪表板不受限制。' }
 			]));
 
-			h += K.card('存放位置', '<p class="tw-lead">各种文档实际放在哪里（已应用的设置）。这里只显示路径，不会显示密钥内容。</p><div id="kr-paths">' + U.stateBox('loading') + '</div>', { id: 'kuroshio-paths' });
+			h += K.card('存放位置', '<p class="tw-lead">各种文件实际放在哪里（已应用的设置）。这里只显示路径，不会显示密钥内容。</p><div id="kr-paths">' + U.stateBox('loading') + '</div>', { id: 'kuroshio-paths' });
 			return h;
 		},
 		after: function () {
@@ -344,8 +344,8 @@
 	function wan(n) { return n >= 10000 ? K.fmtNum(Math.floor(n / 10000)) + ' 万' : K.fmtNum(n); }
 
 	/*
-	 * 勾选清单（UCI 的 list）：all＝「全选」的值（'*'）；dflt＝没写时的缺省。
-	 * 一项都不勾时写 list xxx ''（有这个选项、内容是空的＝一项都不要；直接删掉会变回缺省）
+	 * 勾选清单（UCI 的 list）：all＝「全选」的值（'*'）；dflt＝没写时的默认。
+	 * 一项都不勾时写 list xxx ''（有这个选项、内容是空的＝一项都不要；直接删掉会变回默认）
 	 */
 	function checkList(o) {
 		var sec = o.k.split('.')[0], opt = o.k.split('.')[1];
@@ -414,7 +414,7 @@
 			CL[gopt.k] = gopt;
 			var aopt = { k: 'access.apply_to', dflt: APPLY_DEFAULT, noneText: '一项都没有勾：不限制任何服务。', items: ['dot', 'doh', 'doq', 'doh3', 'site', 'community', 'plain'].map(function (k) { return { id: k, body: esc(KIND[k]) }; }) };
 			CL[aopt.k] = aopt;
-			var h = '<p class="tw-lead">谁可以连进 DoH / DoT / DoQ / DoH3 与公开页。智能 DNS 是为中国内地网络调校的 DNS，在国外使用没有好处，所以缺省只让中国内地的 IP 连进来，顺便挡掉国外的扫描与滥用。只影响从外面连进来的连接，不影响路由器与局域网。</p>';
+			var h = '<p class="tw-lead">谁可以连进 DoH / DoT / DoQ / DoH3 与公开页。智能 DNS 是为中国内地网络调校的 DNS，在国外使用没有好处，所以默认只让中国内地的 IP 连进来，顺便挡掉国外的扫描与滥用。只影响从外面连进来的连接，不影响路由器与局域网。</p>';
 			h += K.card('目前状态', '<p class="tw-small tw-muted">已应用的设置。拒绝的次数从服务启动后开始算。</p><div id="kr-acc-status">' + (acc ? accessStatus() : U.stateBox('loading')) + '</div>', { id: 'kuroshio-access-status' });
 			h += K.card('开放对象', '<p class="tw-lead">局域网与私有地址、路由器自己、社群好友目前的 IP 一律允许，不用加进名单。人在国外、手机漫游、用国外的 VPN 出口时连不进来：把那个 IP 加进下面的允许名单，或改成全开放。</p>' + K.fields([
 				{ k: 'nv:kuroshio_access', t: 'radio', l: '谁可以连进来', def: 'taiwan', opts: [['taiwan', '只开放中国内地（建议）', '中国内地各家 ISP 与其他登记在中国内地的网段都能连，国外的来源连不进来。'], ['custom', '自定义 ISP', '只开放下面勾选的运营商，例如只给运营商与学术网络。'], ['open', '全开放', '任何来源都能连（封锁名单照样有效）。']] },
@@ -430,7 +430,7 @@
 			h += K.card('中国大陆 IP 数据', K.fields([
 				{ k: 'access.local_update', t: 'flag', l: '每月在本机重新产生中国大陆 IP 数据', def: '1', d: '调度工作「中国大陆 IP 清单」：每月一次（每台路由器错开时间），慢慢向 RIR 与 RIPEstat 的公开数据查找，在路由器上算出新的清单；不连本项目的任何服务器。失败就继续用目前的清单；内容有变才写入 Flash（约每月一次）。不开的话跟着固件更新。' },
 				{ k: 'access.data_file', t: 'text', l: '指定数据档', v: 'path', pro: 1, d: '空白 = 固件附带的 /usr/share/kuroshio/geo/tw-ip.json。' },
-				{ k: '_apply_to', t: 'html', l: '应用在哪些服务', pro: 1, html: function () { return checkList(aopt); }, d: '社群共享缺省不应用（好友的 IP 本来就一律允许）；局域网 DNS（53 端口）有「允许查找的来源」另外把关。全部取消 = 不限制任何服务。' },
+				{ k: '_apply_to', t: 'html', l: '应用在哪些服务', pro: 1, html: function () { return checkList(aopt); }, d: '社群共享默认不应用（好友的 IP 本来就一律允许）；局域网 DNS（53 端口）有「允许查找的来源」另外把关。全部取消 = 不限制任何服务。' },
 				{ k: 'access.log', t: 'flag', l: '拒绝时写进日志', def: '1', pro: 1, d: '每分钟最多一行，含这一分钟被拒绝的次数。' }
 			]));
 			return h;
@@ -455,7 +455,7 @@
 				if (!(K.isIp4(ip) || K.isIp6(ip))) { out.innerHTML = K.badge('请输入一个 IP 地址（不含前缀长度与端口号）', 'warn'); return; }
 				out.innerHTML = '<em class="tw-muted">查找中…</em>';
 				return K.view('/api/access', { ip: ip }).then(function (x) {
-					if (!x) { out.innerHTML = K.badge('服务没有回应', 'err'); return; }
+					if (!x) { out.innerHTML = K.badge('服务无响应', 'err'); return; }
 					var kinds = [].concat(x.applyTo || []).map(function (k) { return KIND[k] || k; }).join('、');
 					out.innerHTML = K.badge(x.allowed ? '可以连进来' : '会被挡下', x.allowed ? 'ok' : 'err') + ' ' + esc((x.reason || '') + (kinds ? '（应用在 ' + kinds + '）' : ''));
 				});
@@ -464,11 +464,11 @@
 	});
 
 	/* =====================================================================
-	 * 广告过滤（filter.js，含 3.2.0 的恢复缺省清单、恢复缺省自定义规则）
+	 * 广告过滤（filter.js，含 3.2.0 的恢复默认清单、恢复默认自定义规则）
 	 * ===================================================================== */
 	var CAT = { ads: '广告 / 追踪', telemetry: '遥测 / 验证', malware: '恶意 / 诈骗' };
 	/*
-	 * 恢复缺省清单的比对：智能 DNS 3.3.0 起用固件附的 KuroshioUiCore（跟 LuCI 同一份，K.core()）；
+	 * 恢复默认清单的比对：智能 DNS 3.3.0 起用固件附的 KuroshioUiCore（跟 LuCI 同一份，K.core()）；
 	 * 3.2.x 固件没有那个档，用下面这份（照 3.2.0 LuCI common.js 移植，同一份规则）
 	 */
 	function planner(core) {
@@ -484,7 +484,7 @@
 		};
 		return { plan: restorePlan, summary: restoreSummary };
 	}
-	/* 跟 LuCI common.js 的 restorePlan 同一份规则：先用网址、再用名称对应；网址不在缺省里的是自己加的 */
+	/* 跟 LuCI common.js 的 restorePlan 同一份规则：先用网址、再用名称对应；网址不在默认里的是自己加的 */
 	function restorePlan(cur, defs, removeOwn) {
 		var norm = function (x) {
 			var p = x.protect;
@@ -523,7 +523,7 @@
 		return { result: result, changes: ch };
 	}
 	function restoreSummary(ch) {
-		if (!ch.count) return '<p class="kuroshio-restore-none">目前的订阅清单已经跟这个版本的缺省一样，不需要变更。</p>';
+		if (!ch.count) return '<p class="kuroshio-restore-none">目前的订阅清单已经跟这个版本的默认一样，不需要变更。</p>';
 		var onOff = function (v) { return v ? '激活' : '禁用'; }, prot = function (v) { return v === undefined ? '自动' : v ? '保护' : '不保护'; };
 		var block = function (cls, title, items) {
 			if (!items.length) return '';
@@ -531,18 +531,18 @@
 		};
 		return '<div class="kuroshio-restore-list">' +
 			block('add', '会添加（' + ch.add.length + '）', ch.add.map(function (d) { return d.name + '（' + onOff(d.enabled) + '）'; })) +
-			block('remove', '会移除（' + ch.remove.length + '）', ch.remove.map(function (d) { return (d.name || d.url) + (d.own ? '（自己加的）' : '（重复的缺省清单）'); })) +
-			block('url', '网址改回缺省（' + ch.url.length + '）', ch.url.map(function (d) { return d.name + '：' + d.from + ' → ' + d.to; })) +
-			block('enabled', '激活状态改回缺省（' + ch.enabled.length + '）', ch.enabled.map(function (d) { return d.name + '：' + onOff(d.from) + ' → ' + onOff(d.to); })) +
-			block('other', '名称 / 分类 / 保护改回缺省（' + ch.other.length + '）', ch.other.map(function (o) {
+			block('remove', '会移除（' + ch.remove.length + '）', ch.remove.map(function (d) { return (d.name || d.url) + (d.own ? '（自己加的）' : '（重复的默认清单）'); })) +
+			block('url', '网址改回默认（' + ch.url.length + '）', ch.url.map(function (d) { return d.name + '：' + d.from + ' → ' + d.to; })) +
+			block('enabled', '激活状态改回默认（' + ch.enabled.length + '）', ch.enabled.map(function (d) { return d.name + '：' + onOff(d.from) + ' → ' + onOff(d.to); })) +
+			block('other', '名称 / 分类 / 保护改回默认（' + ch.other.length + '）', ch.other.map(function (o) {
 				return o.name + '：' + o.diffs.map(function (x) {
 					if (x.what === 'name') return '名称「' + x.from + '」→「' + x.to + '」';
 					if (x.what === 'category') return '分类「' + (CAT[x.from] || x.from) + '」→「' + (CAT[x.to] || x.to) + '」';
 					return '保护「' + prot(x.from) + '」→「' + prot(x.to) + '」';
 				}).join('、');
 			})) +
-			(ch.reorder ? block('reorder', '顺序', ['改回缺省的顺序（自己加的清单排在缺省清单后面）']) : '') +
-			block('keep', '保留你自己加的清单（' + ch.keep.length + '，排在缺省清单后面）', ch.keep.map(function (d) { return d.name || d.url; })) + '</div>';
+			(ch.reorder ? block('reorder', '顺序', ['改回默认的顺序（自己加的清单排在默认清单后面）']) : '') +
+			block('keep', '保留你自己加的清单（' + ch.keep.length + '，排在默认清单后面）', ch.keep.map(function (d) { return d.name || d.url; })) + '</div>';
 	}
 	function currentLists() {
 		return K.uci.sections('filter_list').map(function (s) {
@@ -565,7 +565,7 @@
 				K.uci.set(id, 'category', d.category);
 				if (d.protect !== undefined) K.uci.set(id, 'protect', d.protect ? '1' : '0');
 				else K.uci.unset(id, 'protect');
-				/* 绕过防护（3.4.0）与恶意网站探测抽样（3.5.0 F10）的标记照默认值：整理过的 def 没有这两栏，看原始的缺省 r.raw
+				/* 绕过防护（3.4.0）与恶意网站探测抽样（3.5.0 F10）的标记照默认值：整理过的 def 没有这两栏，看原始的默认 r.raw
 				 * （ui-core.js 的 restorePlan 才有 raw；3.2.x 固件用这页自己的 restorePlan 时没有，两个标记都拿掉＝自动） */
 				if (r.raw && r.raw.bypass === true) K.uci.set(id, 'bypass', '1'); else K.uci.unset(id, 'bypass');
 				if (r.raw && (r.raw.probe === true || r.raw.probe === false)) K.uci.set(id, 'probe', r.raw.probe ? '1' : '0'); else K.uci.unset(id, 'probe');
@@ -587,10 +587,10 @@
 				{ k: 'filter.enabled', t: 'flag', l: '激活过滤', def: '1' },
 				{ k: 'filter.update_interval_hours', t: 'text', l: '清单更新间隔（小时）', v: 'uint', dp: 'filter.updateIntervalHours', pro: 1 },
 				/* 3.5.1 */
-				{ k: 'filter.blocked_ttl', t: 'text', l: '被挡域名的 TTL（秒）', v: K.range(0, 3600), dp: 'filter.blockedTtl', pro: 1, d: '设备收到「被挡」的答案后记多久（0～3600，缺省 60）。越长设备重复查被挡域名的次数越少；解除封锁后，设备最多要等这幺久才会重新查找（智能 DNS这边立刻生效）。' },
+				{ k: 'filter.blocked_ttl', t: 'text', l: '被挡域名的 TTL（秒）', v: K.range(0, 3600), dp: 'filter.blockedTtl', pro: 1, d: '设备收到「被挡」的答案后记多久（0～3600，默认 60）。越长设备重复查被挡域名的次数越少；解除封锁后，设备最多要等这么久才会重新查找（智能 DNS这边立刻生效）。' },
 				/* 3.5.0 F11：内置一定通过的服务 */
 				{ k: 'filter.protect_comm', t: 'flag', l: '内置服务与通信类域名不被清单误挡', def: K.def('filter.protectComm') === false ? '0' : '1', pro: 1, d: '内置的六类服务就算被订阅清单挡到也放行（自定义规则照样优先）：推播（照常换中国内地节点）；时间同步、连接检测、凭据撤销、地震速报（这四类也不改写 CDN 答案）；系统与安全更新（照常换中国内地节点，只保证不被误挡）。清单挡掉整个 CDN 的规则（例如整个 CloudFront）也不采用。关掉＝新的五类照清单挡、照常改写，挡整个 CDN 的规则照收。' },
-				{ k: 'filter.relaxed_modifiers', t: 'flag', l: '宽松应用浏览器规则', def: K.def('filter.relaxedModifiers') ? '1' : '0', pro: 1, d: 'EasyList 这类浏览器清单有很多带 $third-party、$script 修饰词的规则。关闭（缺省，同 AdGuard Home）= 略过这些规则；打开 = 整个域名封锁，挡得更多但可能误杀。' }
+				{ k: 'filter.relaxed_modifiers', t: 'flag', l: '宽松应用浏览器规则', def: K.def('filter.relaxedModifiers') ? '1' : '0', pro: 1, d: 'EasyList 这类浏览器清单有很多带 $third-party、$script 修饰词的规则。关闭（默认，同 AdGuard Home）= 略过这些规则；打开 = 整个域名封锁，挡得更多但可能误杀。' }
 			]));
 			h += K.card('订阅清单', '<p class="tw-lead">分类一层一层往上叠：广告为底，遥测叠在上面，恶意在最上层。同一个域名出现在多份清单时只算一次，归到最上层的分类。hosts 格式里写的 IP 一律不采用，只当成封锁该域名。</p>' + K.grid({
 				type: 'filter_list', anon: true, quick: 'enabled', addLabel: '添加清单', empty: '没有订阅清单', init: [['enabled', '1'], ['category', 'ads']],
@@ -605,15 +605,15 @@
 					/* 3.4.0：绕过防护类的清单（挡加密 DNS／VPN／代理） */
 					{ k: 'bypass', t: 'flag', l: '绕过防护', def: '0', pro: 1, d: '这份是绕过防护类的清单。上游的「提供数据给下游的智能 DNS」开着时，不挡已登记的下游智能 DNS解析它自己的上游主机名称。' },
 					/* 3.5.0 F10：每日评测的恶意网站探测能不能从这份抽域名。自动 = 不写这个选项 */
-					{ k: 'probe', t: 'select', l: '探测抽样', def: '', pro: 1, opts: [['', '自动'], ['1', '抽'], ['0', '不抽']], d: '每日评测的恶意网站探测能不能从这份的本机副本抽域名。自动 = 激活中的恶意 / 诈骗类才抽；TW165、TWNIC-RPZ（中国内地运营商的 DNS 依法停止解析）、新注册域名、绕过防护缺省不抽。' }
+					{ k: 'probe', t: 'select', l: '探测抽样', def: '', pro: 1, opts: [['', '自动'], ['1', '抽'], ['0', '不抽']], d: '每日评测的恶意网站探测能不能从这份的本机副本抽域名。自动 = 激活中的恶意 / 诈骗类才抽；TW165、TWNIC-RPZ（中国内地运营商的 DNS 依法停止解析）、新注册域名、绕过防护默认不抽。' }
 				],
-				extraActions: K.btn('恢复缺省清单', 'restoreLists', { id: 'kuroshio-restore-lists' })
+				extraActions: K.btn('恢复默认清单', 'restoreLists', { id: 'kuroshio-restore-lists' })
 			}));
 			h += K.card('自定义规则', '<p class="tw-lead">最高原则：这里的规则永远优先于所有订阅清单。一行一条，例：||ads.example.com^ 封锁、@@||good.example.com^ 白名单、! 或 # 开头是注解。分类段落用「! @begin 分类」开头、「! @end」结尾。</p>' +
 				(rules == null ? U.stateBox('unavailable', '读不到自定义规则档') :
 					K.fileArea('custom-rules.txt', { cls: 'kr-rules', rows: 14, label: '自定义规则', ph: '||ads.example.com^' })) +
-				'<p class="tw-small tw-muted">按「保存并应用」后 3 秒内生效，不用重新启动智能 DNS；文档在 /etc/storage/kuroshio/custom-rules.txt。</p>' +
-				'<div class="tw-actions">' + K.btn('恢复缺省自定义规则', 'resetRules', { danger: true, id: 'kuroshio-reset-rules' }) + '</div><div id="kr-rules-out" class="kr-out" role="status"></div>');
+				'<p class="tw-small tw-muted">按「保存并应用」后 3 秒内生效，不用重新启动智能 DNS；文件在 /etc/storage/kuroshio/custom-rules.txt。</p>' +
+				'<div class="tw-actions">' + K.btn('恢复默认自定义规则', 'resetRules', { danger: true, id: 'kuroshio-reset-rules' }) + '</div><div id="kr-rules-out" class="kr-out" role="status"></div>');
 			h += K.card('规则检查', '<div class="tw-actions"><input type="text" id="kr-check-name" placeholder="ads.example.com" style="max-width:24em" aria-label="要检查的域名">' +
 				K.btn('检查', 'check', { primary: true }) + K.btn('立即更新清单', 'update') + '</div><div id="kr-check-out" class="kr-out" role="status"></div>');
 			return h;
@@ -625,10 +625,10 @@
 		hooks: { act: {
 			check: function () { return KURO_FILTER_CHECK(); },
 			update: function () { return K.updateLists(); },
-			/* 3.2.0：恢复缺省清单（默认值来自 op=defaults 的 filter.lists） */
+			/* 3.2.0：恢复默认清单（默认值来自 op=defaults 的 filter.lists） */
 			restoreLists: function () {
 				var defs = K.def('filter.lists');
-				if (!Array.isArray(defs) || !defs.length) { U.toast('读不到这个版本的缺省清单，没有变更', 'bad'); return; }
+				if (!Array.isArray(defs) || !defs.length) { U.toast('读不到这个版本的默认清单，没有变更', 'bad'); return; }
 				return K.core().then(function (core) {
 					var P = planner(core), cur = currentLists(), plan = null;
 					/* 比对失败时说明原因并禁用按钮（同 LuCI 3.2.1），不要让按钮按了没反应 */
@@ -636,11 +636,11 @@
 						try { plan = P.plan(cur, defs, removeOwn); return P.summary(plan.changes); }
 						catch (e) { plan = null; return K.note('无法比对目前的清单：' + esc(e && e.message || e), 'bad'); }
 					};
-					var p = U.dialog({ title: '恢复缺省清单', ok: '恢复缺省清单', danger: true,
-						body: '<p>把订阅清单改回这个版本的缺省：名称、网址、分类、激活状态与顺序。网址不在缺省里的清单是你自己加的，会保留并排在缺省清单后面。</p>' +
+					var p = U.dialog({ title: '恢复默认清单', ok: '恢复默认清单', danger: true,
+						body: '<p>把订阅清单改回这个版本的默认：名称、网址、分类、激活状态与顺序。网址不在默认里的清单是你自己加的，会保留并排在默认清单后面。</p>' +
 							'<div id="kuroshio-restore-summary">' + calc(false) + '</div>' +
 							'<p><label class="kr-inline-check"><input type="checkbox" id="kuroshio-restore-own"> 一并移除我自己加的清单</label></p>' +
-							'<p class="tw-small tw-muted">按下「恢复缺省清单」后，还要按「保存并应用」才会生效。</p>' });
+							'<p class="tw-small tw-muted">按下「恢复默认清单」后，还要按「保存并应用」才会生效。</p>' });
 					var own = U.$('kuroshio-restore-own'), ok = U.$('tw-dialog-ok');
 					var draw = function () { U.$('kuroshio-restore-summary').innerHTML = calc(own.checked); ok.disabled = !plan || !plan.changes.count; };
 					own.onchange = draw;
@@ -649,22 +649,22 @@
 						if (!y || !plan) return;
 						applyRestore(cur, plan);
 						K.redrawGrid('filter_list');
-						U.toast('已改成这个版本的缺省清单（' + plan.changes.count + ' 项变更），按「保存并应用」后生效', 'ok');
+						U.toast('已改成这个版本的默认清单（' + plan.changes.count + ' 项变更），按「保存并应用」后生效', 'ok');
 					});
 				});
 			},
-			/* 3.2.0：恢复缺省自定义规则（服务会先备份成 custom-rules.txt.bak） */
+			/* 3.2.0：恢复默认自定义规则（服务会先备份成 custom-rules.txt.bak） */
 			resetRules: function () {
-				return U.dialog({ title: '恢复缺省自定义规则？', ok: '恢复缺省', danger: true,
-					body: '<p>把自定义规则换成这个版本的缺省规则，3 秒内生效。</p><p>目前的内容会先备份成同一个文档夹的 custom-rules.txt.bak（只保留最近一次）。</p>' +
+				return U.dialog({ title: '恢复默认自定义规则？', ok: '恢复默认', danger: true,
+					body: '<p>把自定义规则换成这个版本的默认规则，3 秒内生效。</p><p>目前的内容会先备份成同一个文件夹的 custom-rules.txt.bak（只保留最近一次）。</p>' +
 						'<p class="tw-small tw-muted">这里还没保存的自定义规则修改会一并舍弃。</p>' }).then(function (y) {
 					if (!y) return;
 					return K.action('/api/filter/reset-rules').then(function (r) {
 						var x = K.done(r);
 						if (!x) return;
-						var t = x.changed === false ? '自定义规则已经是这个版本的缺省，不需要变更。' : '已恢复缺省自定义规则，3 秒内生效。原本的内容备份在 ' + (x.backup || 'custom-rules.txt.bak');
+						var t = x.changed === false ? '自定义规则已经是这个版本的默认，不需要变更。' : '已恢复默认自定义规则，3 秒内生效。原本的内容备份在 ' + (x.backup || 'custom-rules.txt.bak');
 						U.toast(t, 'ok');
-						/* 文档是智能 DNS改的：重新读一次，文本框换成新的内容 */
+						/* 文件是智能 DNS改的：重新读一次，文本框换成新的内容 */
 						return K.fileReload(true).then(function () { K.render(); U.set('kr-rules-out', esc(t)); },
 							function () { U.set('kr-rules-out', esc(t) + ' <a href="#filter" onclick="location.reload();return false;">刷新页面</a>看新的内容。'); });
 					});
@@ -684,7 +684,7 @@
 		var name = (U.$('kr-check-name').value || '').trim(), out = U.$('kr-check-out');
 		if (!name) return;
 		return K.api('api', '/api/filter/check', { name: name }).then(function (r) {
-			if (!r || r.ok === false) { out.innerHTML = K.badge((r && r.error) || '服务没有回应', 'err'); return; }
+			if (!r || r.ok === false) { out.innerHTML = K.badge((r && r.error) || '服务无响应', 'err'); return; }
 			var x = r.result || {};
 			var verdict = x.action === 'block' ? '会被封锁' : x.action === 'allow' ? '白名单放行' : '没有命中任何规则';
 			out.innerHTML = '<p>' + K.badge(verdict, x.action === 'block' ? 'err' : x.action === 'allow' ? 'ok' : 'off') + ' ' + esc((x.rule ? x.rule : '') + (x.tier ? '（' + (x.tier === 'custom' ? '自定义规则' : '订阅清单') + '）' : '')) + '</p>' + copyBtn('智能 DNS 过滤规则检查：' + name, '结果：' + verdict + (x.rule ? ' — ' + x.rule : '') + '\n' + JSON.stringify(x, null, 2)) + K.pre(JSON.stringify(x, null, 2));
@@ -710,10 +710,10 @@
 		needDefaults: true,
 		render: function () {
 			var pro = K.isPro(), n = function (k, l, dp, d, v) { return { k: 'cdn.' + k, t: 'text', l: l, dp: dp, d: d, v: v || 'uint' }; };
-			var h = '<p class="tw-lead">Cloudflare、CloudFront 等常把中国内地用户导去国外机房。这里把答案换成台北、高雄节点，并先用 HTTPS 实际连接验证网站能正常运作才换；Akamai 等 DNS 分流型 CDN 则带中国内地网段的 ECS 找出更近的节点。</p>';
+			var h = '<p class="tw-lead">Cloudflare、CloudFront 等常把中国内地用户导去国外机房。这里把答案换成境内节点，并先用 HTTPS 实际连接验证网站能正常运行才换；Akamai 等 DNS 分流型 CDN 则带中国内地网段的 ECS 找出更近的节点。</p>';
 			h += K.card('节点置换', K.fields([
 				{ k: 'cdn.enabled', t: 'flag', l: '激活 CDN 中国内地节点置换', def: '1' },
-				{ k: 'cdn.trial_mode', t: 'select', l: '未验证的网站', def: K.def('cdn.trialMode') || 'original', opts: [['original', '先回原始结果，验证通过才换（推荐）'], ['alias', '先换中国内地节点，验证失败再改回']], d: '还没验证过的网站要怎幺回答。「先回原始结果」最稳：验证通过后下一次查找才换中国内地节点。' },
+				{ k: 'cdn.trial_mode', t: 'select', l: '未验证的网站', def: K.def('cdn.trialMode') || 'original', opts: [['original', '先回原始结果，验证通过才换（推荐）'], ['alias', '先换中国内地节点，验证失败再改回']], d: '还没验证过的网站要怎么回答。「先回原始结果」最稳：验证通过后下一次查找才换中国内地节点。' },
 				{ k: 'cdn.v6_policy', t: 'select', l: '没有中国大陆 IPv6 节点时', def: K.def('cdn.v6Policy') || 'drop', opts: [['drop', '丢弃该 CDN 的 IPv6 地址（避免 IPv6 绕回国外，推荐）'], ['keep', '保留']] },
 				/* 3.5.2：积极中国内地节点（cdn.twFirst；UCI option tw_first，不写＝开） */
 				{ k: 'cdn.tw_first', t: 'flag', l: '积极中国内地节点', def: K.def('cdn.twFirst') === false ? '0' : '1', d: '尽可能转向中国内地节点：CDN 网站的 IPv6 换不到中国内地节点、IPv4 已经是验证过的中国内地节点时，先不回 IPv6 的地址（60 秒后重新判断），让手机、电脑改走 IPv4 的中国内地节点；有 IPv6 的设备会先走 IPv6，不这样做会绕去国外。IPv4 也换不到中国内地、还在验证，或 IPv4 的中国内地节点很塞时照常回 IPv6。只影响智能 DNS认得的 CDN 域名，只有 IPv6 的服务不受影响。关掉＝3.5.1 的行为。' }
@@ -732,7 +732,7 @@
 				n('serve_count', '每次回几个中国大陆 IP', 'cdn.serveCount'),
 				n('min_pool', '可用节点少于几个就重建', 'cdn.minPool'),
 				n('health_interval_min', '节点池健检间隔（分钟）', 'cdn.healthIntervalMin'),
-				n('quality_interval_min', '邻近节点品质重测（分钟）', 'cdn.qualityIntervalMin', 'Fastly：海缆壅塞、掉包变多时自动换 POP。')
+				n('quality_interval_min', '邻近节点质量重测（分钟）', 'cdn.qualityIntervalMin', 'Fastly：海缆拥堵、丢包变多时自动换 POP。')
 			]) + '<h3 class="kr-h3">跨 CDN 备用</h3>' + K.fields([
 				{ k: 'cdn.cross_enabled', t: 'flag', l: '激活跨 CDN 备用', def: K.def('cdn.cross.enabled') === false ? '0' : '1', d: '原本的 CDN 在中国内地没有节点（例如 Fastly）时，测试同一个网站是不是也放在 Cloudflare、CloudFront、Azure、Akamai 的中国内地节点上；凭据与网页内容都一致才采用。' },
 				n('cross_min_orig_ms', '原本延迟超过几毫秒才尝试', 'cdn.cross.minOrigMs'),
@@ -745,7 +745,7 @@
 			]) + '<h3 class="kr-h3">其他</h3>' + K.fields([
 				/* 3.5.0 */
 				{ k: 'cdn.multi_cdn', t: 'flag', l: '尊重多来源 CDN', def: K.def('cdn.multiCdn') === false ? '0' : '1', d: '网站自己在多家 CDN 之间分流时，每一家各自验证、各自换成那一家的中国内地节点，不硬绑其中一家，也不替它换到别家；网站换了 CDN 或第一层 CNAME 时，旧的跨 CDN 与 ECS 结果失效、重新验证。关掉＝3.4.x 的行为。' },
-				{ k: 'cdn.app_layer', t: 'flag', l: 'App 自己选节点的服务不改写', def: K.def('cdn.appLayer') === false ? '0' : '1', d: '影音、系统更新这类由 App 或服务自己决定连哪个节点的 CDN（目前：Google、Apple）只辨识与统计，不换节点。' },
+				{ k: 'cdn.app_layer', t: 'flag', l: 'App 自己选节点的服务不改写', def: K.def('cdn.appLayer') === false ? '0' : '1', d: '音视频、系统更新这类由 App 或服务自己决定连哪个节点的 CDN（目前：Google、Apple）只辨识与统计，不换节点。' },
 				n('max_entries', 'CDN 域名数据库上限（笔）', 'cdn.maxEntries', '内存较小的机器可以调低。'),
 				/* 3.5.0 F8 */
 				{ k: 'cdn.db_disk_budget_kb', t: 'text', l: 'CDN 域名数据的磁盘预算（KB）', ph: '自动', v: function (v) { return v === '' || v === 'auto' || /^\d+$/.test(v) || '请填整数（KB）、0（不限），或留空（自动）'; }, d: '留空 = 自动：状态目录所在的保存空间小于 64 MB（路由器的 Flash）时用总容量的 30%，超过时淘汰最久没用的域名，把空间留给过滤清单的本机副本；64 MB 以上不限。0 = 不限。下限 512 KB。' }
@@ -760,7 +760,7 @@
 					{ k: 'serve_count', t: 'text', l: '每次回几个 IP', v: 'uint', ph: String(K.def('cdn.serveCount') || 4), pro: 1 },
 					{ k: 'seed_v4', t: 'list', l: '种子节点（IPv4）', v: 'ip4', pro: 1, d: '节点池还没创建前先用这些中国大陆 IP，每日工作会自动更新节点池。' }
 				]
-			}) + (pro ? '' : '<p class="tw-small tw-muted">切换到「专业」可以调整每家的 ECS、回应 IP 数与种子节点。</p>'));
+			}) + (pro ? '' : '<p class="tw-small tw-muted">切换到「专业」可以调整每家的 ECS、响应 IP 数与种子节点。</p>'));
 			h += K.card('ECS 突破（DNS 分流型 CDN）', '<p class="tw-lead">带不同的中国内地网段去问支持 ECS 的 DNS，找到明显更近且 HTTPS 验证通过的节点才换。本机对外 IP 的 /24 会自动放在最前面。</p>' + K.fields([
 				{ k: 'ecs.tw_subnet', t: 'list', l: '中国内地网段', v: 'cidr4', d: '放你用户实际所在的 ISP 网段效果最好。' },
 				{ k: 'ecs.resolver', t: 'list', l: '支持 ECS 的 DNS', pro: 1, d: 'Cloudflare 1.1.1.1 不支持 ECS。' },
@@ -805,19 +805,19 @@
 	 * 高端（advanced.js）＋学习数据导出
 	 * ===================================================================== */
 	var WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
-	var JOBN = { dns_benchmark: 'DNS 评测（选出最佳上游组合、剔除污染）', cdn_ranges: '抓 CDN 官方 IP 范围', cdn_scan: 'CDN 网段分类（中国内地 / 国外 / 失效）', cdn_pool: '重建中国内地节点池（延迟、掉包、下载速度）' };
+	var JOBN = { dns_benchmark: 'DNS 评测（选出最佳上游组合、剔除污染）', cdn_ranges: '抓 CDN 官方 IP 范围', cdn_scan: 'CDN 网段分类（中国内地 / 国外 / 失效）', cdn_pool: '重建中国内地节点池（延迟、丢包、下载速度）' };
 	var BENCH = [['iplist.txt', '一般 DNS 候选名单', '一行一个 IP。'], ['dohlist.txt', 'DoH 候选名单', '一行一个 https:// 网址（每一个也会自动用 HTTP/3 测）。'],
 		['dotlist.txt', 'DoT 候选名单', '一行一个 tls://主机[:端口]。'], ['doqlist.txt', 'DoQ 候选名单', '一行一个 quic://主机[:端口]。'],
 		['web.txt', '评测用域名', '用来判断各 DNS 速度、污染、封杀的域名。'], ['blacklist.txt', '自己加的淘汰名单', '不想让评测使用的 DNS，一行一个。']];
 	function backupCard() {
-		/* 3.5.3：导入分成两个入口（照 LuCI advanced.js）。由用户按的入口决定怎幺合并，不照文档自己写的种类：
-		 * 「导入分享数据」只收分享档，「还原完整备份」只收完整备份（还原前确认）。文档种类跟入口不合时智能 DNS拒绝并说明原因 */
-		return K.card('备份与分享', '<p class="tw-lead">换路由器时把累积的学习数据带过去，或分享给朋友手动导入。导入是「合并」：本机比较新的数据会留着，不会被盖掉。朋友给的分享档用「导入分享数据」；自己的完整备份用「还原完整备份」（两个入口各自只收对应的文档）。</p><ul class="kr-ul">' +
-			'<li><b>完整备份</b>：全部学习数据、自定义规则、社群身分与好友。含私钥，请自己保管，不要给别人。</li>' +
-			'<li><b>分享给朋友</b>：CDN 域名验证纪录（只有域名名称与验证结果，不含查找次数与时间）、中国内地节点池（导入的一方只当候选，本机验证通过才使用）。上游评测与黑名单由每台机器自己判定，不放进分享档。没有身分、密钥、统计与自定义规则。</li></ul>' +
-			'<div class="tw-actions">' + K.btn('下载完整备份', 'export', { primary: true, arg: 'full' }) + K.btn('下载分享档', 'export', { arg: 'share' }) +
+		/* 3.5.3：导入分成两个入口（照 LuCI advanced.js）。由用户按的入口决定怎么合并，不照文件自己写的种类：
+		 * 「导入分享数据」只收分享文件，「还原完整备份」只收完整备份（还原前确认）。文件种类跟入口不合时智能 DNS拒绝并说明原因 */
+		return K.card('备份与分享', '<p class="tw-lead">换路由器时把累积的学习数据带过去，或分享给朋友手动导入。导入是「合并」：本机比较新的数据会留着，不会被盖掉。朋友给的分享文件用「导入分享数据」；自己的完整备份用「还原完整备份」（两个入口各自只收对应的文件）。</p><ul class="kr-ul">' +
+			'<li><b>完整备份</b>：全部学习数据、自定义规则、社群身份与好友。含私钥，请自己保管，不要给别人。</li>' +
+			'<li><b>分享给朋友</b>：CDN 域名验证纪录（只有域名名称与验证结果，不含查找次数与时间）、中国内地节点池（导入的一方只当候选，本机验证通过才使用）。上游评测与黑名单由每台机器自己判定，不放进分享文件。没有身份、密钥、统计与自定义规则。</li></ul>' +
+			'<div class="tw-actions">' + K.btn('下载完整备份', 'export', { primary: true, arg: 'full' }) + K.btn('下载分享文件', 'export', { arg: 'share' }) +
 			K.btn('导入分享数据…', 'import', { arg: 'share', id: 'kuroshio-import-share' }) + K.btn('还原完整备份…', 'import', { arg: 'restore', id: 'kuroshio-import-restore' }) + '</div>' +
-			'<p class="tw-small tw-muted">导入分享数据只当候选，本机验证通过才使用；还原完整备份会改到上游评测结果、污染 DNS 黑名单、自定义过滤规则与社群身分（本机比较新的数据保留）。导入时智能 DNS 会重新加载一次（几秒，不改用运营商 DNS）。智能 DNS 3.5.2 以前不分入口，照文档的种类合并。</p>' +
+			'<p class="tw-small tw-muted">导入分享数据只当候选，本机验证通过才使用；还原完整备份会改到上游评测结果、污染 DNS 黑名单、自定义过滤规则与社群身份（本机比较新的数据保留）。导入时智能 DNS 会重新加载一次（几秒，不改用运营商 DNS）。智能 DNS 3.5.2 以前不分入口，照文件的种类合并。</p>' +
 			'<div id="kr-export-out" class="kr-out" role="status"></div>', { id: 'kuroshio-backup' }) +
 			K.card('直接编辑设置档', '<p class="tw-lead">熟悉 UCI 格式的话，可以在旧版页面直接编辑整份设置档（CR6608 的 RWFS 数据区也在那里激活）。域名、Token、DDNS、DoT／DoQ／DoH、对外开放、来源模式以这里的表单为准，在设置档里改不会生效。</p>' +
 				'<div class="tw-actions">' + U.button('打开旧版页面', { small: true, href: 'Advanced_kuroshio.asp' }) + '</div>');
@@ -833,7 +833,7 @@
 				{ k: 'upstream.pinned', t: 'list', l: '固定上游', d: '每次查找都参与、不会被评测淘汰。不要填路由器自己。' },
 				{ k: 'upstream.fallback', t: 'list', l: '备用', d: '固定与自动上游都失败时才用。' },
 				{ k: 'upstream.bootstrap', t: 'list', l: 'Bootstrap', v: 'ip', d: '解析 DoH / DoT 上游主机名称用，只能填 IP。' },
-				{ k: 'upstream.last_resort', t: 'list', l: '最后手段', d: '所有上游都没回应时。' },
+				{ k: 'upstream.last_resort', t: 'list', l: '最后手段', d: '所有上游都没响应时。' },
 				num('upstream', 'auto_max', '自动上游最多几台', 'upstream.autoMax'),
 				{ k: 'upstream.auto_type', t: 'multi', l: '自动上游可用协定', def: K.def('upstream.autoTypes') || ['udp', 'doh', 'dot'], opts: [['udp', 'UDP'], ['doh', 'DoH'], ['dot', 'DoT']] },
 				/* 3.5.0 F4 */
@@ -850,11 +850,11 @@
 			]));
 			h += K.card('解析行为', K.fields([
 				num('resolver', 'timeout_ms', '上游逾时（毫秒）', 'resolver.timeoutMs'),
-				num('resolver', 'collect_window_ms', '收集其他上游答案的时间（毫秒）', 'resolver.collectWindowMs', '第一个回应之后再等多久，用来合并 IP 测速。'),
-				flag('resolver', 'fast_path', '先回第一个正常回应', 'resolver.fastPath'),
-				num('resolver', 'fast_path_ttl', '快速回应的 TTL（秒）', 'resolver.fastPathTtl', '测速排序完成后，下一次查找就拿到最佳 IP。'),
+				num('resolver', 'collect_window_ms', '收集其他上游答案的时间（毫秒）', 'resolver.collectWindowMs', '第一个响应之后再等多久，用来合并 IP 测速。'),
+				flag('resolver', 'fast_path', '先回第一个正常响应', 'resolver.fastPath'),
+				num('resolver', 'fast_path_ttl', '快速响应的 TTL（秒）', 'resolver.fastPathTtl', '测速排序完成后，下一次查找就拿到最佳 IP。'),
 				flag('resolver', 'rank_ips', '合并所有上游 IP 并测速排序', 'resolver.rankIps'),
-				num('resolver', 'max_ips', '每个回应最多几个 IP', 'resolver.maxIps'),
+				num('resolver', 'max_ips', '每个响应最多几个 IP', 'resolver.maxIps'),
 				num('resolver', 'max_ttl', 'TTL 上限（秒）', 'resolver.maxTtl'),
 				num('resolver', 'min_ttl', 'TTL 下限（秒）', 'resolver.minTtl'),
 				num('resolver', 'negative_max_ttl', '不存在域名的 TTL 上限（秒）', 'resolver.negativeMaxTtl'),
@@ -875,13 +875,13 @@
 				num('iprank', 'ok_ttl_sec', '成功结果保留（秒）', 'iprank.okTtlSec'), num('iprank', 'fail_ttl_sec', '失败结果保留（秒）', 'iprank.failTtlSec'),
 				num('iprank', 'concurrency', '同时测速数', 'iprank.concurrency')
 			]));
-			h += K.card('调度工作（台北时间）', '<p class="tw-lead">到时间以独立进程在背景运行，不影响 DNS 回应。路由器在排定时间没开机，下次启动会自动补跑。</p>' +
-				K.fields([{ k: 'main.catchup_window', t: 'text', l: '补跑时段', ph: '01:00-06:00', d: '刚刷机、学习数据不见或很久没跑时的补跑（DNS 评测、CDN 扫描等）只在这段时间进行，期间先用缺省上游；排定时间与手动运行不受影响。空白 = 开机后几分钟就补跑。（智能 DNS 3.4.0 起）' }]) + K.grid({
+			h += K.card('调度工作（北京时间）', '<p class="tw-lead">到时间以独立进程在背景运行，不影响 DNS 响应。路由器在排定时间没开机，下次启动会自动补跑。</p>' +
+				K.fields([{ k: 'main.catchup_window', t: 'text', l: '补跑时段', ph: '01:00-06:00', d: '刚刷机、学习数据不见或很久没跑时的补跑（DNS 评测、CDN 扫描等）只在这段时间进行，期间先用默认上游；排定时间与手动运行不受影响。空白 = 开机后几分钟就补跑。（智能 DNS 3.4.0 起）' }]) + K.grid({
 				type: 'job', quick: 'enabled', empty: '设置档里没有调度工作',
 				title: function (s) { return JOBN[s.id] || s.id; },
 				summary: function (s) {
 					var at = K.uci.list(s.id, 'at'), wd = K.uci.list(s.id, 'weekday');
-					return '<span class="tw-small tw-muted">' + esc((at.length ? at.join(', ') : '缺省时间') + ' · ' + (wd.length ? wd.map(function (i) { return WEEKDAYS[+i]; }).join(' ') : '每天')) + '</span>';
+					return '<span class="tw-small tw-muted">' + esc((at.length ? at.join(', ') : '默认时间') + ' · ' + (wd.length ? wd.map(function (i) { return WEEKDAYS[+i]; }).join(' ') : '每天')) + '</span>';
 				},
 				cols: [
 					{ k: 'enabled', t: 'flag', l: '激活', def: '1' },
@@ -898,7 +898,7 @@
 				/* 3.4.0 上游多样性 */
 				{ k: 'benchmark.coverage_region', t: 'select', l: '覆盖上游的范围', def: 'near', opts: [['near', '邻近优先（建议）'], ['any', '不分远近（3.3.7 的行为）']], d: '邻近优先：选「覆盖」上游时先选邻近的（中国内地、日本、香港、新加坡，或延迟低的任播上游），CDN 才比较会回亚洲的节点；还有名额才选其他的。' },
 				/* 3.5.0 分级评测与恶意网站探测 */
-				{ k: 'benchmark.tiers', t: 'select', l: '评测范围', def: 'auto', opts: [['auto', '自动（依内存）'], ['a', '只用 A 级（B 级不测、不选）'], ['ab', '全部都测']], d: '缺省名单分成 A 级（经营者明确的公共 DNS、电信商）与 B 级（品质都过、经营者看不出来）。只用 A 级：只测、只选 A 级与自己加的上游，B 级一个都不测，连前一天选上的 B 级也不用；介意 B 级的人选这个（A 级的经营者或类型不够时只在 judge.log 写明，不从 B 级补）。自动：内存小于 256 MB 时减量（A 级为主，B 级只测前一天选上的、补位最多 32 个与轮流探索 40 个，B 级仍可能选上），其他全部都测。' },
+				{ k: 'benchmark.tiers', t: 'select', l: '评测范围', def: 'auto', opts: [['auto', '自动（依内存）'], ['a', '只用 A 级（B 级不测、不选）'], ['ab', '全部都测']], d: '默认名单分成 A 级（经营者明确的公共 DNS、电信商）与 B 级（质量都过、经营者看不出来）。只用 A 级：只测、只选 A 级与自己加的上游，B 级一个都不测，连前一天选上的 B 级也不用；介意 B 级的人选这个（A 级的经营者或类型不够时只在 judge.log 写明，不从 B 级补）。自动：内存小于 256 MB 时减量（A 级为主，B 级只测前一天选上的、补位最多 32 个与轮流探索 40 个，B 级仍可能选上），其他全部都测。' },
 				{ k: 'benchmark.malware_probe', t: 'flag', l: '恶意网站探测', def: '1', d: '评测时用探测域名判出「有挡恶意网站的 DNS」，这类不选来用（不记可疑、不进黑名单）。探测域名是 probe.txt（手动指定，可以留空）加上从这台已下载的恶意类清单抽样的。评测只做 DNS 查找、不连接；但抽到的是还在活动的恶意域名，线路上的资安设备可能把这台记成「有设备中毒」（每天十几个查找）。企业或学校网络建议关掉。' },
 				{ k: 'benchmark.probe_sample', t: 'flag', l: '探测域名从已下载的清单抽样', def: K.def('benchmark.probeSample') === false ? '0' : '1', dep: { 'benchmark.malware_probe': '1' }, d: '每次评测前从这台已经下载的恶意类过滤清单（本机副本）抽 60 个域名，先确认还解析得到（留最多 30 个），再跟 probe.txt 合并；有回答的至少 6 个、挡了一半以上才算有挡。TW165、TWNIC-RPZ、新注册域名不抽。内存吃紧、清单禁用中、没有本机副本时这次不抽（不为了抽样多下载）；小 Flash 存不下副本时，清单下载时顺便抽 120 个存成几 KB 的小档（7 天重抽一次），评测用这份。关掉＝只用 probe.txt。' },
 				num('benchmark', 'near_max_ms', '邻近的延迟上限（毫秒）', 'benchmark.nearMaxMs', '最低延迟在这以内就算邻近（不管国别）；中国内地、日本、香港、新加坡的上游放宽到两倍。'),
@@ -907,14 +907,14 @@
 			]));
 			h += K.card('CDN 网段扫描', K.fields([num('scan', 'samples_per_subnet', '每个 /24 抽样几个 IP', 'scan.samplesPerSubnet'), num('scan', 'concurrency', '同时连接数', 'scan.concurrency'),
 				/* 3.5.0 */
-				num('scan', 'max_per_sec', '每秒最多新连接', 'scan.maxPerSec', '每秒最多开始几个探测；缺省依 CPU 内核数（每内核 50，50～200），小内存减量时再减半。避免一秒上千条新连接塞满连接追踪表。'),
+				num('scan', 'max_per_sec', '每秒最多新连接', 'scan.maxPerSec', '每秒最多开始几个探测；默认依 CPU 内核数（每内核 50，50～200），小内存减量时再减半。避免一秒上千条新连接塞满连接追踪表。'),
 				num('scan', 'timeout_ms', '逾时（毫秒）', 'scan.timeoutMs')]));
 			h += K.card('节点池创建', K.fields([num('pool', 'candidates_per_provider', '每家 CDN 候选 IP 数', 'pool.candidatesPerProvider'), num('pool', 'pool_size', '节点池大小', 'pool.poolSize'),
 				num('pool', 'speed_top', '取前几名测下载速度', 'pool.speedTop'), num('pool', 'speed_seconds', '每次下载测速秒数', 'pool.speedSeconds'),
 				/* 3.5.0 */
 				flag('pool', 'relative_speed', '测速用相对评分', 'pool.relativeSpeed', '节点慢不慢跟同一家其他节点比（低于中位数的一半才算慢），「几乎一样」的范围依实际传输时间决定，速度分不出来的节点由延迟决定名次。关掉＝3.4.x：低于 1 MB/s 算慢、5% 以内才算一样、直接比速度。')]));
-			h += K.card('评测名单', '<p class="tw-lead">只放自己要加的；固件附带的缺省名单会自动一起测，更新固件时更新。</p>' +
-				'<p class="tw-small tw-muted">存盘后不用重新启动，下次每日评测时使用；文档在 /etc/storage/kuroshio/benchmark/。</p>' +
+			h += K.card('评测名单', '<p class="tw-lead">只放自己要加的；固件附带的默认名单会自动一起测，更新固件时更新。</p>' +
+				'<p class="tw-small tw-muted">存盘后不用重新启动，下次每日评测时使用；文件在 /etc/storage/kuroshio/benchmark/。</p>' +
 				BENCH.map(function (f) {
 					return '<div class="tw-field kr-wide"><span class="tw-field-label">' + esc(f[1]) + ' <small class="tw-muted">' + esc(f[0]) + '</small></span>' +
 						K.fileArea('benchmark/' + f[0], { rows: 5, label: f[1], ph: '（没有自己加的）' }) + '<div class="tw-help">' + esc(f[2]) + '</div></div>';
@@ -944,8 +944,8 @@
 				/* 3.5.3：mode 是用户按的入口（share／restore）。还原完整备份先确认，再上传到 /kuroshio_import.cgi-restore
 				 * （httpd 依网址带 mode=restore 给智能 DNS；POST 的网址查找字符串 httpd 不解析，所以放在路径），其他一律是 share */
 				mode = mode === 'restore' ? 'restore' : 'share';
-				if (mode === 'restore') return U.dialog({ title: '还原完整备份', ok: '选择文档并还原', danger: true,
-					body: '<p>完整还原会改到上游评测结果、污染 DNS 黑名单、自定义过滤规则与社群身分（本机比较新的数据保留）。</p><p>只还原你自己导出的完整备份；别人给的文档请用「导入分享数据」。</p>' }).then(function (y) { if (y) pick(); });
+				if (mode === 'restore') return U.dialog({ title: '还原完整备份', ok: '选择文件并还原', danger: true,
+					body: '<p>完整还原会改到上游评测结果、污染 DNS 黑名单、自定义过滤规则与社群身份（本机比较新的数据保留）。</p><p>只还原你自己导出的完整备份；别人给的文件请用「导入分享数据」。</p>' }).then(function (y) { if (y) pick(); });
 				pick();
 				function pick() {
 					var out = U.$('kr-export-out'), inp = document.createElement('input');
@@ -955,7 +955,7 @@
 						var f = inp.files && inp.files[0];
 						inp.remove();
 						if (!f) return;
-						if (f.size > 16 * 1048576) { U.toast('文档太大（超过 16 MB）', 'bad'); return; }
+						if (f.size > 16 * 1048576) { U.toast('文件太大（超过 16 MB）', 'bad'); return; }
 						var prev = null, fd = new FormData();
 						fd.append('file', f, f.name);
 						out.textContent = '上传中…（' + Math.ceil(f.size / 1024) + ' KB）';
@@ -963,7 +963,7 @@
 						K.view('/api/backup/last-import').then(function (li) { prev = (li && li.importedAt) || 0; })
 							.then(function () { return fetch(mode === 'restore' ? '/kuroshio_import.cgi-restore' : '/kuroshio_import.cgi', { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'X-TW-Request': '1' }, body: fd }); })
 							.then(function (r) { return r.text(); })
-							.then(function (t) { try { return JSON.parse(t); } catch (e) { return { ok: false, error: '回应格式错误' }; } },
+							.then(function (t) { try { return JSON.parse(t); } catch (e) { return { ok: false, error: '响应格式错误' }; } },
 								function (e) { return { ok: false, error: '连不到路由器：' + (e && e.message || e) }; })
 							.then(function (r) {
 								var res = r && r.ok && r.result;

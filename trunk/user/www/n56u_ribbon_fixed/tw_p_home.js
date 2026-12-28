@@ -1,11 +1,11 @@
-/* padavan-tw 总览：网络现在好不好？要注意什幺？（docs/HANDOFF-UI.md 5.5） */
+/* padavan 总览：网络现在好不好？要注意什幺？（docs/HANDOFF-UI.md 5.5） */
 var HM = { health: null, open: null, tick: 0 };
 
 function page_init() {
 	var U = TW;
 	var actions = U.button('分享 Wi-Fi', { icon: 'qr', onclick: 'hm_share()' }) +
 		U.button('重新连接', { icon: 'restart', onclick: 'TW.wanReconnect()', title: '重新连接互联网' }) +
-		U.button('重开机', { icon: 'power', onclick: 'TW.rebootRouter()' });
+		U.button('重启', { icon: 'power', onclick: 'TW.rebootRouter()' });
 	var h = U.pageHead({ title: '总览', sub: '<span id="hm-sub">' + U.esc(U.unent(NV.productid)) + '</span>', actions: actions });
 	h += '<section class="tw-card" id="hm-health" aria-label="网络健康状态">' + U.stateBox('loading') + '</section>';
 	h += '<div id="hm-notices"></div><div id="hm-ap" hidden></div>';
@@ -48,7 +48,7 @@ function hm_ap() {
 var HM_SEG_ICON = { device: 'devices', wifi: 'wifi', router: 'router', isp: 'isp', internet: 'globe', dns: 'dns' };
 /* 健康路径每一段「查看详情」带去的地方（状态正常、没有建议动作时也要有路可走） */
 var HM_SEG_GO = { device: ['tw_devices.asp', '查看设备清单'], wifi: ['tw_wifi.asp#channel', '查看 Wi-Fi 频道与干扰'], router: ['#hm-router-card', '查看路由器负载'],
-	isp: ['tw_internet.asp#isp', '查看连接方式'], internet: ['tw_diag.asp#latency', '查看延迟与掉包纪录'], dns: ['tw_internet.asp#dns', '查看 DNS 设置'] };
+	isp: ['tw_internet.asp#isp', '查看连接方式'], internet: ['tw_diag.asp#latency', '查看延迟与丢包纪录'], dns: ['tw_internet.asp#dns', '查看 DNS 设置'] };
 function hm_health(r) {
 	var U = TW, g = U.guard(r);
 	if (g) { U.set('hm-health', g); return; }
@@ -116,7 +116,7 @@ function hm_wan_now(r) {
 	var L = HM_LAT;
 	if (L && L.available !== false && !L.warming_up && L.current_ms != null) {
 		var st = L.current_ms > L.baseline_ms * 3 + 20 ? 'bad' : (L.current_ms > L.baseline_ms * 1.8 + 10 ? 'warn' : '');
-		h += U.metric({ label: '延迟', value: U.num(L.current_ms), unit: 'ms', state: st, href: 'tw_diag.asp#latency', ref: '平常 ' + U.num(L.baseline_ms) + ' ms' + (L.loss_pct ? '、掉包 ' + L.loss_pct + ' %' : '') });
+		h += U.metric({ label: '延迟', value: U.num(L.current_ms), unit: 'ms', state: st, href: 'tw_diag.asp#latency', ref: '平常 ' + U.num(L.baseline_ms) + ' ms' + (L.loss_pct ? '、丢包 ' + L.loss_pct + ' %' : '') });
 	} else {
 		h += U.metric({ label: '延迟', value: '--', href: 'tw_diag.asp#latency', ref: L && L.warming_up ? '数据收集中' : L && L.available !== false ? '连不到量测目标' : (L && L.reason == 'disabled' ? '延迟监测已关闭' : '这个固件没有延迟监测') });
 	}
@@ -150,12 +150,12 @@ function hm_router(r) {
 	h += U.metric({ label: 'CPU', value: r.cpu_pct == null ? '--' : r.cpu_pct, unit: r.cpu_pct == null ? '' : '%', state: cpuSt, ref: r.load ? '负载 ' + r.load.join(' / ') : '', spark: r.cpu_series ? r.cpu_series.values : null });
 	h += U.metric({ label: '内存', value: r.mem_used_pct == null ? '--' : r.mem_used_pct, unit: '%', state: memSt, ref: r.mem_total_kb ? '共 ' + U.fmtBytes(r.mem_total_kb * 1024) : '' });
 	h += U.metric({ label: '连接追踪表', value: ct == null ? '--' : U.num(ct), state: ctp > 90 ? 'bad' : (ctp > 75 ? 'warn' : ''), ref: (cm ? '上限 ' + U.num(cm) + (ctp != null ? '（' + ctp + ' %）' : '') : '') + (acs ? (cm ? ' · ' : '') + acs : '') });
-	h += U.metric({ label: '已运作', value: U.fmtUp(r.uptime_s), ref: '' });
+	h += U.metric({ label: '已运行', value: U.fmtUp(r.uptime_s), ref: '' });
 	if (r.temp_c != null) h += U.metric({ label: '温度', value: U.num(r.temp_c), unit: '°C', state: r.temp_c > 85 ? 'bad' : (r.temp_c > 75 ? 'warn' : '') });
 	h += '</div>';
 	U.set('hm-router', h);
 	var sub = TW.$('hm-sub');
-	if (sub) sub.textContent = U.unent(NV.productid) + ' · 已运作 ' + U.fmtUp(r.uptime_s) + ' · 固件 ' + U.unent(NV.firmver);
+	if (sub) sub.textContent = U.unent(NV.productid) + ' · 已运行 ' + U.fmtUp(r.uptime_s) + ' · 固件 ' + U.unent(NV.firmver);
 }
 
 /* ---------- Wi-Fi ---------- */
@@ -221,13 +221,13 @@ function hm_dns(r) {
 	var U = TW, g = U.guard(r, { unavailable: '这个固件没有智能 DNS' });
 	if (g) { U.set('hm-dns', g); return; }
 	var st = !r.enabled ? 'off' : (r.healthy ? 'ok' : (r.running ? 'warn' : 'bad'));
-	var title = !r.enabled ? '使用运营商的 DNS' : (r.healthy ? '智能 DNS 运作中' : (r.running ? '智能 DNS 暂时改用运营商 DNS' : '智能 DNS 没有运行'));
+	var title = !r.enabled ? '使用运营商的 DNS' : (r.healthy ? '智能 DNS 运行中' : (r.running ? '智能 DNS 暂时改用运营商 DNS' : '智能 DNS 没有运行'));
 	var h = '<div class="tw-inline">' + U.dot(st) + '<b>' + title + '</b></div>';
 	if (r.queries != null) {
 		h += '<div class="tw-grid-metrics">' +
-			U.metric({ label: '今天查找', value: U.num(r.queries), ref: r.p50_ms != null ? '回应中位数 ' + r.p50_ms + ' ms' : (r.hit_pct != null ? '缓存命中 ' + r.hit_pct + ' %' : '') }) +
+			U.metric({ label: '今天查找', value: U.num(r.queries), ref: r.p50_ms != null ? '响应中位数 ' + r.p50_ms + ' ms' : (r.hit_pct != null ? '缓存命中 ' + r.hit_pct + ' %' : '') }) +
 			U.metric({ label: '挡下的广告与追踪', value: U.num(r.blocked), ref: r.queries ? '占 ' + Math.round(r.blocked / r.queries * 100) + ' %' : '' }) +
-			U.metric({ label: '换到中国内地 CDN', value: U.num(r.cdn_rewrites), ref: '影音、更新下载更快' }) + '</div>';
+			U.metric({ label: '换到中国内地 CDN', value: U.num(r.cdn_rewrites), ref: '音视频、更新下载更快' }) + '</div>';
 	} else if (r.enabled) {
 		h += '<div class="tw-partial">' + U.icon('info', 14) + '<span>' + (r.running ? '智能 DNS 的统计暂时读不到（可能正在重新启动）' : '智能 DNS 没有运行，没有统计') + '</span></div>';
 	}
@@ -249,7 +249,7 @@ function hm_vpn(r) {
 	} else if (r.available === false || !r.peers) {
 		/* 固件还没有 vpn 数据接口：只知道有开 */
 		h = '<div class="tw-inline">' + U.dot('ok') + '<b>VPN 服务器打开中</b></div>' +
-			'<div class="tw-partial">' + U.icon('info', 14) + '<span>读不到谁正在连接（VPN 状态数据暂时没有回应）</span></div>';
+			'<div class="tw-partial">' + U.icon('info', 14) + '<span>读不到谁正在连接（VPN 状态数据暂时无响应）</span></div>';
 	} else if (r.running === false) {
 		h = '<div class="tw-inline">' + U.dot('bad') + '<b>VPN 服务器没有在运行</b></div>' +
 			'<div class="tw-small">设置是打开的，但启动失败。<a href="tw_remote.asp#vpn">查看</a></div>';

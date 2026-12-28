@@ -1,14 +1,14 @@
 /*
- * padavan-tw 新接口：共用组件与数据层
+ * padavan 新接口：共用组件与数据层
  *
- * - TW.api(名称)：依 docs/HANDOFF-UI.md 第 6 节的约定取得 JSON。
- *   先问 /tw_api.asp（B 阶段实作）；没有回应时，改用路由器现有的数据（tw_status.asp 等）组出能给的部分；
+ * - TW.api(名称)：依 docs/HANDOFF-UI.md 第 6 节的约定获取 JSON。
+ *   先问 /tw_api.asp（B 阶段实作）；无响应时，改用路由器现有的数据（tw_status.asp 等）组出能给的部分；
  *   都没有就回程 { available: false }，画面显示「功能未提供」，不显示假数据。
  * - 组件：状态点、结论卡、指针卡、时间串行图（纯 SVG）、清单／卡片、事件时间轴、
  *   应用确认对话框、空状态／加载中／错误／功能未提供、QR 码、可拷贝字段。
  * - 写入设置：TW.apply()／TW.listAdd()，沿用 /start_apply.htm 的表单机制。
  *
- * 注意：httpd 会处理 .js 里的范本标记，这个文档不能出现「小于号＋百分比」或「小于号＋井字号」的连续字符。
+ * 注意：httpd 会处理 .js 里的范本标记，这个文件不能出现「小于号＋百分比」或「小于号＋井字号」的连续字符。
  */
 var TW = (function () {
 	'use strict';
@@ -50,7 +50,7 @@ var TW = (function () {
 		if (m) return m + ' 分钟';
 		return sec + ' 秒';
 	}
-	/* 路由器运作时间：来源只精确到分钟，开机头一分钟会是 0 */
+	/* 路由器运行时间：来源只精确到分钟，开机头一分钟会是 0 */
 	function fmtUp(sec) {
 		if (sec != null && !isNaN(sec) && sec >= 0 && sec < 60) return '不到 1 分钟';
 		return fmtDur(sec);
@@ -325,7 +325,7 @@ var TW = (function () {
 		var ic = { loading: 'clock', empty: 'info', error: 'alert', unavailable: 'info', warming: 'clock' }[kind] || 'info';
 		return '<div class="tw-state tw-state-' + kind + '" role="status">' + icon(ic, 18) + '<span>' + esc(text || def[kind]) + '</span>' + (extra || '') + '</div>';
 	}
-	/* 回应不能用时，回程对应的状态框；能用则回程 null */
+	/* 响应不能用时，回程对应的状态框；能用则回程 null */
 	function guard(r, opt) {
 		opt = opt || {};
 		if (!r) return stateBox('loading');
@@ -511,13 +511,13 @@ var TW = (function () {
 				var prev = window.done_validating, i = 0, timer = 0;
 				var arm = function () {
 					clearTimeout(timer);
-					timer = setTimeout(function () { window.done_validating = prev; toast('路由器没有回应，请刷新后再试', 'bad'); if (typeof hideLoading === 'function') hideLoading(); res(false); }, 15000);
+					timer = setTimeout(function () { window.done_validating = prev; toast('路由器无响应，请刷新后再试', 'bad'); if (typeof hideLoading === 'function') hideLoading(); res(false); }, 15000);
 				};
 				window.done_validating = function () {
 					/*
-					 * start_apply.htm 回应页加载完会跑 initial()：没有变更时把整页导回 current_page。
-					 * 中间步骤（Del→Add）的回应页如果先加载完，会在 Restart 送出前把页面导走（12/16 CR6608 实测：
-					 * 修改转送规则后 nvram 改了、防火墙没重新加载）。中间步骤的回应页一律不准导页；最后由 Restart 的回应页处理
+					 * start_apply.htm 响应页加载完会跑 initial()：没有变更时把整页导回 current_page。
+					 * 中间步骤（Del→Add）的响应页如果先加载完，会在 Restart 送出前把页面导走（12/16 CR6608 实测：
+					 * 修改转送规则后 nvram 改了、防火墙没重新加载）。中间步骤的响应页一律不准导页；最后由 Restart 的响应页处理
 					 */
 					try { var fw = window.frames.hidden_frame; if (fw) fw.initial = function () {}; } catch (e) {}
 					i++;
@@ -618,8 +618,8 @@ var TW = (function () {
 				if (prevCpu && c.total > prevCpu.total) b.cpu_pct = Math.round((c.busy - prevCpu.busy) / (c.total - prevCpu.total) * 100);
 				prevCpu = { busy: c.busy, total: c.total };
 			}
-			/* 互联网即时速率：两次采样的差。WAN 接口的计数算不到硬件 NAT 转送的流量，
-			   所以有 WAN 孔的交换器计数（ESW_P0）时两者取大的；WAN 走 Wi-Fi 或移动网络时交换器计数接近 0，自然用 WAN 接口 */
+			/* 互联网实时速率：两次采样的差。WAN 接口的计数算不到硬件 NAT 转送的流量，
+			   所以有 WAN 孔的交换机计数（ESW_P0）时两者取大的；WAN 走 Wi-Fi 或移动网络时交换机计数接近 0，自然用 WAN 接口 */
 			if (b.netdevs && b.netdevs.WAN) {
 				var w = b.netdevs.WAN, p0 = b.netdevs.ESW_P0 || null;
 				if (prevNet && b.at > prevNet.at && w.rx >= prevNet.rx && w.tx >= prevNet.tx) {
@@ -644,7 +644,7 @@ var TW = (function () {
 	function rstats() {
 		if (rstatsCache && Date.now() - rstatsAt < 60000) return Promise.resolve(rstatsCache);
 		return getText('/tw_rstats.asp' + (scenario ? '?scenario=' + encodeURIComponent(scenario) : '')).then(function (t) {
-			/* tw_rstats.asp 依序要 ESW_P0、WAN 两份（rstats 一次只输出一个接口的历史；最后停在 WAN，旧的流量页缺省不变） */
+			/* tw_rstats.asp 依序要 ESW_P0、WAN 两份（rstats 一次只输出一个接口的历史；最后停在 WAN，旧的流量页默认不变） */
 			var r = (new Function(t + '\n;var p0 = typeof tw_hist_p0 != "undefined" && tw_hist_p0 ? tw_hist_p0.ESW_P0 : null, w = typeof speed_history != "undefined" && speed_history ? speed_history.WAN : null;' +
 				'return { hist: w ? { WAN: w, ESW_P0: p0 } : null, period: typeof data_period != "undefined" ? data_period : 60 };'))();
 			rstatsCache = r; rstatsAt = Date.now();
@@ -673,32 +673,32 @@ var TW = (function () {
 		wan: function () {
 			return base().then(function (b) {
 				/* wanlink_status()：0＝已连接，其他是原因代码（同 device-map/internet.asp 的 InetState） */
-				var WAN_ERR = { 1: '没有接上网络线（WAN 孔）', 2: '没有连上上游的 Wi-Fi 基地台', 3: '没有连上移动网络基地台', 4: '网络接口还没就绪',
-					5: '正在向运营商取得 IP 地址', 6: '正在等待 PPPoE 拨号连接（账号密码错误也会停在这里）', 7: 'PPPoE 连接没有激活', 8: '没有默认网关',
+				var WAN_ERR = { 1: '没有接上网线（WAN 孔）', 2: '没有连上上游的 Wi-Fi 接入点', 3: '没有连上移动网络接入点', 4: '网络接口还没就绪',
+					5: '正在向运营商获取 IP 地址', 6: '正在等待 PPPoE 拨号连接（账号密码错误也会停在这里）', 7: 'PPPoE 连接没有激活', 8: '没有默认网关',
 					9: '互联网的网段和家里的局域网络冲突（例如两边都是 192.168.1.x），请改局域网络的 IP' };
 				var o = {
 					connected: b.wanlink_status === 0,
 					last_error: b.wanlink_status ? (WAN_ERR[b.wanlink_status] || '状态代码 ' + b.wanlink_status) : '',
 					internet: b.nv.link_internet == '1' ? 'ok' : (b.nv.link_internet == '2' ? 'warn' : 'bad'),
-					proto_label: ({ 'Automatic IP': '自动取得 IP', 'Static IP': '固定 IP', 'USB Modem (NDIS/RNDIS)': '手机 USB 线' })[b.wanlink_type] || b.wanlink_type || '',
+					proto_label: ({ 'Automatic IP': '自动获取 IP', 'Static IP': '固定 IP', 'USB Modem (NDIS/RNDIS)': '手机 USB 线' })[b.wanlink_type] || b.wanlink_type || '',
 					ether: b.wanlink_etherlink || '',
 					ip4: b.wanlink_ip4_wan || '',
 					gw4: b.wanlink_gw4_wan || '',
 					ip6: b.wanlink_ip6_wan || '',
 					dns: b.wanlink_dns ? String(b.wanlink_dns).split(/<br\s*\/?>|\s+/i).filter(Boolean) : [],  // 固件用 <br/> 分隔（旧页面直接当 HTML 显示）
 					uptime_s: b.wanlink_uptime || 0,
-					usb_phone: b.wanlink_usbphone || 0,	/* 1＝插了手机但没开 USB 网络共用、2＝iPhone */
+					usb_phone: b.wanlink_usbphone || 0,	/* 1＝插了手机但没开 USB 网络共享、2＝iPhone */
 					usb_drop: b.nv.usb_drop || '',	/* 手机 USB 线断线次数（usb_modem.c） */
 					up_s: b.sys && b.sys.uptime ? (b.sys.uptime.days || 0) * 86400 + (b.sys.uptime.hours || 0) * 3600 + (b.sys.uptime.minutes || 0) * 60 + 59 : 0,
 					rx_kbps: b.rx_kbps == null ? null : b.rx_kbps,
 					tx_kbps: b.tx_kbps == null ? null : b.tx_kbps,
 					plan_down_kbps: null, plan_up_kbps: null,
 					series: null,
-					/* PPPoE 的 MAN（例如 eth2.2）从调制解调器拿到跟局域网同一段的地址，固件没有应用（net_wan.c 的 udhcpc_bound） */
+					/* PPPoE 的 MAN（例如 eth2.2）从光猫拿到跟局域网同一段的地址，固件没有应用（net_wan.c 的 udhcpc_bound） */
 					man_conflict: (b.nv.man_err == '1' && b.nv.pppoe_man == '1' && /^\d+\.\d+\.\d+\.\d+$/.test(b.nv.man_ip || '') && b.nv.man_ip != '0.0.0.0') ? { ip: b.nv.man_ip, lan: b.nv.lan_ip || '' } : null
 				};
 				return rstats().then(function (r) {
-					/* 同即时速率：WAN 接口与 WAN 孔（ESW_P0）的历史逐点取大的（硬件 NAT 的流量只在后者） */
+					/* 同实时速率：WAN 接口与 WAN 孔（ESW_P0）的历史逐点取大的（硬件 NAT 的流量只在后者） */
 					var h = r.hist && r.hist.WAN, e = r.hist && r.hist.ESW_P0;
 					if (h && h.rx && e && e.rx && e.rx.length == h.rx.length && e.tx && e.tx.length == h.tx.length) {
 						h = {
@@ -820,7 +820,7 @@ var TW = (function () {
 				var o = { wan_ip: ip, public_ip: null, method: 'wan_ip' };
 				if (!ip || ip == '0.0.0.0') { o.cgnat = null; o.reason = '互联网还没有连接，无法判断'; }
 				else if (isCgnatIp(ip)) { o.cgnat = true; o.kind = 'cgnat'; o.reason = '路由器拿到的地址 ' + ip + ' 属于运营商共用地址（100.64.0.0/10）'; }
-				else if (isPrivateIp(ip)) { o.cgnat = true; o.kind = 'double_nat'; o.reason = '路由器拿到的是私人地址 ' + ip + '：前面还有一台路由器或调制解调器在做路由（双层 NAT），也可能是运营商共用地址'; }
+				else if (isPrivateIp(ip)) { o.cgnat = true; o.kind = 'double_nat'; o.reason = '路由器拿到的是私人地址 ' + ip + '：前面还有一台路由器或光猫在做路由（双层 NAT），也可能是运营商共用地址'; }
 				else { o.cgnat = false; o.reason = '路由器直接拿到公网地址 ' + ip; }
 				return withMeta(o, 'base');
 			});
@@ -893,25 +893,25 @@ var TW = (function () {
 		if (router.cpu_pct > 90 || router.mem_used_pct > 90) rs = 'warn';
 		var ct = router.conntrack_count && router.conntrack_max ? router.conntrack_count / router.conntrack_max : 0;
 		if (ct > 0.9) { rs = 'bad'; rsum += '、连接追踪表快满了'; }
-		seg.push({ id: 'router', label: '路由器', state: rs, summary: rsum, evidence: '已运作 ' + fmtUp(router.uptime_s), actions: [] });
+		seg.push({ id: 'router', label: '路由器', state: rs, summary: rsum, evidence: '已运行 ' + fmtUp(router.uptime_s), actions: [] });
 		seg.push({ id: 'isp', label: '运营商', state: wan.connected ? 'ok' : 'bad',
 			summary: wan.connected ? '已连接 ' + fmtDur(wan.uptime_s) : '没有连接',
-			evidence: (wan.proto_label || '') + (wan.ip4 ? ' · ' + wan.ip4 : '') + (wan.ether ? ' · 网络线 ' + wan.ether : ''),
+			evidence: (wan.proto_label || '') + (wan.ip4 ? ' · ' + wan.ip4 : '') + (wan.ether ? ' · 网线 ' + wan.ether : ''),
 			actions: wan.connected ? [] : [{ label: '检查互联网设置', href: 'tw_internet.asp' }] });
-		/* 延迟与掉包：tw-stats 每 10 秒量一次（/tw_api.asp?q=latency），门槛跟总览的延迟卡一样 */
+		/* 延迟与丢包：tw-stats 每 10 秒量一次（/tw_api.asp?q=latency），门槛跟总览的延迟卡一样 */
 		var ist = wan.connected ? wan.internet : 'bad', iev;
 		if (lat && lat.available !== false && !lat.warming_up && lat.current_ms != null) {
-			iev = '延迟 ' + lat.current_ms + ' ms（平常 ' + lat.baseline_ms + ' ms）' + (lat.loss_pct ? '、掉包 ' + lat.loss_pct + ' %' : '、没有掉包');
+			iev = '延迟 ' + lat.current_ms + ' ms（平常 ' + lat.baseline_ms + ' ms）' + (lat.loss_pct ? '、丢包 ' + lat.loss_pct + ' %' : '、没有丢包');
 			if (ist == 'ok' && (lat.current_ms > lat.baseline_ms * 3 + 20 || lat.loss_pct >= 5)) ist = 'warn';
 		} else iev = lat && lat.warming_up ? '延迟数据收集中' : (lat && lat.reason == 'disabled' ? '延迟监测已关闭（诊断页可打开）' : '');
 		seg.push({ id: 'internet', label: '互联网', state: ist,
-			summary: wan.internet == 'ok' ? (ist == 'warn' ? '连得到外面，但延迟或掉包偏高' : '连得到外面') : (wan.internet == 'warn' ? '检测中或不稳定' : '连不到外面'),
+			summary: wan.internet == 'ok' ? (ist == 'warn' ? '连得到外面，但延迟或丢包偏高' : '连得到外面') : (wan.internet == 'warn' ? '检测中或不稳定' : '连不到外面'),
 			evidence: iev, actions: ist == 'warn' ? [{ label: '看延迟纪录', href: 'tw_diag.asp#latency' }] : [] });
 		if (dns && dns.available !== false) {
 			var ds = !dns.enabled ? 'off' : (dns.healthy ? 'ok' : (dns.running ? 'warn' : 'bad'));
 			seg.push({ id: 'dns', label: 'DNS', state: ds,
-				summary: !dns.enabled ? '使用运营商 DNS' : (dns.healthy ? '智能 DNS 运作中' : (dns.running ? '智能 DNS 暂时改用运营商 DNS' : '智能 DNS 没有运行')),
-				evidence: dns.queries != null ? '今天 ' + dns.queries + ' 笔查找、挡下 ' + dns.blocked + ' 笔' + (dns.p50_ms != null ? '、回应中位数 ' + dns.p50_ms + ' ms' : '') : '',
+				summary: !dns.enabled ? '使用运营商 DNS' : (dns.healthy ? '智能 DNS 运行中' : (dns.running ? '智能 DNS 暂时改用运营商 DNS' : '智能 DNS 没有运行')),
+				evidence: dns.queries != null ? '今天 ' + dns.queries + ' 次查找、挡下 ' + dns.blocked + ' 次' + (dns.p50_ms != null ? '、响应中位数 ' + dns.p50_ms + ' ms' : '') : '',
 				actions: [{ label: 'DNS 设置', href: 'tw_internet.asp#dns' }] });
 		} else {
 			seg.push({ id: 'dns', label: 'DNS', state: 'unknown', summary: '使用运营商 DNS', evidence: '', actions: [] });
@@ -929,7 +929,7 @@ var TW = (function () {
 		return { headline: headline, level: level, segments: seg, notices: notices.slice(0, 3), partial: true, has_latency: !!(lat && lat.current_ms != null) };
 	}
 	function reportText(h) {
-		var lines = ['padavan-tw 诊断报告', '时间：' + new Date().toLocaleString('zh-TW'), '结论：' + h.headline, ''];
+		var lines = ['padavan 诊断报告', '时间：' + new Date().toLocaleString('zh-TW'), '结论：' + h.headline, ''];
 		(h.segments || []).forEach(function (s) {
 			lines.push('[' + (STATE_LABEL[s.state] || s.state) + '] ' + s.label + '：' + s.summary + (s.evidence ? '（' + s.evidence + '）' : ''));
 		});
@@ -937,7 +937,7 @@ var TW = (function () {
 	}
 
 	/*
-	 * 取得数据：先 B 阶段的 API，再路由器现有数据，最后「功能未提供」
+	 * 获取数据：先 B 阶段的 API，再路由器现有数据，最后「功能未提供」
 	 * 回程的对象一定有 ok／available／warming_up／ts／_source（api｜base｜none）
 	 */
 	function api(name, params) {
@@ -986,7 +986,7 @@ var TW = (function () {
 			var to = setTimeout(function () { if (ctl) ctl.abort(); }, 2500);
 			fetch('/httpd_check.htm?t=' + Date.now(), { cache: 'no-store', credentials: 'same-origin', signal: ctl ? ctl.signal : undefined }).then(function (r) {
 				clearTimeout(to);
-				/* 回应正常：之前看过断线，或已经超过 2 分钟（断线太短没看到）就重新加载 */
+				/* 响应正常：之前看过断线，或已经超过 2 分钟（断线太短没看到）就重新加载 */
 				if (r.ok && (sawDown || Date.now() - t0 > 120000)) location.reload();
 				else setTimeout(ping, 3000);
 			}, function () { clearTimeout(to); sawDown = true; setTimeout(ping, 3000); });

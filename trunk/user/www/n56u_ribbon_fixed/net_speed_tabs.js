@@ -15,14 +15,14 @@ var tabs_desc = [
 	[ 10, "WLAN5_AP1", "Wi-Fi 5GHz：IoT／访客网络" ],
 	[ 11, "WLAN5_APC", "Wi-Fi 5GHz：无线桥接客户端" ],
 	[ 12, "WLAN5_WDS", "Wi-Fi 5GHz：WDS" ],
-	[ 13, "ESW_P0",    "网络孔：WAN" ],
-	[ 14, "ESW_P1",    "网络孔：LAN1" ],
-	[ 15, "ESW_P2",    "网络孔：LAN2" ],
-	[ 16, "ESW_P3",    "网络孔：LAN3" ],
-	[ 17, "ESW_P4",    "网络孔：LAN4" ],
-	[ 18, "ESW_P5",    "网络孔：LAN5" ],
-	[ 19, "ESW_P6",    "网络孔：LAN6" ],
-	[ 20, "ESW_P7",    "网络孔：LAN7" ]
+	[ 13, "ESW_P0",    "网口：WAN" ],
+	[ 14, "ESW_P1",    "网口：LAN1" ],
+	[ 15, "ESW_P2",    "网口：LAN2" ],
+	[ 16, "ESW_P3",    "网口：LAN3" ],
+	[ 17, "ESW_P4",    "网口：LAN4" ],
+	[ 18, "ESW_P5",    "网口：LAN5" ],
+	[ 19, "ESW_P6",    "网口：LAN6" ],
+	[ 20, "ESW_P7",    "网口：LAN7" ]
 ];
 
 Highcharts.locale = {

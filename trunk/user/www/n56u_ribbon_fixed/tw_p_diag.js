@@ -1,4 +1,4 @@
-/* padavan-tw 诊断：哪里出问题？怎幺办？（docs/HANDOFF-UI.md 5.5） */
+/* padavan 诊断：哪里出问题？怎么办？（docs/HANDOFF-UI.md 5.5） */
 var DG = { result: null, running: false, lat: null, target: 'all' };
 var DG_COLORS = ['var(--accent)', 'var(--up)', 'var(--good)', 'var(--muted)'];
 
@@ -7,10 +7,10 @@ function page_init() {
 	var h = U.pageHead({ title: '诊断', sub: '网络变慢、断线时，逐段找出问题在哪里',
 		actions: U.button('开始检查', { primary: true, icon: 'search', id: 'dg-run', onclick: 'dg_run()' }) + U.button('拷贝诊断报告', { icon: 'copy', onclick: 'dg_copy()' }) + U.button('下载报告', { icon: 'download', onclick: 'dg_download()' }) });
 	h += '<section class="tw-card" id="dg-result"><p class="tw-small tw-muted">按「开始检查」：依序检查 Wi-Fi → 路由器 → 运营商 → DNS → 网站，每一段都会说明结果与建议。</p></section>';
-	h += U.card({ id: 'latency', title: '延迟与掉包（24 小时）', bodyId: 'dg-lat', body: U.stateBox('loading'), extra: '<span id="dg-lat-pick"></span>' });
+	h += U.card({ id: 'latency', title: '延迟与丢包（24 小时）', bodyId: 'dg-lat', body: U.stateBox('loading'), extra: '<span id="dg-lat-pick"></span>' });
 	h += '<div class="tw-grid-2">' + U.card({ id: 'events', title: '事件时间轴', bodyId: 'dg-events', body: U.stateBox('loading') }) + U.card({ id: 'speedtest', title: '测速', bodyId: 'dg-speed', body: U.stateBox('loading') }) + '</div>';
 	h += U.card({ id: 'tools', title: '更多任务具', body: '<div class="tw-actions">' + U.button('系统记录', { small: true, href: 'Main_LogStatus_Content.asp' }) + U.button('连接状态表', { small: true, href: 'Main_CTStatus_Content.asp' }) +
-		U.button('路由表', { small: true, href: 'Main_RouteStatus_Content.asp' }) + U.button('即时流量', { small: true, href: 'Main_TrafficMonitor_realtime.asp' }) + U.button('网络地图', { small: true, href: 'Main_NetMap.asp' }) + '</div>' });
+		U.button('路由表', { small: true, href: 'Main_RouteStatus_Content.asp' }) + U.button('实时流量', { small: true, href: 'Main_TrafficMonitor_realtime.asp' }) + U.button('网络地图', { small: true, href: 'Main_NetMap.asp' }) + '</div>' });
 	h += dg_ww_card();
 	h += dg_loop_card();
 	U.mount(h);
@@ -28,7 +28,7 @@ function dg_ww_card() {
 	var b = '<label class="tw-switch"><input type="checkbox" id="dg-ww"' + (on ? ' checked' : '') + '><span class="tw-track"></span>连不出去时自动重新连接（重新拨号）</label>' +
 		'<div class="tw-field"><label for="dg-ww-sec">连不出去多久之后重新连接</label><select id="dg-ww-sec" style="width:auto">' +
 		DG_WW_SECS.sort(function (a, b) { return a - b; }).map(function (s) { return '<option value="' + s + '"' + (s == sec ? ' selected' : '') + '>' + (s < 60 ? s + ' 秒' : s / 60 + ' 分钟') + '</option>'; }).join('') + '</select></div>' +
-		'<p class="tw-small tw-muted">运营商机房维护时，可能拿着 IP 却连不出去，或拨号拿到不能上网的 IP，重新拨号通常就会好。路由器每 10 秒确认 Google DNS、TWNIC、Cloudflare 连不连得到，三个都连不上超过设置的时间，再用网站连接确认一次，确定真的断了才重新连接。重新连接后还是不通，会隔 2、5、10、30 分钟再试，不会一直拨号。没有拿到 IP 时至少等 90 秒，网络线没接、固定 IP 不会动作。</p>' +
+		'<p class="tw-small tw-muted">运营商机房维护时，可能拿着 IP 却连不出去，或拨号拿到不能上网的 IP，重新拨号通常就会好。路由器每 10 秒确认 Google DNS、TWNIC、Cloudflare 连不连得到，三个都连不上超过设置的时间，再用网站连接确认一次，确定真的断了才重新连接。重新连接后还是不通，会隔 2、5、10、30 分钟再试，不会一直拨号。没有拿到 IP 时至少等 90 秒，网线没接、固定 IP 不会动作。</p>' +
 		'<div class="tw-actions">' + U.button('应用', { small: true, onclick: 'dg_ww_apply()' }) + '</div>' +
 		'<div id="dg-ww-state" class="tw-small tw-muted" style="margin-top:12px">读取状态…</div>';
 	return U.card({ id: 'wanwatch', title: '断线自动重新连接', body: b });
@@ -42,7 +42,7 @@ function dg_ww_state() {
 		ok: ['ok', '连外正常'],
 		bad: ['warn', '连不出去 ' + w.bad_for + ' 秒，超过 ' + (w.has_ip ? w.sec : Math.max(w.sec, 90)) + ' 秒会重新连接'],
 		wait: ['warn', w.next_in ? '刚重新连接过，' + Math.ceil(w.next_in / 60) + ' 分钟内不会再重拨' : '等待中'],
-		nolink: ['bad', 'WAN 网络线没有连上，不会重新连接'],
+		nolink: ['bad', 'WAN 网线没有连上，不会重新连接'],
 		icmp: ['warn', 'ping 不通但网站连得上（可能只是 ping 被挡），不重新连接']
 	}[w.state] || ['unknown', w.state];
 	var h = '<div class="tw-inline">' + U.dot(S[0]) + '<b>' + U.esc(S[1]) + '</b></div>' +
@@ -63,15 +63,15 @@ function dg_ww_apply() {
  * 只放开关；触发时的原因与当下状态由路由器写进系统记录（Wi-Fi BPDU）与 /etc/storage/tw-diag/，排错时再看 */
 function dg_loop_card() {
 	var U = TW, stp = NV.lan_stp != '0', bpdu = NV.wifi_bpdu != '0', fast = NV.wifi_fast != '0';
-	var b = '<label class="tw-switch"><input type="checkbox" id="dg-bpdu"' + (bpdu ? ' checked' : '') + '><span class="tw-track"></span>挡掉 Wi-Fi 上的 STP 封包（避免 Wi-Fi 被误判成循环而中断）</label>' +
+	var b = '<label class="tw-switch"><input type="checkbox" id="dg-bpdu"' + (bpdu ? ' checked' : '') + '><span class="tw-track"></span>挡掉 Wi-Fi 上的 STP 数据包（避免 Wi-Fi 被误判成循环而中断）</label>' +
 		'<label class="tw-switch"><input type="checkbox" id="dg-fast"' + (fast ? ' checked' : '') + '><span class="tw-track"></span>急速连接（Wi-Fi 重新启动后立刻恢复，不等 8 秒）</label>' +
-		'<p class="tw-small tw-muted">' + (stp ? '平常不用调整。某个 Wi-Fi 频段收到其他设备的 STP 封包（家里可能有桥接器或中继器）时，那个频段会自动改回标准保护并记录在系统记录，重开机后恢复。急速连接要在「挡掉 Wi-Fi 上的 STP 封包」开着时才有作用。'
+		'<p class="tw-small tw-muted">' + (stp ? '平常不用调整。某个 Wi-Fi 频段收到其他设备的 STP 数据包（家里可能有桥接器或中继器）时，那个频段会自动改回标准保护并记录在系统记录，重启后恢复。急速连接要在「挡掉 Wi-Fi 上的 STP 数据包」开着时才有作用。'
 			: '目前 STP 是关闭的（局域网设置），这两个设置不会作用。') + '</p>' +
 		'<div class="tw-actions">' + U.button('应用', { small: true, onclick: 'dg_loop_apply()' }) + '</div>' +
 		'<div id="dg-bpdu-log" class="tw-small tw-muted" style="margin-top:12px">读取拦截纪录…</div>';
 	return U.card({ id: 'loop', title: 'Wi-Fi 循环保护', body: b });
 }
-/* 拦截纪录：路由器上的 tw-bpdu-status（只读）——收到的 STP 封包数、自己挡下的数量、改回标准 STP 的频段、最近 5 次触发的原因 */
+/* 拦截纪录：路由器上的 tw-bpdu-status（只读）——收到的 STP 数据包数、自己挡下的数量、改回标准 STP 的频段、最近 5 次触发的原因 */
 function dg_bpdu_load() {
 	var U = TW, el = U.$('dg-bpdu-log');
 	if (!el) return;
@@ -88,12 +88,12 @@ function dg_bpdu_load() {
 				if (inEv) { if (l.trim()) ev.push(l); return; }
 				var m = /^([A-Z]+)=(.*)$/.exec(l.trim()); if (m) kv[m[1]] = m[2].trim();
 			});
-			if (kv.IN == null) { el.textContent = '读不到拦截纪录（固件太旧或路由器没有回应）。'; return; }
+			if (kv.IN == null) { el.textContent = '读不到拦截纪录（固件太旧或路由器无响应）。'; return; }
 			var inN = +kv.IN || 0, outN = +kv.OUT || 0, logN = +kv.LOGN || 0, hw = +kv.HWNAT || 0;
-			var h = '<div class="tw-inline">' + U.dot(inN || logN ? 'warn' : 'ok') + '<b>' + (inN ? '开机后 Wi-Fi 收到 ' + Number(inN).toLocaleString() + ' 个 STP 封包（已挡下）' : '开机后 Wi-Fi 没有收到任何 STP 封包') + '</b></div>' +
+			var h = '<div class="tw-inline">' + U.dot(inN || logN ? 'warn' : 'ok') + '<b>' + (inN ? '开机后 Wi-Fi 收到 ' + Number(inN).toLocaleString() + ' 个 STP 数据包（已挡下）' : '开机后 Wi-Fi 没有收到任何 STP 数据包') + '</b></div>' +
 				'<ul style="margin:6px 0 0;padding-left:18px">' +
-				'<li>自己送往 Wi-Fi 的 STP 封包挡下 ' + Number(outN).toLocaleString() + ' 个（正常，每 2 秒一个）</li>' +
-				(kv.SLOW ? '<li>改回标准 STP 的频段：' + U.esc(kv.SLOW) + '（收过其他设备的 STP 封包，重开机后恢复）</li>' : '') +
+				'<li>自己送往 Wi-Fi 的 STP 数据包挡下 ' + Number(outN).toLocaleString() + ' 个（正常，每 2 秒一个）</li>' +
+				(kv.SLOW ? '<li>改回标准 STP 的频段：' + U.esc(kv.SLOW) + '（收过其他设备的 STP 数据包，重启后恢复）</li>' : '') +
 				(hw ? '<li>硬件 NAT 保险挡下 ' + Number(hw).toLocaleString() + ' 次（应该是 0，非 0 请回报）</li>' : '') +
 				'<li>记录过的触发：' + (logN ? logN + ' 次（存在路由器的 /etc/storage/tw-diag/）' : '没有') + '</li></ul>';
 			if (ev.length) h += '<details style="margin-top:6px"><summary>最近几次触发的原因</summary><pre style="white-space:pre-wrap;background:var(--surface-2);color:var(--text);border:0;border-radius:8px;padding:10px;font-size:12px;max-height:240px;overflow:auto">' + U.esc(ev.join('\n')) + '</pre></details>';
@@ -102,7 +102,7 @@ function dg_bpdu_load() {
 }
 function dg_loop_apply() {
 	var U = TW, b = U.$('dg-bpdu').checked, f = U.$('dg-fast').checked;
-	/* 开着且原本是 1（只挡收进来的，高端用）就保留 1；其他一律 2（收送都挡，出厂缺省） */
+	/* 开着且原本是 1（只挡收进来的，高端用）就保留 1；其他一律 2（收送都挡，出厂默认） */
 	var vb = b ? (NV.wifi_bpdu == '1' ? '1' : '2') : '0', vf = f ? '1' : '0';
 	if (vb == (NV.wifi_bpdu || '2') && vf == (NV.wifi_fast || '1')) { U.toast('没有变更'); return; }
 	U.apply({ sid: 'LANHostConfig;', fields: { tw_wifi_bpdu: vb, tw_wifi_fast: vf }, title: '应用 Wi-Fi 循环保护？',
@@ -128,7 +128,7 @@ function dg_run() {
 }
 function dg_render(r) {
 	var U = TW;
-	var h = U.conclusion({ state: r.level, title: r.headline, sub: '刚刚检查完成' + (r._source == 'api' ? ' · 耗时 ' + r.duration_s + ' 秒' : '') + (r.partial ? ' · 依路由器现有的数据判断' + (r.has_latency ? '' : '；延迟与掉包数据还没有') + '，邻近干扰请到 Wi-Fi 页扫描' : '') });
+	var h = U.conclusion({ state: r.level, title: r.headline, sub: '刚刚检查完成' + (r._source == 'api' ? ' · 耗时 ' + r.duration_s + ' 秒' : '') + (r.partial ? ' · 依路由器现有的数据判断' + (r.has_latency ? '' : '；延迟与丢包数据还没有') + '，邻近干扰请到 Wi-Fi 页扫描' : '') });
 	h += '<ol class="tw-timeline" aria-label="逐段检查结果">' + (r.segments || []).map(function (s, i) {
 		var acts = (s.actions || []).map(function (a) {
 			var btn = a.href == '#reconnect' ? U.button(a.label, { small: true, onclick: 'TW.wanReconnect()' }) : U.button(a.label, { small: true, href: a.href });
@@ -144,15 +144,15 @@ function dg_render(r) {
 /* ---------- 报告（自动隐藏密码与 Token） ---------- */
 function dg_report() {
 	var U = TW, r = DG.result;
-	var lines = ['padavan-tw 诊断报告', '产生时间：' + new Date().toLocaleString('zh-TW'), '路由器：' + U.unent(NV.productid) + '，固件 ' + U.unent(NV.firmver) + '，运作模式 ' + (NV.sw_mode == '3' ? 'AP' : '路由器'), ''];
+	var lines = ['padavan 诊断报告', '产生时间：' + new Date().toLocaleString('zh-TW'), '路由器：' + U.unent(NV.productid) + '，固件 ' + U.unent(NV.firmver) + '，运行模式 ' + (NV.sw_mode == '3' ? 'AP' : '路由器'), ''];
 	if (r) {
 		lines.push('结论：' + r.headline, '');
 		(r.segments || []).forEach(function (s) { lines.push('[' + (U.STATE_LABEL[s.state] || s.state) + '] ' + s.label + '：' + s.summary + (s.evidence ? '（' + s.evidence + '）' : '') + (s.metric ? ' ' + s.metric : '')); });
 	} else lines.push('（还没有运行一键检查）');
 	var L = DG.lat;
 	if (L && L.available !== false && L.targets) {
-		lines.push('', '延迟：目前 ' + L.current_ms + ' ms，平常 ' + L.baseline_ms + ' ms，掉包 ' + L.loss_pct + ' %');
-		L.targets.forEach(function (t) { lines.push('  ' + t.label + '（' + t.host + '）：' + t.current_ms + ' ms，平常 ' + t.baseline_ms + ' ms，掉包 ' + t.loss_pct + ' %'); });
+		lines.push('', '延迟：目前 ' + L.current_ms + ' ms，平常 ' + L.baseline_ms + ' ms，丢包 ' + L.loss_pct + ' %');
+		L.targets.forEach(function (t) { lines.push('  ' + t.label + '（' + t.host + '）：' + t.current_ms + ' ms，平常 ' + t.baseline_ms + ' ms，丢包 ' + t.loss_pct + ' %'); });
 	}
 	if (DG.events && DG.events.length) {
 		lines.push('', '最近事件：');
@@ -178,11 +178,11 @@ function dg_copy() {
 function dg_download() {
 	var a = document.createElement('a');
 	a.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(dg_report());
-	a.download = 'padavan-tw-diag-' + new Date().toISOString().slice(0, 10) + '.txt';
+	a.download = 'padavan-diag-' + new Date().toISOString().slice(0, 10) + '.txt';
 	document.body.appendChild(a); a.click(); document.body.removeChild(a);
 }
 
-/* ---------- 延迟与掉包 ---------- */
+/* ---------- 延迟与丢包 ---------- */
 function dg_lat_pick(id) { DG.target = id; dg_lat(); }
 function dg_lat() {
 	var U = TW, r = DG.lat, g = U.guard(r, { unavailable: r && r.reason == 'disabled' ? '延迟监测已关闭（打开后路由器每 10 秒量一次运营商网关、Google DNS、TWNIC、Cloudflare）' : '这个固件没有延迟监测' });
@@ -195,7 +195,7 @@ function dg_lat() {
 	var h = '<div class="tw-grid-metrics">' + show.map(function (t) {
 		var st = t.loss_pct > 2 || t.current_ms > t.baseline_ms * 3 + 20 ? 'bad' : (t.current_ms > t.baseline_ms * 1.8 + 10 ? 'warn' : '');
 		return U.metric({ label: t.label + (t.host ? '（' + t.host + '）' : ''), value: t.host ? U.num(t.current_ms, 1) : '--', unit: t.host ? 'ms' : '', state: st,
-			ref: t.host ? '平常 ' + U.num(t.baseline_ms, 1) + ' ms · 掉包 ' + U.num(t.loss_pct, 1) + ' %' : '找不到网关（互联网还没连接？）' });
+			ref: t.host ? '平常 ' + U.num(t.baseline_ms, 1) + ' ms · 丢包 ' + U.num(t.loss_pct, 1) + ' %' : '找不到网关（互联网还没连接？）' });
 	}).join('') + '</div>';
 	/* 路由器时钟对时之前没有 24 小时图（series 是 null） */
 	var withS = show.filter(function (t) { return t.series && t.series.values; });
@@ -207,9 +207,9 @@ function dg_lat() {
 	}
 	var loss = (withS[0] || {}).loss;
 	if (loss && loss.values && loss.values.some(function (x) { return x; })) {
-		h += '<div class="tw-small tw-muted">掉包（' + U.esc(withS[0].label) + '）</div>' + U.chart({ series: [{ values: loss.values, color: 'var(--bad)', label: '掉包 %', area: true }], step: loss.step, start: loss.start, height: 70, min: 0, fmt: function (v) { return Math.round(v) + ' %'; }, label: '掉包率' });
+		h += '<div class="tw-small tw-muted">丢包（' + U.esc(withS[0].label) + '）</div>' + U.chart({ series: [{ values: loss.values, color: 'var(--bad)', label: '丢包 %', area: true }], step: loss.step, start: loss.start, height: 70, min: 0, fmt: function (v) { return Math.round(v) + ' %'; }, label: '丢包率' });
 	}
-	h += '<div class="tw-small tw-muted">怎幺看：只有运营商网关正常、后面都变慢 → 问题在运营商往外的路；运营商网关就变慢 → 运营商那段，或家里有人在大量上传／下载（Wi-Fi 满载时延迟本来就会变高）。</div>';
+	h += '<div class="tw-small tw-muted">怎么看：只有运营商网关正常、后面都变慢 → 问题在运营商往外的路；运营商网关就变慢 → 运营商那段，或家里有人在大量上传／下载（Wi-Fi 满载时延迟本来就会变高）。</div>';
 	U.set('dg-lat', h);
 }
 
@@ -224,7 +224,7 @@ function dg_speed(r) {
 	var U = TW;
 	if (!r || r.available === false) {
 		U.set('dg-speed', U.stateBox('unavailable', '路由器不提供测速（路由器自己测会受 CPU 限制，测不出方案的真实速度）') +
-			'<p class="tw-small">现在可以在电脑用 <b>Speedtest.net</b> 或运营商的测速网站，用网络线接路由器测，结果最准。</p>');
+			'<p class="tw-small">现在可以在电脑用 <b>Speedtest.net</b> 或运营商的测速网站，用网线接路由器测，结果最准。</p>');
 		return;
 	}
 	var h = '';

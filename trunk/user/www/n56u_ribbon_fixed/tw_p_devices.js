@@ -1,4 +1,4 @@
-/* padavan-tw 设备：谁在用网络？某台怎幺了？（docs/HANDOFF-UI.md 5.5） */
+/* padavan 设备：谁在用网络？某台怎么了？（docs/HANDOFF-UI.md 5.5） */
 var DV = { list: null, src: null, filter: 'all', q: '', mac: '' };
 var DV_TYPE = { phone: ['phone', '手机／平板'], computer: ['computer', '电脑'], tv: ['tv', '电视'], game: ['game', '游戏机'], iot: ['iot', '智能家电'],
 	nas: ['nas', 'NAS'], camera: ['camera', '监视器'], router: ['router', '路由器／AP'], other: ['other', '其他'] };
@@ -91,7 +91,7 @@ function dv_render() {
 	var sub = U.$('dv-sub');
 	if (sub) sub.textContent = online + ' 台在线' + (all.length > online ? '、' + (all.length - online) + ' 台脱机或暂停' : '');
 	var list = all.filter(dv_match);
-	/* 缺省依「最近活动」：在线的在前、上线时间短的在前（刚连上的） */
+	/* 默认依「最近活动」：在线的在前、上线时间短的在前（刚连上的） */
 	list.sort(function (a, b) {
 		if (a.online != b.online) return a.online ? -1 : 1;
 		var sa = a.since_s == null ? 1e12 : a.since_s, sb = b.since_s == null ? 1e12 : b.since_s;
@@ -153,7 +153,7 @@ function dv_static_pick() {
 	if (!list.length) { U.toast('在线的设备都已经固定 IP 了', 'ok'); return; }
 	U.dialog({ title: '要固定哪台设备？', ok: '下一步', body: '<div class="tw-field"><label for="dv-pick">在线设备</label><select id="dv-pick">' + list.map(function (d) {
 		return '<option value="' + U.esc(d.mac) + '">' + U.esc(dv_name(d) + '（' + d.ip + '）') + '</option>';
-	}).join('') + '</select><div class="tw-help">下一步可以改名称和地址；缺省沿用它现在的地址，不用重新连接。</div></div>',
+	}).join('') + '</select><div class="tw-help">下一步可以改名称和地址；默认沿用它现在的地址，不用重新连接。</div></div>',
 		onOk: function () { DV.pick = U.$('dv-pick').value; return true; } }).then(function (y) { if (y) dv_fix(DV.pick); });
 }
 function dv_fix(mac) { var d = dv_find(mac); dv_static_dialog(d, dv_static_of(d.mac)); }
@@ -197,7 +197,7 @@ function dv_detail_render(d, r) {
 	var acts = U.button(st ? '修改名称／IP' : '取名并固定 IP', { icon: 'edit', onclick: 'dv_rename()' }) +
 		(st ? U.button('取消固定 IP', { onclick: 'dv_static_del(' + st.index + ')' }) : '') +
 		(d.paused ? U.button('恢复上网', { icon: 'play', onclick: "dv_resume('" + d.mac + "')" }) : U.button('暂停上网', { icon: 'pause', onclick: "dv_pause('" + d.mac + "')" })) +
-		U.button('唤醒（WOL）', { icon: 'power', onclick: 'dv_wake()', title: '对有线电脑送出网络唤醒封包' });
+		U.button('唤醒（WOL）', { icon: 'power', onclick: 'dv_wake()', title: '对有线电脑送出网络唤醒数据包' });
 	var h = U.pageHead({ title: dv_name(d), chip: chip, crumbs: [{ label: '设备', href: 'tw_devices.asp' }, { label: dv_name(d) }],
 		sub: '<span class="tw-num">' + U.esc(sub.join(' · ')) + '</span>', actions: acts });
 	h += '<div class="tw-grid-metrics">';
@@ -211,7 +211,7 @@ function dv_detail_render(d, r) {
 		ref: d.usage_today_bytes == null ? '硬件 NAT 会绕过计数，只有 Wi-Fi 驱动统计得到' : 'Wi-Fi 驱动统计' });
 	h += '</div>';
 	h += U.card({ title: '信号强度与断线（24 小时）', bodyId: 'dv-signal', body: U.stateBox('loading') });
-	h += '<div class="tw-grid-2">' + U.card({ title: '怎幺改善', bodyId: 'dv-advice', body: U.stateBox('loading') }) +
+	h += '<div class="tw-grid-2">' + U.card({ title: '怎么改善', bodyId: 'dv-advice', body: U.stateBox('loading') }) +
 		U.card({ title: '断线与漫游纪录', bodyId: 'dv-events', body: U.stateBox('loading') }) + '</div>';
 	h += U.card({ title: '设备数据', body: '<dl class="tw-kv"><dt>类型</dt><dd>' + U.esc(t[1]) + '</dd><dt>MAC</dt><dd>' + U.esc(d.mac) + '</dd>' +
 		'<dt>主机名称</dt><dd>' + U.esc(d.hostname || '--') + '</dd><dt>IP 地址</dt><dd>' + U.esc(d.ip || '--') + (d.static_ip ? '（固定 IP）' : '') + '</dd></dl>' });
@@ -271,7 +271,7 @@ function dv_rename() { dv_fix(DV.dev.mac); }
 /* 添加或修改固定 IP：st 是现有的设置（修改）或 null（添加） */
 function dv_static_dialog(d, st) {
 	var U = TW;
-	if (!st && MDHCP.length >= 64) { U.toast('固定 IP 清单已满（64 笔）', 'bad'); return; }
+	if (!st && MDHCP.length >= 64) { U.toast('固定 IP 清单已满（64 次）', 'bad'); return; }
 	var name = st ? st.name : (d.name || d.hostname || ''), ip = st ? st.ip : (d.ip || '');
 	var body = '<div class="tw-field"><label for="dv-n">名称</label><input type="text" id="dv-n" maxlength="24" value="' + U.esc(name) + '" placeholder="例如：客厅电视"></div>' +
 		'<div class="tw-field"><label for="dv-ip">固定 IP 地址</label><input type="text" id="dv-ip" maxlength="15" value="' + U.esc(ip) + '">' +
@@ -280,7 +280,7 @@ function dv_static_dialog(d, st) {
 	var extra = { dhcp_staticnum_x_0: MDHCP.length };
 	if (NV.dhcp_static != '1') extra.dhcp_static_x = '1';
 	var o = { sid: 'LANHostConfig;', group: 'ManualDHCPList', title: st ? '修改固定 IP' : '固定这台设备的 IP', body: body, ok: st ? '保存修改' : '固定 IP',
-		impacts: ['DHCP 服务重新启动（几秒钟，已连接的设备不受影响）', '地址跟现在不同时，设备要重新连接（关掉 Wi-Fi 再打开，或重插网络线）才会换过去']
+		impacts: ['DHCP 服务重新启动（几秒钟，已连接的设备不受影响）', '地址跟现在不同时，设备要重新连接（关掉 Wi-Fi 再打开，或重插网线）才会换过去']
 			.concat(NV.dhcp_static != '1' ? ['同时打开「固定 IP 清单」功能'] : []),
 		fields: function () { return DV.pending; }, extra: extra,
 		onOk: function () {
@@ -304,7 +304,7 @@ function dv_pause(mac) {
 			.then(function (y) { if (y) location.href = 'Advanced_MACFilter_Content.asp'; });
 		return;
 	}
-	if (MFLIST.length >= 64) { U.toast('封锁清单已满（64 笔）', 'bad'); return; }
+	if (MFLIST.length >= 64) { U.toast('封锁清单已满（64 次）', 'bad'); return; }
 	var night = new Date(); night.setHours(22, 0, 0, 0);
 	var late = Date.now() > night.getTime() - 30 * 60 * 1000;	/* 21:30 以后「到今晚 10 点」没意义 */
 	var body = '<p><b>' + U.esc(dv_name(d)) + '</b> 会立刻不能上网，也连不到家里其他设备；随时可以恢复。</p>' +
@@ -341,10 +341,10 @@ function dv_resume(mac) {
 }
 function dv_wake() {
 	var U = TW, d = DV.dev;
-	U.dialog({ title: '唤醒这台设备？', body: '<p>对 <b>' + U.esc(dv_name(d)) + '</b> 送出网络唤醒（Wake-on-LAN）封包。设备要用网络线连接，并在 BIOS／网卡设置打开网络唤醒。</p>', ok: '送出' }).then(function (y) {
+	U.dialog({ title: '唤醒这台设备？', body: '<p>对 <b>' + U.esc(dv_name(d)) + '</b> 送出网络唤醒（Wake-on-LAN）数据包。设备要用网线连接，并在 BIOS／网卡设置打开网络唤醒。</p>', ok: '送出' }).then(function (y) {
 		if (!y) return;
 		fetch('/wol_action.asp', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'dstmac=' + encodeURIComponent(d.mac) })
 			.then(function (r) { return r.text(); })
-			.then(function (t) { U.toast(/null/.test(t) ? '送出失败' : '已送出唤醒封包', /null/.test(t) ? 'bad' : 'ok'); }, function () { U.toast('送出失败', 'bad'); });
+			.then(function (t) { U.toast(/null/.test(t) ? '送出失败' : '已送出唤醒数据包', /null/.test(t) ? 'bad' : 'ok'); }, function () { U.toast('送出失败', 'bad'); });
 	});
 }

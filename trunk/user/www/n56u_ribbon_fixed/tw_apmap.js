@@ -1,5 +1,5 @@
 /*
- * padavan-tw：AP 拓扑图（docs/MULTI-AP.md）。总览与「多台 AP」共用；页面要提供 AP.draw（重画）
+ * padavan：AP 拓扑图（docs/MULTI-AP.md）。总览与「多台 AP」共用；页面要提供 AP.draw（重画）
  */
 var AP = { r: null, w: null, scan: null, sel: null, draw: null, v: null, drag: 0 };
 
@@ -21,11 +21,11 @@ function ap_up(a) { return ap_name(ap_by(a.parent)) || (a.up_bssid ? '主路由�
 
 /* ---------- 状态判断 ---------- */
 function ap_issue(a) {
-	if (!a.online) return { s: 'bad', t: '脱机', d: '超过 20 秒没有回报。检查电源与网络线；如果已经拆走，可以把它从图上移除。' };
-	if (a.failover != null) return { s: 'warn', t: '改用备用', d: '网络线断了，' + TW.fmtDur(a.failover) + '前自动改用 Wi-Fi 接到「' + ap_up(a) + '」。线接好约 30 秒后会自动换回来。' };
-	if (a.loop) return { s: 'warn', t: '已挡下循环', d: '网络线和 Wi-Fi 接到同一个网络，已自动禁用 Wi-Fi 那条。' };
+	if (!a.online) return { s: 'bad', t: '脱机', d: '超过 20 秒没有回报。检查电源与网线；如果已经拆走，可以把它从图上移除。' };
+	if (a.failover != null) return { s: 'warn', t: '改用备用', d: '网线断了，' + TW.fmtDur(a.failover) + '前自动改用 Wi-Fi 接到「' + ap_up(a) + '」。线接好约 30 秒后会自动换回来。' };
+	if (a.loop) return { s: 'warn', t: '已挡下循环', d: '网线和 Wi-Fi 接到同一个网络，已自动禁用 Wi-Fi 那条。' };
 	if (a.uplink == 'wifi' && !a.up_band) return { s: 'bad', t: '还没接上', d: 'Wi-Fi 还没接上主路由器，正在自动搜索。一直接不上时，检查密码或移近一点。' };
-	if (a.uplink == 'wifi' && a.up_rssi < -70) return { s: 'warn', t: '接回信号弱', d: '接回的信号只有 ' + a.up_rssi + ' dBm。往上一台移近一点，或改用网络线。' };
+	if (a.uplink == 'wifi' && a.up_rssi < -70) return { s: 'warn', t: '接回信号弱', d: '接回的信号只有 ' + a.up_rssi + ' dBm。往上一台移近一点，或改用网线。' };
 	if (a.same_ssid === false) return { s: 'warn', t: '名称不同', d: 'Wi-Fi 名称跟主路由器不同，手机不会自动换到这台。' };
 	return null;
 }
@@ -66,12 +66,12 @@ function ap_map() {
 			var d = 'M' + n.px + ' ' + y1 + 'C' + n.px + ' ' + (m + 14) + ' ' + c.px + ' ' + (m - 14) + ' ' + c.px + ' ' + Math.min(y2, y1 + 96) + 'V' + y2;
 			p += '<path class="' + cls + '" d="' + d + '"/>';
 			if (b.online) f += '<path class="flow ' + (bi ? bi.s : 'ok') + '" d="' + d + '"/>';
-			h += '<span class="tw-ap-via tw-v-' + (bi ? bi.s : 'none') + '" style="left:' + c.px + 'px;top:' + (c.py - 52) + 'px">' + (b.online ? b.uplink == 'wifi' ? U.icon('wifi', 14) + '<span class="tw-num">' + (b.up_rssi ? b.up_rssi + ' dBm' : 'Wi-Fi') + '</span>' : U.icon('link', 14) + '网络线' : '脱机') + '</span>';
+			h += '<span class="tw-ap-via tw-v-' + (bi ? bi.s : 'none') + '" style="left:' + c.px + 'px;top:' + (c.py - 52) + 'px">' + (b.online ? b.uplink == 'wifi' ? U.icon('wifi', 14) + '<span class="tw-num">' + (b.up_rssi ? b.up_rssi + ' dBm' : 'Wi-Fi') + '</span>' : U.icon('link', 14) + '网线' : '脱机') + '</span>';
 		});
 		h += '<button type="button" class="tw-ap-dot' + (n.d ? '' : ' root') + (a.self ? ' self' : '') + ' tw-s-' + st + (a.online ? '' : ' off') + '" style="left:' + n.px + 'px;top:' + n.py + 'px" aria-pressed="' + (AP.sel == a.id) + '" onclick="ap_sel(\'' + U.esc(a.id) + '\')">' +
 			'<span class="tw-ap-ring">' + U.icon('router', n.d ? 28 : 34) + (a.foreign || !a.online ? '' : '<span class="tw-ap-cnt tw-num" title="连着的设备">' + cnt + '</span>') + '</span>' +
 			'<span class="tw-ap-name">' + U.esc(a.name) + '</span>' + (ap_name(a) == a.name ? '' : '<span class="tw-ap-tag tw-num">' + ap_mac(a) + '</span>') +
-			'<span class="tw-ap-tag">' + (n.d ? (is ? is.t : '正常') : a.foreign ? '不是 padavan-tw' : '主路由器') + (a.self ? ' · 这台' : '') + '</span></button>';
+			'<span class="tw-ap-tag">' + (n.d ? (is ? is.t : '正常') : a.foreign ? '不是 padavan' : '主路由器') + (a.self ? ' · 这台' : '') + '</span></button>';
 	});
 	var r = t.n[t.n.length - 1], off = AP.r.internet === false;
 	p = '<path class="cable ' + (off ? 'bad off' : 'ok') + '" d="M' + r.px + ' 44V' + (r.py - 40) + '"/>' + p;
@@ -83,7 +83,7 @@ function ap_map() {
 		'<svg width="' + W + '" height="' + H + '" aria-hidden="true"><defs><linearGradient id="ap-lg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="' + W + '" y2="' + H + '"><stop offset="0" class="s1"/><stop offset="1" class="s2"/></linearGradient></defs>' + p + f + '</svg>' + h + '</div>' +
 		'<div class="tw-ap-zoom"><button type="button" onclick="ap_zoom(1.3)" aria-label="放大">' + '+' + '</button><button type="button" onclick="ap_zoom(1/1.3)" aria-label="缩小">−</button><button type="button" class="all" onclick="ap_home()">全部</button></div>' +
 		'<span class="tw-ap-hint">' + (window.matchMedia('(pointer: coarse)').matches ? '拖曳移动 · 双指缩放' : '拖曳移动 · 点一下后用滚轮缩放') + '</span></div>' +
-		'<div class="tw-ap-legend"><span><i class="cable"></i>网络线</span><span><i class="air"></i>Wi-Fi</span><span><b class="tw-ap-cnt">3</b>连着的设备</span></div>';
+		'<div class="tw-ap-legend"><span><i class="cable"></i>网线</span><span><i class="air"></i>Wi-Fi</span><span><b class="tw-ap-cnt">3</b>连着的设备</span></div>';
 }
 function ap_css() { var v = AP.v; return v ? 'transform:translate(' + v.x.toFixed(1) + 'px,' + v.y.toFixed(1) + 'px) scale(' + v.k.toFixed(3) + ')' : 'visibility:hidden'; }
 function ap_put() {
@@ -188,10 +188,10 @@ function ap_forget() {
 }
 function ap_detail() {
 	var U = TW, a = AP.sel && ap_by(AP.sel);
-	if (AP.sel == '_gw') return '<div class="tw-ap-panel"><h3>主路由器</h3><p class="tw-muted">' + U.esc(AP.r.gateway || '') + ' 不是 padavan-tw，看不到它的细节。AP 之间照样会互相交换信息。</p></div>';
+	if (AP.sel == '_gw') return '<div class="tw-ap-panel"><h3>主路由器</h3><p class="tw-muted">' + U.esc(AP.r.gateway || '') + ' 不是 padavan，看不到它的细节。AP 之间照样会互相交换信息。</p></div>';
 	if (!a) return '';
 	var is = a.role == 'router' ? null : ap_issue(a), kv = [];
-	if (a.role != 'router') kv.push(['接回方式', a.uplink == 'wifi' && !a.up_band ? 'Wi-Fi，还没接上' : a.uplink == 'wifi' ? 'Wi-Fi ' + a.up_band + 'G → ' + U.esc(ap_up(a)) + '，信号' + U.signal(a.up_rssi).label + '（' + a.up_rssi + ' dBm）' : '网络线']);
+	if (a.role != 'router') kv.push(['接回方式', a.uplink == 'wifi' && !a.up_band ? 'Wi-Fi，还没接上' : a.uplink == 'wifi' ? 'Wi-Fi ' + a.up_band + 'G → ' + U.esc(ap_up(a)) + '，信号' + U.signal(a.up_rssi).label + '（' + a.up_rssi + ' dBm）' : '网线']);
 	if (a.backup) kv.push(['Wi-Fi 备用', a.backup.on ? (a.failover != null ? '使用中' : '待命' + (a.backup.ready === false ? '（还没连上）' : a.up_bssid || a.backup.to ? '，会接到 ' + U.esc(ap_name(ap_by(a.backup.to)) || ap_up(a)) : '')) : '关闭']);
 	kv.push(['Wi-Fi 频道', '2.4G：' + a.ch24 + '、5G：' + a.ch5], ['MAC', '<span class="tw-num">' + U.esc(a.id) + '</span>'], ['IP', '<span class="tw-num">' + U.esc(a.ip) + '</span>'], ['机型／固件', U.esc(a.model) + (a.fw ? ' · ' + U.esc(a.fw) : '')]);
 	var devs = a.devs || [];

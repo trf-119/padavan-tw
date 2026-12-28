@@ -1,4 +1,4 @@
-/* padavan-tw 远程与分享：外出怎幺连回家？外面怎幺连进来？（docs/HANDOFF-UI.md 5.5） */
+/* padavan 远程与分享：外出怎么连回家？外面怎么连进来？（docs/HANDOFF-UI.md 5.5） */
 var RM = { cgnat: null, devices: [], purpose: null };
 var RM_PURPOSE = [
 	{ id: 'ps', title: 'PlayStation', ports: '3478:3480', proto: 'BOTH', desc: 'PS5／PS4 在线对战（NAT 类型 2）' },
@@ -46,7 +46,7 @@ function rm_endpoint() {
 function rm_vpn(r) {
 	var U = TW, on = NV.wgs_on == '1', h = '';
 	if (typeof found_app_wireguard == 'function' && !found_app_wireguard()) { U.set('rm-vpn', U.stateBox('unavailable', '这个固件没有 WireGuard')); return; }
-	/* 即时数据（/tw_api.asp?q=vpn）；down＝设置开着、但 wg1 没有在运行 */
+	/* 实时数据（/tw_api.asp?q=vpn）；down＝设置开着、但 wg1 没有在运行 */
 	var hasLive = !!(r && r.available !== false && r.peers), down = on && hasLive && r.running === false;
 	h += '<div class="tw-inline">' + U.dot(down ? 'bad' : (on ? 'ok' : 'off')) + '<b>' + (down ? 'VPN 服务器没有在运行' : (on ? 'VPN 服务器打开中' : 'VPN 服务器关闭')) + '</b>' +
 		(on ? '<span class="tw-small tw-muted">连接地址 ' + U.esc(rm_endpoint() || '（未设置）') + ':' + U.esc(NV.wgs_port || '51820') + '</span>' : '') + '</div>';
@@ -76,7 +76,7 @@ function rm_vpn(r) {
 	});
 	if (hasLive && !down && WGPEERS.length) h += '<div class="tw-small">' + (nOnline ? '<b>' + nOnline + ' 台</b>设备正在连接（共 ' + WGPEERS.length + ' 台）' : '目前没有设备连接（共 ' + WGPEERS.length + ' 台）') + '</div>';
 	h += U.table({ cols: [{ key: 'n', label: '设备', cls: 'tw-cell-main' }, { key: 's', label: '连接状态' }, { key: 't', label: '流量（下载／上传）' }], rows: rows, empty: '还没有设备。按「添加设备」产生设置，用手机扫 QR 码。' });
-	if (!hasLive) h += '<div class="tw-partial">' + U.icon('info', 14) + '<span>读不到谁正在连接（VPN 状态数据暂时没有回应），稍后刷新。</span></div>';
+	if (!hasLive) h += '<div class="tw-partial">' + U.icon('info', 14) + '<span>读不到谁正在连接（VPN 状态数据暂时无响应），稍后刷新。</span></div>';
 	else if (!down && WGPEERS.length) h += '<div class="tw-small tw-muted">3 分钟内有握手就算连接中；流量从 VPN 服务器上次启动起算。</div>';
 	h += '<div class="tw-actions">' + U.button('添加设备', { primary: true, icon: 'plus', onclick: 'rm_vpn_add()' }) + U.button('删除设备', { small: true, ghost: true, href: 'Advanced_wireguard.asp' }) + '</div>';
 	U.set('rm-vpn', h);
@@ -125,7 +125,7 @@ function rm_vpn_show() {
 	var k = tw_wg.keypair();
 	var conf = tw_wg.client_conf({ priv: k.priv, psk: k.psk, addr: rm_vpn_net() + '.' + host, dns: NV.lan_ip, serverPub: NV.wgs_pub,
 		endpoint: rm_endpoint() + ':' + (NV.wgs_port || '51820'), full: !!RM.wgFull, lanCidr: tw_wg.lan_cidr(NV.lan_ip, NV.lan_mask), vpnNet: rm_vpn_net() + '.0/24' });
-	var fname = (RM.wgName.replace(/[^\w\-]+/g, '_').replace(/^_+|_+$/g, '') || 'padavan-tw') + '-wg.conf';
+	var fname = (RM.wgName.replace(/[^\w\-]+/g, '_').replace(/^_+|_+$/g, '') || 'padavan') + '-wg.conf';
 	var body = '<div class="tw-note tw-s-warn"><b>这份设置只会出现这一次。</b>私钥只在这个浏览器产生，路由器不会保存。</div>' +
 		'<div class="tw-share">' + U.qrSvg(conf, 4) + '<div class="tw-share-info"><div class="tw-small">手机：安装 WireGuard App → 添加 → 扫描 QR 码</div>' +
 		'<div class="tw-small">电脑：下载设置档后导入 WireGuard</div><a class="tw-btn tw-btn-sm" download="' + U.esc(fname) + '" href="data:text/plain;charset=utf-8,' + encodeURIComponent(conf) + '">' + U.icon('download', 16) + '<span>下载设置档</span></a></div></div>';
@@ -235,7 +235,7 @@ function rm_pf_add(i) {
 				if (k === i || !rm_overlap(port, proto, VSLIST[k][0], VSLIST[k][3] || 'TCP')) continue;
 				err.textContent = '连接端口跟「' + (VSLIST[k][6] || VSLIST[k][1]) + '」的 ' + VSLIST[k][0] + ' 重叠了，同一个连接端口只能转给一台'; return false;
 			}
-			RM.pf = { vts_port_x_0: port, vts_ipaddr_x_0: dev, vts_lport_x_0: lport, vts_proto_x_0: proto, vts_protono_x_0: '', vts_srcip_x_0: v ? v[5] : '', vts_desc_x_0: name || 'padavan-tw' };
+			RM.pf = { vts_port_x_0: port, vts_ipaddr_x_0: dev, vts_lport_x_0: lport, vts_proto_x_0: proto, vts_protono_x_0: '', vts_srcip_x_0: v ? v[5] : '', vts_desc_x_0: name || 'padavan' };
 			return true;
 		},
 		fields: function () { return RM.pf; } };
@@ -313,7 +313,7 @@ function rm_domain(r) {
 	h += '<dt>域名</dt><dd>' + (dom ? U.esc(dom) : '没有设置') + '</dd>';
 	h += '<dt>自动更新 IP</dt><dd>' + (NV.kuro_on == '1' && NV.kuro_ddns == '1' ? '智能 DNS DDNS 打开' : NV.ddns_on == '1' ? 'DDNS 打开' : '关闭') + '</dd>';
 	if (r && r.cert_expiry_ts) h += '<dt>凭据</dt><dd>' + Math.round((r.cert_expiry_ts - Date.now() / 1000) / 86400) + ' 天后到期（自动更新）</dd>';
-	else h += '<dt>凭据</dt><dd class="tw-muted">' + (r && r.available === false ? '--' : (r && r.running === false ? '智能 DNS 没有运行' : '读不到到期日（还没有凭据，或智能 DNS 暂时没有回应）')) + '</dd>';
+	else h += '<dt>凭据</dt><dd class="tw-muted">' + (r && r.available === false ? '--' : (r && r.running === false ? '智能 DNS 没有运行' : '读不到到期日（还没有凭据，或智能 DNS 暂时无响应）')) + '</dd>';
 	h += '</dl><p class="tw-small">有了域名，WireGuard 和连接端口转送就不怕浮动 IP 改变。</p><div class="tw-actions">' + U.button('设置域名与 DDNS', { small: true, href: 'tw_kuroshio.asp#settings' }) + '</div>';
 	U.set('rm-domain', h);
 }

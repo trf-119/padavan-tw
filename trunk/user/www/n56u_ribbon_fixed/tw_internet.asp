@@ -19,7 +19,7 @@
 <script type="text/javascript" src="/qrcode.js"></script>
 <script type="text/javascript" src="/tw_ui.js"></script>
 <script>
-/* padavan-tw：互联网：连接方式对不对？（docs/HANDOFF-UI.md 5.5） */
+/* padavan：互联网：连接方式对不对？（docs/HANDOFF-UI.md 5.5） */
 <% login_state_hook(); %>
 var NV = {
 	wan_proto: "<% nvram_get_x("", "wan_proto"); %>",
@@ -45,7 +45,7 @@ var NV = {
 	kuro_doq: "<% nvram_get_x("", "kuroshio_doq"); %>",
 	kuro_wan: "<% nvram_get_x("", "kuroshio_wan"); %>",
 	sw_mode: "<% nvram_get_x("", "sw_mode"); %>",
-	/* MOD／IPTV（运营商 MOD 机上盒孔、VLAN、群播） */
+	/*运营商 IPTV（运营商 IPTV 机顶盒孔、VLAN、组播） */
 	stb: "<% nvram_get_x("", "wan_stb_x"); %>",
 	stb_iso: "<% nvram_get_x("", "wan_stb_iso"); %>",
 	vlan_on: "<% nvram_get_x("", "vlan_filter"); %>",

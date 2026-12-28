@@ -19,7 +19,7 @@
 <script type="text/javascript" src="/tw_ui.js"></script>
 <script type="text/javascript" src="/tw_kuro.js"></script>
 <script>
-/* padavan-tw：智能 DNS 子页组（docs/HANDOFF-UI.md 第 13 节，移植自智能 DNS v3.2.0 的 LuCI 接口） */
+/* padavan：智能 DNS 子页组（docs/HANDOFF-UI.md 第 13 节，移植自智能 DNS v3.2.0 的 LuCI 接口） */
 <% login_state_hook(); %>
 var KURO_NV = {
 	kuroshio_enable: "<% nvram_get_x("", "kuroshio_enable"); %>",

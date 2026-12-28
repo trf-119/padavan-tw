@@ -449,7 +449,7 @@ function validate_wlphrase(s, v, obj){
                                                     <option value="0" <% nvram_match_x("", "tw_roam_enable", "0", "selected"); %>>关闭</option>
                                                 </select>
                                                 弱信号门槛 <input type="text" maxlength="3" size="4" class="input" name="tw_roam_weak" style="width:60px;" value="<% nvram_get_x("", "tw_roam_weak"); %>" /> dBm
-                                                <div class="tw-hint">家里有多台 padavan-tw AP（同一个 SSID）时，会互相交换频段与设备信息。观察模式只记录；建议模式会用 11k 请手机量附近的 AP，明显比较好时用 11v 建议它换过去（也包括暂时掉到 2.4G 的手机回到 5G）。两种模式都不会把设备断线；手机不理会就退避，每台 AP 每小时超过 12 次自动退回观察。</div>
+                                                <div class="tw-hint">家里有多台 padavan AP（同一个 SSID）时，会互相交换频段与设备信息。观察模式只记录；建议模式会用 11k 请手机量附近的 AP，明显比较好时用 11v 建议它换过去（也包括暂时掉到 2.4G 的手机回到 5G）。两种模式都不会把设备断线；手机不理会就退避，每台 AP 每小时超过 12 次自动退回观察。</div>
                                                 <div style="margin-top:6px;"><input class="btn" type="button" value="查看漫游纪录" onclick="tw_roam_show(this);" /></div>
                                                 <pre id="tw_roam_out" style="display:none;margin-top:6px;white-space:pre-wrap;max-height:420px;overflow:auto;"></pre>
                                             </td>

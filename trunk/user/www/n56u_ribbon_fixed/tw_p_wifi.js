@@ -1,4 +1,4 @@
-/* padavan-tw Wi-Fi：好不好？怎幺分享？（docs/HANDOFF-UI.md 5.5） */
+/* padavan Wi-Fi：好不好？怎么分享？（docs/HANDOFF-UI.md 5.5） */
 var WF = { share: 'main', scan: {}, api: null };
 var WF_CH = {
 	'2.4': [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
@@ -116,7 +116,7 @@ function wf_iot_default_name(main) {
 }
 function wf_guest_card() {
 	var U = TW, on2 = NV.rt_g_on == '1', on5 = NV.wl_g_on == '1', has5 = wf_has5(), any = on2 || on5;
-	/* 还没开过（或是原本访客网络的名称）就缺省「家用名称＋_IoT」 */
+	/* 还没开过（或是原本访客网络的名称）就默认「家用名称＋_IoT」 */
 	var name2 = on2 && NV.rt_g_ssid ? NV.rt_g_ssid : wf_iot_default_name(NV.rt_ssid);
 	var name5 = on5 && NV.wl_g_ssid ? NV.wl_g_ssid : name2;
 	var same = !has5 || name5 == name2;
@@ -130,7 +130,7 @@ function wf_guest_card() {
 	b += '<div id="wf-g-form"' + (any ? '' : ' hidden') + ' style="display:flex;flex-direction:column;gap:14px">';
 	b += '<div class="tw-fields"><div class="tw-field"><label for="wf-g-ssid">名称</label><input type="text" id="wf-g-ssid" maxlength="32" value="' + U.esc(name2) + '"></div>' +
 		'<div class="tw-field"><label for="wf-g-psk">密码</label><div class="tw-pwd"><input type="password" id="wf-g-psk" maxlength="63" autocomplete="new-password" value="' + U.esc(psk) + '">' +
-		'<button type="button" class="tw-btn tw-btn-sm" onclick="wf_peek(\'wf-g-psk\', this)">显示</button></div><div class="tw-help">缺省跟家用网络相同，旧设备改连新名称时密码照旧。留空就是不用密码（不建议）。</div></div></div>';
+		'<button type="button" class="tw-btn tw-btn-sm" onclick="wf_peek(\'wf-g-psk\', this)">显示</button></div><div class="tw-help">默认跟家用网络相同，旧设备改连新名称时密码照旧。留空就是不用密码（不建议）。</div></div></div>';
 	if (has5) {
 		b += sw('wf-g-same', same, '2.4G 和 5G 用同一个名称', ' onchange="wf_iot_sync()"').replace('<label class="tw-switch">', '<label class="tw-switch"' + (on2 && on5 ? '' : ' hidden') + '>');
 		b += '<div class="tw-field" id="wf-g-f5"' + (same || !on5 ? ' hidden' : '') + '><label for="wf-g-ssid5">5G 的名称</label><input type="text" id="wf-g-ssid5" maxlength="32" value="' + U.esc(same ? name2 + '_5G' : name5) + '"></div>';
@@ -312,7 +312,7 @@ function wf_roam_render(r) {
 			}) });
 		if (r.stats) {
 			var st = r.stats;
-			h += '<div class="tw-help">' + (r.mode == 'steer' ? '建议模式' : '观察模式') + '｜开机以来：问 ' + st.ask + ' 次、收到回报 ' + st.report + ' 笔、建议 ' + st.suggest + ' 次、换过去 ' + st.moved +
+			h += '<div class="tw-help">' + (r.mode == 'steer' ? '建议模式' : '观察模式') + '｜开机以来：问 ' + st.ask + ' 次、收到回报 ' + st.report + ' 次、建议 ' + st.suggest + ' 次、换过去 ' + st.moved +
 				' 次（回 5G ' + st.back5 + ' 次）、不理会 ' + st.ignored + ' 次；这一小时 ' + st.hour + '／' + st.hour_max + ' 次' + (r.driver && r.driver.name ? '｜驱动 ' + U.esc(r.driver.name) : '') + '</div>';
 		}
 		if (r.clients && r.clients.length) {
@@ -352,7 +352,7 @@ function wf_roam_render(r) {
 		'2.4G 与 5G 要同名同密码才有效。IoT 网络不参与。弱信号门槛在 <a href="Advanced_Wireless_Content.asp">原始 5 GHz 设置页</a>。</div></div>';
 	var ft = NV.rt_ft == '1' || (wf_has5() && NV.wl_ft == '1');
 	h += '<div class="tw-field"><label class="tw-switch"><input type="checkbox" id="wf-ft"' + (ft ? ' checked' : '') + ' onchange="wf_ft_apply(this)"><span class="tw-track"></span>快速漫游（802.11r）</label>' +
-		'<div class="tw-help">换 AP 或换频段时省掉重新验证，通话、视频比较不会卡一下。家里每台 padavan-tw 同名同密码时自动在同一个漫游群组。' +
+		'<div class="tw-help">换 AP 或换频段时省掉重新验证，通话、视频比较不会卡一下。家里每台 padavan 同名同密码时自动在同一个漫游群组。' +
 		'少数旧设备（智能家电、打印机、出单机）看到 802.11r 会连不上：请让它们改连 <b>IoT 网络</b>（不声明 802.11k/v/r）。切换会重新启动 Wi-Fi。</div></div>';
 	U.set('wf-roam', h);
 }

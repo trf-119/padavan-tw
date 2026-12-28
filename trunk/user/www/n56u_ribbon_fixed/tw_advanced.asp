@@ -19,7 +19,7 @@
 <script type="text/javascript" src="/qrcode.js"></script>
 <script type="text/javascript" src="/tw_ui.js"></script>
 <script>
-/* padavan-tw：高级设置：原始 Padavan 页面（docs/HANDOFF-UI.md 5.5） */
+/* padavan：高级设置：原始 Padavan 页面（docs/HANDOFF-UI.md 5.5） */
 <% login_state_hook(); %>
 var NV = {
 	sw_mode: "<% nvram_get_x("", "sw_mode"); %>"

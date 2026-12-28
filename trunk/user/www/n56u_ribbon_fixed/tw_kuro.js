@@ -1,5 +1,5 @@
 /*
- * padavan-tw：智能 DNS 子页组（docs/HANDOFF-UI.md 第 13 节）
+ * padavan：智能 DNS 子页组（docs/HANDOFF-UI.md 第 13 节）
  * 移植自智能 DNS 的 LuCI 接口（openwrt/luci-app-kuroshio，GPL-3.0-or-later）：3.2.0 起移植，跟到 3.6.7
  * 3.5.3（安全修正）：智能 DNS API 回来的外来文本（好友、上游、网络上的版本文本、错误原因…）放进 innerHTML 前一律 esc()
  *
@@ -8,7 +8,7 @@
  * - KURO.uci：UCI 文本档的读写（保留不认得的区段、选项与注解；没改过的行原样输出）
  * - KURO.fields() / grid()：依字段描述画出表单，改动先存在内存，按「保存并应用」才一次送出
  * - 分页：#status、#dashboard…（各页的进程在 tw_kuro_*.js，用到才加载）
- * 注意：httpd 会处理 .js 里的 ej 标记，这个文档不能出现小于号接百分号或井号
+ * 注意：httpd 会处理 .js 里的 ej 标记，这个文件不能出现小于号接百分号或井号
  */
 window.TW_HASH_ROUTE = true;	/* 这组页面用网址的 # 切换分页，TW.goHash 不要当成区块来卷动 */
 var KURO = (function () {
@@ -42,7 +42,7 @@ var KURO = (function () {
 			: fetch('/kuroshio_api.cgi?' + body, { credentials: 'same-origin', cache: 'no-store', headers: { 'X-TW-Request': '1' } });
 		return req.then(function (r) { return r.text(); }).then(function (t) {
 			if (!t) return { ok: false, error: '这个固件没有智能 DNS 管理接口（请更新固件）' };
-			try { return JSON.parse(t); } catch (e) { return { ok: false, error: '回应格式错误' }; }
+			try { return JSON.parse(t); } catch (e) { return { ok: false, error: '响应格式错误' }; }
 		}, function (e) { return { ok: false, error: '连不到路由器：' + (e && e.message || e) }; });
 	}
 	/* 查看类：成功回内容，失败（服务没运行、不允许）回 null */
@@ -55,7 +55,7 @@ var KURO = (function () {
 	 * 更新过滤清单
 	 * - 智能 DNS 3.3.0 起（管理 API 版本 2）：背景运行，立刻回 runId；结果在 /api/status 的 filter.update，
 	 *   state 是 idle 而且 runId 大于等于拿到的那一个，就是这一次（或之后的一次）结束了（docs/integration.md）
-	 * - 3.2.x 以前：等到下载完才回，D3 实测约 68 秒，超过后端转接的 60 秒上限，会回「没有回应」但其实有在更新
+	 * - 3.2.x 以前：等到下载完才回，D3 实测约 68 秒，超过后端转接的 60 秒上限，会回「无响应」但其实有在更新
 	 */
 	var listsRun = null;
 	function updateLists() {
@@ -64,7 +64,7 @@ var KURO = (function () {
 		listsRun = action('/api/filter/update').then(function (r) {
 			var x = r && r.ok !== false ? r.result : null;
 			if (x && x.runId != null) return waitLists(x.runId, Date.now());
-			if (r && r.ok === false && /没有回应/.test(r.error || '')) { U.toast('已送出更新：清单下载比较久，约 1～2 分钟后到「状态」看过滤规则数', 'warn'); return; }
+			if (r && r.ok === false && /无响应/.test(r.error || '')) { U.toast('已送出更新：清单下载比较久，约 1～2 分钟后到「状态」看过滤规则数', 'warn'); return; }
 			done(r, '已重新下载过滤清单');
 		}).then(function () { listsRun = null; }, function (e) { listsRun = null; throw e; });
 		return listsRun;
@@ -447,7 +447,7 @@ var KURO = (function () {
 
 	/*
 	 * 智能 DNS 的文本档：自定义规则 custom-rules.txt、评测名单 benchmark/*.txt
-	 * （/etc/storage/kuroshio/ 底下；httpd 的 kuroshio.<文档名> 字段，存盘不用重新启动：自定义规则 3 秒内生效、评测名单下次评测时读）
+	 * （/etc/storage/kuroshio/ 底下；httpd 的 kuroshio.<文件名> 字段，存盘不用重新启动：自定义规则 3 秒内生效、评测名单下次评测时读）
 	 */
 	var files = { orig: {}, cur: {} };
 	function fileNorm(v) { return String(v == null ? '' : v).replace(/\r\n/g, '\n'); }
@@ -462,7 +462,7 @@ var KURO = (function () {
 		refresh();
 	}
 	function fileDirty() { return Object.keys(files.cur); }
-	/* 重新读一次文档内容（智能 DNS自己改了文档之后，例如恢复缺省自定义规则）：重抓这一页，取出 xmp 里的原文 */
+	/* 重新读一次文件内容（智能 DNS自己改了文件之后，例如恢复默认自定义规则）：重抓这一页，取出 xmp 里的原文 */
 	function fileReload(drop) {
 		return fetch(location.pathname, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
 			var d = new DOMParser().parseFromString(t, 'text/html'), map = {};
@@ -475,7 +475,7 @@ var KURO = (function () {
 			Object.keys(keep).forEach(function (k) { if (keep[k] !== files.orig[k]) files.cur[k] = keep[k]; });
 		});
 	}
-	/* 文档用的文本框：data-kfile 是文档名，内容跟着 fileGet（换分页回来还在） */
+	/* 文件用的文本框：data-kfile 是文件名，内容跟着 fileGet（换分页回来还在） */
 	function fileArea(name, o) {
 		o = o || {};
 		var v = fileGet(name);
@@ -484,13 +484,13 @@ var KURO = (function () {
 			(o.label ? ' aria-label="' + esc(o.label) + '"' : '') + (o.ph ? ' placeholder="' + esc(o.ph) + '"' : '') + '>\n' + esc(v == null ? '' : v) + '</textarea>';
 	}
 
-	/* 设置档还没创建（智能 DNS 第一次启动时才会从默认值拷贝）：这时不能写 UCI，否则会盖掉缺省的过滤清单等 */
+	/* 设置档还没创建（智能 DNS 第一次启动时才会从默认值拷贝）：这时不能写 UCI，否则会盖掉默认的过滤清单等 */
 	function noUci() { return !/^config\s/m.test(uci.orig); }
 
 	/* ---------- 保存并应用 ---------- */
 	/*
 	 * 表单送出时的大小：httpd 一次只收 64 KB（post_buf），超过的部分会被直接截掉、照样存进 Flash。
-	 * 送出时换行是 CRLF、中文一个字网址编码后 9 bytes，所以要算整份编码后的长度，不能只看文档大小
+	 * 送出时换行是 CRLF、中文一个字网址编码后 9 bytes，所以要算整份编码后的长度，不能只看文件大小
 	 */
 	var FORM_MAX = 64000;
 	function formBytes(fields) {
@@ -524,7 +524,7 @@ var KURO = (function () {
 			: '智能 DNS 重新加载设置（不改用运营商 DNS；换上新设置时约有几秒查不到。新设置有错时继续用原本的设置，原因显示在状态页）');
 		if (files.cur.hasOwnProperty('custom-rules.txt')) impacts.push('自定义规则 3 秒内生效（不用重新启动）');
 		if (fileDirty().some(function (n) { return n.indexOf('benchmark/') === 0; })) impacts.push('评测名单在下次每日评测时使用');
-		impacts.push('设置存在路由器上，存盘后立即写进 Flash，断电也不会遗失');
+		impacts.push('设置存在路由器上，存盘后立即写进 Flash，断电也不会丢失');
 		if (['kuroshio_enable', 'kuroshio_dot', 'kuroshio_doq', 'kuroshio_doh', 'kuroshio_doh_port', 'kuroshio_doh_wan_port', 'kuroshio_wan', 'kuroshio_takeover'].some(function (k) { return nv.cur.hasOwnProperty(k); }))
 			impacts.push('防火墙重新加载（开放外网的端口号跟着更新），连接会断一下');
 		if (nv.cur.hasOwnProperty('kuroshio_takeover')) impacts.push(nv.cur.kuroshio_takeover == 'hijack' ? '积极劫持：局域网送往任何 DNS 的 53 端口都转回路由器；DHCP／RA 改发路由器（设备重新连接或续约后生效）' : '取消积极劫持：53 端口不再转回路由器，DHCP 照 DHCP 页的设置');
@@ -686,7 +686,7 @@ var KURO = (function () {
 		}));
 	}
 	/*
-	 * 智能 DNS 3.3.0 起的共用纯函数（KuroshioUiCore：恢复缺省清单的比对等，LuCI 与 Windows 设置页用同一份）
+	 * 智能 DNS 3.3.0 起的共用纯函数（KuroshioUiCore：恢复默认清单的比对等，LuCI 与 Windows 设置页用同一份）
 	 * 固件的 /usr/share/kuroshio/shared，www 用链接 kuroshio-shared 指过去；3.2.x 没有这个档，回 null 让各页用自己的一份
 	 */
 	var coreP = null;
@@ -804,17 +804,17 @@ var KURO = (function () {
 			if (!line) return;
 			var src = /^https?:\/\//.test(a.source || '') ? a.source : 'https://github.com/candy999/kuroshio-dns';
 			var lic = /^https?:\/\//.test(a.licenseUrl || '') ? a.licenseUrl : 'https://www.gnu.org/licenses/gpl-3.0.html';
-			line.innerHTML = '智能 DNS 内核 ' + esc(a._none ? '未回应' : 'v' + a.version) + ' · <a href="' + esc(lic) + '" target="_blank" rel="noopener noreferrer">' + esc(a.license || 'GPL-3.0-or-later') + '</a> · <a href="' + esc(src) + '" target="_blank" rel="noopener noreferrer">原代码</a>';
+			line.innerHTML = '智能 DNS 内核 ' + esc(a._none ? '无响应' : 'v' + a.version) + ' · <a href="' + esc(lic) + '" target="_blank" rel="noopener noreferrer">' + esc(a.license || 'GPL-3.0-or-later') + '</a> · <a href="' + esc(src) + '" target="_blank" rel="noopener noreferrer">原代码</a>';
 			var FEAT = { doh: 'DoH', doh3: 'DoH3', dot: 'DoT', doq: 'DoQ', cdn: 'CDN 中国内地节点', community: '好友社群', filter: '过滤', acme: '自动凭据' };
 			var qr = '';
 			if (typeof a.qrSource == 'string' && a.qrSource.indexOf('svg') > 0) {
 				try { qr = '<img class="kr-qr" alt="原代码网址 QR 码" width="140" height="140" src="data:image/svg+xml;base64,' + btoa(a.qrSource) + '">'; } catch (e) { qr = ''; }
 			}
 			body.innerHTML = '<div class="kr-about-grid"><div>' + kv([
-				['内核', esc((a.name || '智能 DNS') + ' ' + (a._none ? '未回应' : 'v' + a.version))],
+				['内核', esc((a.name || '智能 DNS') + ' ' + (a._none ? '无响应' : 'v' + a.version))],
 				['编程语言 / 平台', esc([a.language, a.target].filter(Boolean).join(' · '))],
 				a.features ? ['编入的功能', esc([].concat(a.features).map(function (f) { return FEAT[f] || f; }).join(' · '))] : null,
-				['后台接口', 'padavan-tw（移植自 luci-app-kuroshio，跟到 3.6.11）'],
+				['后台接口', 'padavan（移植自 luci-app-kuroshio，跟到 3.6.11）'],
 				['授权', '<a href="' + esc(lic) + '" target="_blank" rel="noopener noreferrer">' + esc(a.license || 'GPL-3.0-or-later') + '</a>'],
 				['原代码', '<a href="' + esc(src) + '" target="_blank" rel="noopener noreferrer">' + esc(src) + '</a>']
 			]) + '<p class="tw-small tw-muted">智能 DNS 是开放原代码软件，采用 GPL-3.0-or-later 授权：可以自由使用、修改与分享；如果把修改过的版本散布给别人，必须用同样的授权一并提供原代码。</p></div>' + qr + '</div>';
@@ -846,7 +846,7 @@ var KURO = (function () {
 			else if (!s.enabled) statusLine = ['已禁用', 'off'];
 			else if (!s.running) statusLine = ['没有运行', 'bad'];
 			else if (s.use == 'fallback') statusLine = ['暂时改用运营商 DNS', 'warn'];
-			else statusLine = ['运作中', 'ok'];
+			else statusLine = ['运行中', 'ok'];
 			var h = document.querySelector('.tw-head h1');
 			if (h) h.innerHTML = '智能 DNS ' + U.chip(statusLine[1], statusLine[0]);
 		});
@@ -903,8 +903,8 @@ var KR_MORE = false, KR_MORE_CH = false, KR_MORE_POP = false, KR_MORE_HEALTH = f
 	function memSizes(z) {
 		if (!z) return '';
 		var out = [];
-		if (z.cacheEntries != null) out.push('缓存 ' + K.fmtNum(z.cacheEntries) + ' / ' + K.fmtNum(z.cacheMax) + ' 笔');
-		if (z.cdnInRam != null) out.push('CDN ' + K.fmtNum(z.cdnInRam) + ' 笔' + (z.cdnOnDiskOnly ? '（另 ' + K.fmtNum(z.cdnOnDiskOnly) + ' 笔在 Flash）' : ''));
+		if (z.cacheEntries != null) out.push('缓存 ' + K.fmtNum(z.cacheEntries) + ' / ' + K.fmtNum(z.cacheMax) + ' 次');
+		if (z.cdnInRam != null) out.push('CDN ' + K.fmtNum(z.cdnInRam) + ' 次' + (z.cdnOnDiskOnly ? '（另 ' + K.fmtNum(z.cdnOnDiskOnly) + ' 次在 Flash）' : ''));
 		if (z.filterListRules != null) out.push('清单 ' + K.fmtNum(z.filterListRules) + ' 条');
 		if (z.otherBytes) out.push('其他 ' + K.bytes(z.otherBytes));	/* 3.4.1 */
 		return out.join(' · ');
@@ -917,9 +917,9 @@ var KR_MORE = false, KR_MORE_CH = false, KR_MORE_POP = false, KR_MORE_HEALTH = f
 		if (!st || st.ok === false) c = { state: 'unknown', title: '读不到智能 DNS 的状态', sub: esc((st && st.error) || '') };
 		else if (!st.enabled) c = { state: 'off', title: '智能 DNS 已禁用，使用运营商的 DNS', sub: '到「基本设置」打开。' };
 		else if (!st.running) c = { state: 'bad', title: '智能 DNS 没有运行', sub: '局域网暂时使用运营商的 DNS，原因请看「日志」。' };
-		else if (st.use == 'fallback') c = { state: 'warn', title: '智能 DNS 没有回应，暂时改用运营商的 DNS', sub: '这段期间没有过滤与 CDN 加速；恢复回答后会自动切回。' };
+		else if (st.use == 'fallback') c = { state: 'warn', title: '智能 DNS 无响应，暂时改用运营商的 DNS', sub: '这段期间没有过滤与 CDN 加速；恢复回答后会自动切回。' };
 		else if (api && api.reload && api.reload.usingPrevious) c = { state: 'warn', title: '新设置无法应用，智能 DNS 继续用原本的设置', sub: esc(api.reload.error || '') + '（改好设置再存一次就会换上）' };
-		else c = { state: (api && api.warnings && api.warnings.length) ? 'warn' : 'ok', title: (api && api.warnings && api.warnings.length) ? '智能 DNS 运作中，但有需要注意的事' : '智能 DNS 运作中',
+		else c = { state: (api && api.warnings && api.warnings.length) ? 'warn' : 'ok', title: (api && api.warnings && api.warnings.length) ? '智能 DNS 运行中，但有需要注意的事' : '智能 DNS 运行中',
 			sub: '局域网的 DNS 查找由智能 DNS 回答' + (api && api.stats ? '，这一轮已运行 ' + uptime(api.stats.uptimeSec) : '') + '。' };
 		h += U.conclusion(c);
 		/* 3.3.2：清单下载失败、访问控制数据读不到、时间没对时、重新加载失败等都在 warnings */
@@ -972,7 +972,7 @@ var KR_MORE = false, KR_MORE_CH = false, KR_MORE_POP = false, KR_MORE_HEALTH = f
 			/* system.rssKB 读不到时退回 memory.rssKB（3.5.0 F6） */
 			['智能 DNS 内存', (sys.rssKB || mem.rssKB) ? ((sys.rssKB || mem.rssKB) / 1024).toFixed(1) + ' MB' : '-', mem.jobs && mem.jobs.running ? '运行中：' + (JOBS[mem.jobs.running] || mem.jobs.running) : ''],
 			['缓存命中率', d.hitRate != null ? d.hitRate + '%' : '-', '预取 ' + K.fmtNum(d.prefetch)],
-			['回应时间 p50 / p95', ms(lat.hit), '问上游 ' + ms(lat.miss)],
+			['响应时间 p50 / p95', ms(lat.hit), '问上游 ' + ms(lat.miss)],
 			/* 3.6.7：写出中（persist.busy）显示「写入中…」 */
 			['Flash 写入（今天）', per.busy ? '写入中…' : per.bytesToday != null ? (per.bytesToday / 1024).toFixed(0) + ' KB' : '-', per.estimatedDailyBytes != null ? '预估每天 ' + (per.estimatedDailyBytes / 1024).toFixed(0) + ' KB' : ''],
 			sp.reserveBytes != null ? ['保存空间可用', sp.freeBytes != null ? K.fmtNum(Math.round(sp.freeBytes / 1024)) + ' KB' : '-', sp.keepingOptional === false ? '空间吃紧：只留内核数据' : '保留 ' + K.fmtNum(Math.round(sp.reserveBytes / 1024)) + ' KB'] : null
@@ -986,7 +986,7 @@ var KR_MORE = false, KR_MORE_CH = false, KR_MORE_POP = false, KR_MORE_HEALTH = f
 			['保存学习数据', esc((per.storage || '') + ' · 间隔 ' + (per.effectiveIntervalMin != null ? per.effectiveIntervalMin : (per.intervalMin || '-')) + ' 分 · 最久未存 ' + age(per.oldestUnsavedSec) +
 				(per.maxAgeHours != null ? '（上限 ' + fmtHours(per.maxAgeHours) + '）' : '') + (per.forcedByAge ? ' · 到期强制写入 ' + K.fmtNum(per.forcedByAge) + ' 次' : '') + (per.lowSpace ? ' · 保存空间不足（只写内核数据）' : ''))],
 			sp.reserveBytes != null ? ['保存空间', esc('保留 ' + K.fmtNum(Math.round(sp.reserveBytes / 1024)) + ' KB（' + (sp.reserveAuto ? '自动' : '设置') + '）' + (sp.optionalBytes ? ' · 可重建的数据 ' + K.fmtNum(Math.round(sp.optionalBytes / 1024)) + ' KB' : ''))] : null,
-			/* 3.6.7：工作线程晚 1 秒以上回应的次数与最长（system.workerLag；lastAt 是 Unix 秒）；旧版内核没有时不显示 */
+			/* 3.6.7：工作线程晚 1 秒以上响应的次数与最长（system.workerLag；lastAt 是 Unix 秒）；旧版内核没有时不显示 */
 			sys.workerLag ? ['工作线程延迟', esc(sys.workerLag.stalls ? K.fmtNum(sys.workerLag.stalls) + ' 次 · 最长 ' + (sys.workerLag.maxMs / 1000).toFixed(1) + ' 秒' +
 				(sys.workerLag.lastMs != null ? ' · 最近一次 ' + (sys.workerLag.lastMs / 1000).toFixed(1) + ' 秒' + (sys.workerLag.lastAt ? '（' + K.time(sys.workerLag.lastAt * 1000) + '）' : '') : '') : '没有发生过（晚 1 秒以上才算）')] : null,
 			['加密协定', esc(protos.length ? protos.join(' · ') + (ls.ddr ? ' · DDR' : '') : '未打开')],
@@ -1058,7 +1058,7 @@ var KR_MORE = false, KR_MORE_CH = false, KR_MORE_POP = false, KR_MORE_HEALTH = f
 		/* 上游（照 LuCI status.js）：角色后面括号放选上的原因与地区（3.5.0：国别是 IP 的注册地，「邻近（注册地 GB）」）；
 		 * 最后一栏：从未成功先不用、暂停中、路径不通、经由拦截者，以及 SERVFAIL 与来不及回答（3.5.0 F4，成功率照旧用成功 ÷（成功＋失败）） */
 		var au = api.autoUpstreams, region = C('regionLabel'), extra = C('upstreamExtra');
-		h += K.card('上游', '<p class="tw-small tw-muted">' + (au && au.source === 'default-list' ? '自动上游来自缺省名单（还没评测，' + K.fmtNum(au.count || 0) + ' 台）：第一次评测完成后换成评测结果'
+		h += K.card('上游', '<p class="tw-small tw-muted">' + (au && au.source === 'default-list' ? '自动上游来自默认名单（还没评测，' + K.fmtNum(au.count || 0) + ' 台）：第一次评测完成后换成评测结果'
 				: au ? (au.source === 'chain' ? '自动上游来自上游智能 DNS ' + esc(K.time(au.generatedAt)) + ' 的评测（级联的共用结果）' : '自动上游来自 ' + esc(K.time(au.generatedAt)) + ' 的评测') + '（最快 = 速度最好；覆盖 = 补足 CDN 节点涵盖）'
 				: '还没有每日评测结果，暂时使用固定上游与备用。') + '</p>' +
 			K.table(['上游', '角色', '成功', '失败', '平均延迟', ''], (api.upstreams || []).map(function (u) {
@@ -1104,7 +1104,7 @@ var KR_MORE = false, KR_MORE_CH = false, KR_MORE_POP = false, KR_MORE_HEALTH = f
 	var CHAIN_KIND = { upstreams: '上游评测结果', 'cdn-pools': 'CDN 节点池', 'cdn-v6': 'CDN IPv6 节点', 'cdn-ranges': 'CDN 官方范围', 'filter-copy': '过滤清单副本' };
 	var CHAIN_ERR = {
 		'no-room': '这台留不下副本', 'not-subscribed': '这台没有订阅这份清单', 'newer-format': '格式比这台新', 'hash-mismatch': '内容跟清单对不上',
-		'too-large': '太大', 'memory': '内存不够，这次没有同步', 'no-share': '上游还没有共用结果', 'no-response': '上游没有回应', 'no-tcp': '上游不能用 TCP 传',
+		'too-large': '太大', 'memory': '内存不够，这次没有同步', 'no-share': '上游还没有共用结果', 'no-response': '上游无响应', 'no-tcp': '上游不能用 TCP 传',
 		'key-changed': '上游换了节点密钥', 'import-failed': '导入失败', 'own-newer': '这台自己的比较新（不算失败）'
 	};
 	function chainCard(c) {
@@ -1157,7 +1157,7 @@ var KR_MORE = false, KR_MORE_CH = false, KR_MORE_POP = false, KR_MORE_HEALTH = f
 			if ((sh.skippedJobs || []).length) row2('这台跳过的工作', esc(sh.skippedJobs.map(function (j) { return JOBS[j] || j; }).join('、')) + '（由上游提供）');
 		}
 		/* 3.4.2：抽查上游给的 CDN 节点 */
-		if (au && au.sampled) row2('抽查上游的答案', '抽查 ' + K.fmtNum(au.sampled) + ' 笔：正确 ' + K.fmtNum(au.valid) + ' · 无法验证 ' + K.fmtNum(au.unverified) +
+		if (au && au.sampled) row2('抽查上游的答案', '抽查 ' + K.fmtNum(au.sampled) + ' 次：正确 ' + K.fmtNum(au.valid) + ' · 无法验证 ' + K.fmtNum(au.unverified) +
 			(au.siteInvalid ? ' · 网站本身异常 ' + K.fmtNum(au.siteInvalid) : '') + ' · 可疑 ' + K.fmtNum(au.suspicious) + (au.releases ? ' · 因此解除级联 ' + K.fmtNum(au.releases) + ' 次' : ''));
 		var text = esc(c.text || '没有级联的数据') + (c.reason ? ' <span class="tw-small tw-muted">（' + esc(c.reason) + '）</span>' : '');
 		return K.card('级联', '<p>' + K.badge(b[0], b[1]) + '</p>' + (warn ? K.note(text, 'warn') : '<p>' + text + '</p>') + (rows.length ? K.kv(rows) : '') +
@@ -1169,7 +1169,7 @@ var KR_MORE = false, KR_MORE_CH = false, KR_MORE_POP = false, KR_MORE_HEALTH = f
 			K.btn('重新检查上游智能 DNS', 'chainRecheck', { id: 'kuroshio-chain-recheck' }) + '</div>', { id: 'kuroshio-chain' });
 	}
 	var chainPending = null;
-	/* 公开页的详细页（3.5.3）：公开页对外开放（公开页、DoH 都开、有域名）时，缺省的 /detail 换成自动产生的随机路径，
+	/* 公开页的详细页（3.5.3）：公开页对外开放（公开页、DoH 都开、有域名）时，默认的 /detail 换成自动产生的随机路径，
 	 * 这里显示完整网址，可以「重新产生网址」（旧的立刻失效）。公开页关着（site 是 null）、旧版内核没有 site 时不显示 */
 	function siteCard(site) {
 		var url = site.detailUrl || (site.detailPath + '/');
@@ -1285,7 +1285,7 @@ var KR_MORE = false, KR_MORE_CH = false, KR_MORE_POP = false, KR_MORE_HEALTH = f
 				var KD = window.KuroshioDashboard;
 				var call = function (path, params) {
 					return K.api('api', path, params).then(function (r) {
-						if (!r || r.ok === false) throw new Error((r && r.error) || '服务没有回应（可能尚未启动）');
+						if (!r || r.ok === false) throw new Error((r && r.error) || '服务无响应（可能尚未启动）');
 						return r.result;
 					});
 				};

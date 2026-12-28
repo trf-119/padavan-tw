@@ -1604,7 +1604,7 @@ setTimeout('document.getElementById("btn_ctime").style.display="none";',1000);
 												<li><a id="tab_ss_ssl" href="#ssl">高级设置</a></li>
 												<li><a id="tab_ss_cli" href="#cli">规则管理</a></li>
 												<li><a id="tab_ss_log" href="#log">运行日志</a></li>
-												<li><a id="tab_ss_help" href="#help">帮助文档</a></li>
+												<li><a id="tab_ss_help" href="#help">帮助文件</a></li>
 											</ul>
 										</div>
 										<div class="row-fluid">

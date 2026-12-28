@@ -1,11 +1,11 @@
 /*
- * padavan-tw：多台 AP（docs/MULTI-AP.md）
+ * padavan：多台 AP（docs/MULTI-AP.md）
  * 主路由器：拓扑图＋点节点看细节、进后台＋这台的角色
  * AP 模式：精简接口（拓扑图、接回方式与备用、Wi-Fi、这台）；菜单也只剩用得到的（state.js）
  */
 var AP_ROLE = {
 	router: { t: '主路由器', ico: 'globe', d: '负责上网、分配 IP，并协调所有 AP。家里只要一台。' },
-	wire: { t: '有线 AP', ico: 'link', d: '用网络线接回主路由器，最快最稳。线断了可以自动改用 Wi-Fi。' },
+	wire: { t: '有线 AP', ico: 'link', d: '用网线接回主路由器，最快最稳。线断了可以自动改用 Wi-Fi。' },
 	wifi: { t: '无线 AP', ico: 'wifi', d: '拉不到线时，用 Wi-Fi 接回信号最好的 AP，再把信号发出去。' }
 };
 
@@ -43,14 +43,14 @@ function ap_render() {
 /* ---------- 结论 ---------- */
 function ap_conclusion(role) {
 	var U = TW, l = ap_list(), kids = l.filter(function (a) { return a.role != 'router'; }), bad = kids.filter(ap_issue), me = ap_self(), is;
-	if (NV.reverted == '1') return U.conclusion({ state: 'warn', title: '已自动改回原本的设置', sub: '刚才的切换 5 分钟内连不到主路由器。常见原因是密码错、信号太弱或网络线没接好。<a href="tw_uplink.asp">再试一次</a>' });
+	if (NV.reverted == '1') return U.conclusion({ state: 'warn', title: '已自动改回原本的设置', sub: '刚才的切换 5 分钟内连不到主路由器。常见原因是密码错、信号太弱或网线没接好。<a href="tw_uplink.asp">再试一次</a>' });
 	if (role != 'router') {
 		is = ap_issue(me);
 		if (is) return U.conclusion({ state: is.s, title: is.t, sub: U.esc(is.d) });
-		return U.conclusion({ state: 'ok', title: '已接上' + (ap_main() ? '主路由器「' + ap_main().name + '」' : '主路由器，可以上网'), sub: me.uplink == 'wifi' ? '用 Wi-Fi 接回，信号' + U.signal(me.up_rssi).label : '用网络线接回' });
+		return U.conclusion({ state: 'ok', title: '已接上' + (ap_main() ? '主路由器「' + ap_main().name + '」' : '主路由器，可以上网'), sub: me.uplink == 'wifi' ? '用 Wi-Fi 接回，信号' + U.signal(me.up_rssi).label : '用网线接回' });
 	}
 	if (l.filter(function (a) { return a.role == 'router' && a.online; }).length > 1) return U.conclusion({ state: 'bad', title: '家里有两台主路由器', sub: '两台都在分配 IP，设备可能连不上网络。请把其中一台改成 AP。' });
-	if (!kids.length) return U.conclusion({ state: 'off', title: '目前只有这一台', sub: '把另一台 padavan-tw 设成 AP，接上后约 10 秒会自动出现在图上。' });
+	if (!kids.length) return U.conclusion({ state: 'off', title: '目前只有这一台', sub: '把另一台 padavan 设成 AP，接上后约 10 秒会自动出现在图上。' });
 	if (bad.length) return U.conclusion({ state: U.worst(bad.map(function (a) { return ap_issue(a).s; })), title: bad.length + ' 台 AP 需要注意', sub: bad.map(function (a) { return U.esc(a.name) + '：' + ap_issue(a).t; }).join('、') });
 	return U.conclusion({ state: 'ok', title: l.length + ' 台都正常', sub: l.reduce(function (n, a) { return n + a.clients_24 + a.clients_5; }, 0) + ' 台设备用 Wi-Fi 连着' });
 }
@@ -60,13 +60,13 @@ function ap_uplink() {
 	var U = TW, me = ap_self(), b = me.backup || {}, mode = me.role == 'wifi' ? 'wifi' : b.on ? 'both' : 'wire';
 	var row = function (ico, t, st, tx, d) { return '<li><span class="tw-dev-ico">' + U.icon(ico, 20) + '</span><span class="tw-ap-up-t"><b>' + t + '</b><span class="tw-dev-sub">' + d + '</span></span>' + U.chip(st, tx) + '</li>'; };
 	var h = '<ul class="tw-ap-up">';
-	if (mode != 'wifi') h += row('link', '网络线', me.failover != null ? 'bad' : 'ok', me.failover != null ? '断线' : '使用中', me.failover != null ? '等它恢复，稳定 30 秒后换回来' : '主要');
-	if (mode != 'wire') h += row('wifi', 'Wi-Fi', me.uplink == 'wifi' ? 'ok' : 'info', me.uplink == 'wifi' ? '使用中' : '待命', me.uplink == 'wifi' ? '接到 ' + U.esc(ap_up(me)) + '，' + me.up_rssi + ' dBm' : '网络线断了就自动接上');
+	if (mode != 'wifi') h += row('link', '网线', me.failover != null ? 'bad' : 'ok', me.failover != null ? '断线' : '使用中', me.failover != null ? '等它恢复，稳定 30 秒后换回来' : '主要');
+	if (mode != 'wire') h += row('wifi', 'Wi-Fi', me.uplink == 'wifi' ? 'ok' : 'info', me.uplink == 'wifi' ? '使用中' : '待命', me.uplink == 'wifi' ? '接到 ' + U.esc(ap_up(me)) + '，' + me.up_rssi + ' dBm' : '网线断了就自动接上');
 	h += '</ul>';
 	if (mode != 'wire' && AP.r.cands && AP.r.cands.length) h += '<details><summary class="tw-small">可以接的 AP（' + AP.r.cands.length + '）</summary><ul class="tw-ap-devs">' + AP.r.cands.map(function (c, i) {
 		var s = U.signal(c.rssi); return '<li><span>' + (i + 1) + '. ' + U.esc(c.name) + '（' + c.band + 'G）</span><span class="' + (c.inet ? 'tw-muted' : 'tw-v-bad') + '">' + (c.inet ? '有网络' : '没有网络，略过') + '</span><span class="tw-v-' + s.state + '">' + s.label + '</span></li>'; }).join('') + '</ul></details>';
 	h += '<div class="tw-actions">' + U.button('改接法或换 Wi-Fi', { href: 'tw_uplink.asp', small: true }) + '</div>';
-	return U.card({ id: 'uplink', title: '怎幺接回主路由器', body: h });
+	return U.card({ id: 'uplink', title: '怎么接回主路由器', body: h });
 }
 function ap_this(role) {
 	var U = TW;

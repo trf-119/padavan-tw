@@ -197,7 +197,7 @@ jobs:
         run: |
           set +e
           O=out/fw510; L=trunk/linux-5.10.x; mkdir -p $O
-          # 檔名跟 4.4 版一致：padavan-tw-<機型>[-oc1000]-<日期>-<提交>.trx
+          # 固件包名：padavan-<机型>[-oc1000]-<日期>-<提交>.trx
           SUFFIX=""; [ "${{ matrix.variant }}" = oc1000 ] && SUFFIX=-oc1000
           D=$(TZ='Asia/Taipei' date +%Y%m%d); N="${{ matrix.board }}-K510${SUFFIX}"
           mkdir -p out/release
@@ -205,7 +205,7 @@ jobs:
           for f in trunk/images/*.trx; do
             [ -f "$f" ] || continue
             x=""; [ $i -gt 1 ] && x="-$i"
-            cp "$f" "out/release/padavan-tw-${N}-${D}-${GITHUB_SHA::7}${x}.trx"; cp "$f" "$O/"; i=$((i+1))
+            cp "$f" "out/release/padavan-${N}-${D}-${GITHUB_SHA::7}${x}.trx"; cp "$f" "$O/"; i=$((i+1))
           done
           (cd out/release && ls *.trx >/dev/null 2>&1 && sha256sum *.trx > SHA256SUMS-${N}.txt)
           (cd $O && sha256sum *.trx > SHA256SUMS.txt 2>/dev/null)
@@ -285,9 +285,9 @@ jobs:
           echo "$sha  out/$f" | sha256sum -c -
           # 每個機型都要在，少一個就不發布（2026-12-18 起只有 -oc1000）；舊的試驗版（-r4k）不能混進來
           for b in NEWIFI3 CR660x; do
-            ls out/padavan-tw-$b-K510-oc1000-[0-9]*.trx || { echo "❌ 少了 $b 的韌體"; exit 1; }
+            ls out/padavan-$b-K510-oc1000-[0-9]*.trx || { echo "❌ 少了 $b 的韌體"; exit 1; }
           done
-          ls out/padavan-tw-MI-MINI-K510-[0-9]*.trx || { echo "❌ 少了 MI-MINI 的韌體"; exit 1; }
+          ls out/padavan-MI-MINI-K510-[0-9]*.trx || { echo "❌ 少了 MI-MINI 的韌體"; exit 1; }
           ! ls out/*-r4k-* 2>/dev/null || { echo "❌ 發布檔案混到試驗版"; exit 1; }
           ls -l out
       - name: 標籤名稱
@@ -306,8 +306,8 @@ jobs:
           make_latest: ${{ startsWith(github.ref, 'refs/tags/v') }}
           files: out/*
           body: |
-            padavan-tw 韌體（${{ env.TAG }}，Linux 5.10）
-            - 機型：Newifi D3 用 `padavan-tw-NEWIFI3-K510-*.trx`；小米 CR6606／CR6608／CR6609 用 `padavan-tw-CR660x-K510-*.trx`；小米路由器 Mini 用 `padavan-tw-MI-MINI-K510-*.trx`
+            padavan 韌體（${{ env.TAG }}，Linux 5.10）
+            - 機型：Newifi D3 用 `padavan-NEWIFI3-K510-*.trx`；小米 CR6606／CR6608／CR6609 用 `padavan-CR660x-K510-*.trx`；小米路由器 Mini 用 `padavan-MI-MINI-K510-*.trx`
             - 其他機型請用 legacy/4.4 分支的版本（標籤 v4.4-*）
             - 原始碼：${{ github.sha }}
             - Newifi D3 與 CR660x 的 CPU 開機用 1000 MHz；在後台「系統 → CPU 頻率」按「開始自動超頻」，會自己找出這台能穩定運作的最高頻率（約 2～4 小時，期間會重開好幾次）

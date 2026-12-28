@@ -224,7 +224,7 @@ function done_validating(action){
 									<div id="tabMenu" class="submenuBlock"></div>
 									<div class="alert alert-info" style="margin: 10px;">
 										<b>智能 DNS</b>：找出真正在中国内地的 CDN 节点、每天挑最快且没有污染的上游、过滤广告与诈骗网站，并提供加密 DNS（DoT／DoH／DoQ）与 DDNS、凭据。<br>
-										打开后由路由器的 DNS 转给智能 DNS；智能 DNS 没有回应时会自动暂时改用运营商 DNS，不会断网。
+										打开后由路由器的 DNS 转给智能 DNS；智能 DNS 无响应时会自动暂时改用运营商 DNS，不会断网。
 										<a href="https://github.com/candy999/kuroshio-dns" target="_blank">项目网站</a>（GPL-3.0）
 									</div>
 									<table width="100%" align="center" cellpadding="4" cellspacing="0" class="table">
@@ -366,7 +366,7 @@ function done_validating(action){
 											<th>DoH 对外的端口</th>
 											<td>
 												<input type="text" maxlength="5" size="6" class="input" name="kuroshio_doh_wan_port" value="<% nvram_get_x("", "kuroshio_doh_wan_port"); %>" onkeypress="return is_number(this,event);" />
-												<div class="tw-hint">外面连这个端口会转到路由器上的 DoH 端口。缺省 443（网址就不用写端口号）。</div>
+												<div class="tw-hint">外面连这个端口会转到路由器上的 DoH 端口。默认 443（网址就不用写端口号）。</div>
 											</td>
 										</tr>
 										<tr>

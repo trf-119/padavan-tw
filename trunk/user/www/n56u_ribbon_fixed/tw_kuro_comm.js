@@ -1,6 +1,6 @@
 /*
- * padavan-tw：智能 DNS 的「社群」分页（移植自 LuCI community.js，功能、用语跟 Windows 设置页一样；跟到 3.6.11）
- * 注意：httpd 会处理 .js 里的 ej 标记，这个文档不能出现小于号接百分号或井号
+ * padavan：智能 DNS 的「社群」分页（移植自 LuCI community.js，功能、用语跟 Windows 设置页一样；跟到 3.6.11）
+ * 注意：httpd 会处理 .js 里的 ej 标记，这个文件不能出现小于号接百分号或井号
  */
 (function (K) {
 	'use strict';
@@ -38,15 +38,15 @@
 		if (a) return 'AS' + a + (name ? '（' + name + '）' : '');
 		return name;
 	}
-	/* 连接品质（3.6.11）：抖动要连接两次以上才有；掉包只有收到好友请求时量，没量到的不写成 0 */
+	/* 连接质量（3.6.11）：抖动要连接两次以上才有；丢包只有收到好友请求时量，没量到的不写成 0 */
 	function qualityLine(info) {
 		var more = [];
 		if (info.rttMs == null) return '-';
 		if (info.jitterMs != null) more.push('抖动 ' + info.jitterMs);
-		if (info.lossPct != null) more.push('掉包 ' + info.lossPct + '%');
+		if (info.lossPct != null) more.push('丢包 ' + info.lossPct + '%');
 		return info.rttMs + ' ms' + (more.length ? '（' + more.join('、') + '）' : '');
 	}
-	/* 通信地址（3.6.7）：我手动指定的（加「（手动）」排前面）＋对方身分文档写的 */
+	/* 通信地址（3.6.7）：我手动指定的（加「（手动）」排前面）＋对方身份信息写的 */
 	function addrLine(p) {
 		var list = (p.endpoints || []).slice();
 		(p.manualEndpoints || []).forEach(function (e) { list.unshift(e + '（手动）'); });
@@ -81,7 +81,7 @@
 		if (st.txt && st.txt.value && st.domain) rows.push(['TXT 记录（选用）', '<code class="kr-break">' + esc(st.txt.name + '  TXT  "' + st.txt.value + '"') + '</code><div class="tw-small tw-muted">有设置时好友会多比对一次密钥（第二管道）；没设置也可以。</div>']);
 		if (st.rotation) rows.push(['密钥轮替', esc('已换新密钥，旧密钥到 ' + K.time(st.rotation.until) + ' 前仍有效（好友会自动更新）')]);
 		return K.kv(rows) + '<div class="tw-actions" style="margin-top:12px">' + K.btn('重新检查', 'act', { arg: '/api/community/check||已重新检查' }) +
-			K.btn('更换密钥', 'confirm', { danger: true, arg: '更换密钥|产生新的身分密钥并通知所有好友（旧密钥在过渡期内仍有效）。确定要更换吗？|/api/community/rotate||已更换密钥并通知好友' }) + '</div>';
+			K.btn('更换密钥', 'confirm', { danger: true, arg: '更换密钥|产生新的身份密钥并通知所有好友（旧密钥在过渡期内仍有效）。确定要更换吗？|/api/community/rotate||已更换密钥并通知好友' }) + '</div>';
 	}
 	/* 按钮的参数：路径|参数（a=b&c=d）|成功消息 */
 	function peerHtml(p) {
@@ -111,14 +111,14 @@
 		var kv = [
 			['运营商', ispLine(info)],
 			['机房', info.colo || ''],
-			/* 3.6.7：对方在同步回应里给的版本；同步成功过却没给的是 3.6.6 以前的版本 */
+			/* 3.6.7：对方在同步响应里给的版本；同步成功过却没给的是 3.6.6 以前的版本 */
 			['版本', info.ver || (p.lastSyncOk ? '3.6.6 或更旧' : '')],
 			['地址', addrLine(p)],
-			['连接品质', qualityLine(info)],
+			['连接质量', qualityLine(info)],
 			/* 3.6.8：「提供笔数」其实是上次同步收到几笔，改成「上次同步」与「保存笔数」 */
-			['上次同步', p.lastSyncOk ? K.time(p.lastSyncOk) + '，收到 ' + K.fmtNum(st.offered || 0) + ' 笔' + (st.invalid ? '（违规 ' + st.invalid + '）' : '') : '-'],
-			['保存笔数', st.stored != null ? K.fmtNum(st.stored) + ' 笔' : ''],
-			['命中率', hit], ['数据品质', quality(p)],
+			['上次同步', p.lastSyncOk ? K.time(p.lastSyncOk) + '，收到 ' + K.fmtNum(st.offered || 0) + ' 次' + (st.invalid ? '（违规 ' + st.invalid + '）' : '') : '-'],
+			['保存笔数', st.stored != null ? K.fmtNum(st.stored) + ' 次' : ''],
+			['命中率', hit], ['数据质量', quality(p)],
 			['管道', p.channel ? (CHANNEL[p.channel] || p.channel) + (p.preferChannel ? '（指定 ' + (CHANNEL[p.preferChannel] || p.preferChannel) + '）' : '') : '-'],
 			['加入', p.invitedAt ? '通过邀请码，' + K.time(p.invitedAt) : (p.friendSince ? '成为好友 ' + K.time(p.friendSince) : '-')]
 		];
@@ -150,7 +150,7 @@
 		var qr = res.qr ? '<img id="kuroshio-invite-qr" class="kr-qr" alt="我的邀请码 QR 码" width="160" height="160" src="data:image/svg+xml;charset=utf-8,' + encodeURIComponent(res.qr) + '">' : '';
 		return (res.ready ? '' : K.note('社群模式还没就绪（' + esc((res.problems || []).join('；')) + '）：好友暂时无法用这个邀请码加你。', 'warn')) +
 			'<div class="kr-invite">' + qr + '<div class="kr-invite-main">' + U.copyField(res.code, '邀请码') +
-			'<p class="tw-small tw-muted">创建于 ' + K.time(res.createdAt) + '　身分指纹 ' + esc(res.fingerprint || '-') + '</p>' +
+			'<p class="tw-small tw-muted">创建于 ' + K.time(res.createdAt) + '　身份指纹 ' + esc(res.fingerprint || '-') + '</p>' +
 			'<div class="tw-actions">' + K.btn('重新产生', 'refreshInvite', { danger: true }) + '</div>' +
 			'<p class="tw-small tw-muted">邀请码等同好友密码：只给想加的好友，可以重复使用；外流时按「重新产生」，旧的立刻失效。</p></div></div>';
 	}
@@ -189,7 +189,7 @@
 		needDefaults: true,
 		render: function () {
 			var h = '<p class="tw-lead">跟好友交换中国内地节点池、网站验证结果、上游 DNS。只分享自己验证过的数据；收到的数据一律在本机验证后才使用，CDN 官方范围外的 IP 直接丢掉。</p>';
-			h += K.card('我的身分', '<div id="kr-comm-status">' + U.stateBox('loading') + '</div>', { id: 'kuroshio-community-status' });
+			h += K.card('我的身份', '<div id="kr-comm-status">' + U.stateBox('loading') + '</div>', { id: 'kuroshio-community-status' });
 			h += K.card('好友邀请码', '<p class="tw-lead">互加好友最快的方法：把「我的邀请码」传给朋友，朋友贴到他的智能 DNS 就会自动成为好友。双方都要先符合社群条件（域名、DoH / DoT / DoQ 至少一种、域名解析得到）。</p>' +
 				'<h3 class="kr-h3">我的邀请码</h3><div id="kuroshio-invite-box">' + U.stateBox('loading') + '</div>' +
 				'<h3 class="kr-h3">粘贴好友的邀请码</h3><div class="tw-actions"><input type="text" id="kuroshio-invite-input" class="kr-mono" placeholder="KRS1.…" spellcheck="false" autocomplete="off" style="flex:1 1 18em;min-width:0" aria-label="好友的邀请码">' +
@@ -205,13 +205,13 @@
 				/* 3.4.3 */
 				{ k: 'community.use_hints', t: 'flag', l: '使用好友的 CDN 数据', def: K.def('community.useHints') === false ? '0' : '1', d: '好友给的网站验证结果、跨 CDN 结果、中国内地节点只当候选，本机验证通过才使用。关掉 = 只靠自己找。' },
 				{ k: 'community.use_upstreams', t: 'flag', l: '使用好友的上游 DNS', def: K.def('community.useUpstreams') === false ? '0' : '1', d: '好友给的上游只当每日评测的候选（合计最多 100 个），照常经过污染、封杀、速度检查。' },
-				/* 3.5.0 E10（缺省关）：开关下面显示「你的群组：○○」（ui-core.js 的 ispGroupText，refresh() 填） */
-				{ k: 'community.share_isp_group', t: 'flag', l: '跟好友说我用哪一家运营商（运营商群组）', def: K.def('community.shareIspGroup') ? '1' : '0', d: '开了之后好友会知道你用哪一家运营商（群组，例如 cht），不含 IP；身分文档不放，只有好友拿得到。收到的群组只用来决定好友提示的先后（同一家运营商的先验证），信任一律来自本机验证。<span id="kr-comm-isp"></span>' },
+				/* 3.5.0 E10（默认关）：开关下面显示「你的群组：○○」（ui-core.js 的 ispGroupText，refresh() 填） */
+				{ k: 'community.share_isp_group', t: 'flag', l: '跟好友说我用哪一家运营商（运营商群组）', def: K.def('community.shareIspGroup') ? '1' : '0', d: '开了之后好友会知道你用哪一家运营商（群组，例如 cht），不含 IP；身份信息不放，只有好友拿得到。收到的群组只用来决定好友提示的先后（同一家运营商的先验证），信任一律来自本机验证。<span id="kr-comm-isp"></span>' },
 				{ k: 'community.stale_days', t: 'text', l: '好友几天连不上就自动删除', v: 'uint', dp: 'community.staleDays' },
 				{ k: 'community.reject_days', t: 'text', l: '拒绝后几天才能再请求', v: 'uint', dp: 'community.rejectDays', pro: 1 },
 				{ k: 'community.sync_interval', t: 'text', l: '多久向好友拉一次数据（分钟）', v: 'uint', dp: 'community.syncIntervalMin', pro: 1 },
 				{ k: 'community.max_friends', t: 'text', l: '好友数上限', v: 'uint', dp: 'community.maxFriends', pro: 1, d: '达到上限后，自动同意的请求改成人工审核。' },
-				{ k: 'community.min_hit_rate', t: 'text', l: '命中率下限', v: K.range(0, 1, true), dp: 'community.minHitRate', pro: 1, d: '好友给的数据在我这边验证成功的比例（0～1），试过 20 次以上还低于下限就暂停采用那一种数据，每 3 天重试一小批。缺省 0.3；0 = 不检查。' },
+				{ k: 'community.min_hit_rate', t: 'text', l: '命中率下限', v: K.range(0, 1, true), dp: 'community.minHitRate', pro: 1, d: '好友给的数据在我这边验证成功的比例（0～1），试过 20 次以上还低于下限就暂停采用那一种数据，每 3 天重试一小批。默认 0.3；0 = 不检查。' },
 				{ k: 'community.auto_delete_low_hit_rate', t: 'flag', l: '命中率太低时自动删除好友', def: K.def('community.autoDeleteLowHitRate') ? '1' : '0', pro: 1, d: '试过 20 次以上还低于命中率下限就自动删除。' },
 				{ k: 'community.pow_bits', t: 'text', l: '好友请求的工作量证明难度', v: 'uint', dp: 'community.powBits', pro: 1, d: '越高越难灌请求，但对方送请求也越久。' }
 			]));
@@ -226,8 +226,8 @@
 				{ k: 'colo', t: 'list', l: 'Cloudflare 机房', d: '对方自报，例如 TPE、KHH' },
 				{ k: 'max_rtt_ms', t: 'text', l: '延迟上限（毫秒）', v: 'uint' },
 				{ k: 'max_jitter_ms', t: 'text', l: '抖动上限（毫秒）', v: 'uint' },
-				{ k: 'max_loss', t: 'text', l: '掉包率上限（%）', v: K.range(0, 100) },
-				{ k: 'min_age_days', t: 'text', l: '对方至少运作几天', v: 'uint', d: '对方自报，只能证明「至少」' },
+				{ k: 'max_loss', t: 'text', l: '丢包率上限（%）', v: K.range(0, 100) },
+				{ k: 'min_age_days', t: 'text', l: '对方至少运行几天', v: 'uint', d: '对方自报，只能证明「至少」' },
 				{ k: 'min_mutual', t: 'text', l: '至少几个共同好友', v: 'uint' },
 				{ k: 'max_friends', t: 'text', l: '我的好友数少于', v: 'uint' }
 			];
@@ -277,7 +277,7 @@
 				if (!p) return;
 				var cur = addrLine(p);
 				var body = '<p>对方智能 DNS对外的地址：只填端口号 = HTTPS（例如 8443）；DoT、DoQ 用别的端口时一起填，用空白分开（例如 8443 dot://域名:8853 doq://域名:8853）。</p>' +
-					'<p class="tw-small tw-muted">会先连过去确认是对方的智能 DNS才保存。留空 = 用对方身分文档写的地址。</p>' +
+					'<p class="tw-small tw-muted">会先连过去确认是对方的智能 DNS才保存。留空 = 用对方身份信息写的地址。</p>' +
 					'<p class="tw-small">目前：<span class="kr-mono kr-break">' + esc(cur || '-') + '</span></p>' +
 					'<input type="text" id="kr-addr-input" class="kr-mono" value="' + esc((p.manualEndpoints || []).join(' ')) + '" spellcheck="false" autocomplete="off" aria-label="' + esc(d) + ' 的地址" style="width:100%;box-sizing:border-box">';
 				var v = null;
@@ -313,7 +313,7 @@
 		useInvite: function () {
 			var input = U.$('kuroshio-invite-input'), out = U.$('kuroshio-invite-out'), code = (input.value || '').replace(/\s+/g, '');
 			if (!code) { out.innerHTML = '<em class="tw-muted">请先粘贴好友的邀请码</em>'; return; }
-			out.innerHTML = '<em class="tw-muted">验证中…（会回连对方确认身分，最多约 30 秒）</em>';
+			out.innerHTML = '<em class="tw-muted">验证中…（会回连对方确认身份，最多约 30 秒）</em>';
 			return K.action('/api/community/invite/use', { code: code }).then(function (r) {
 				var d = r && r.result;
 				if (!r || r.ok === false || !d) { out.innerHTML = '<p style="color:var(--bad)">' + esc((r && r.error) || '服务没有在运行，或社群模式没有激活') + '</p>'; return; }

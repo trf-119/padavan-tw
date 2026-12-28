@@ -1,11 +1,11 @@
-/* padavan-tw 系统：路由器本身（docs/HANDOFF-UI.md 5.5） */
+/* padavan 系统：路由器本身（docs/HANDOFF-UI.md 5.5） */
 var SY = { repo: 'candy999/padavan-tw' };
 var SY_DAYS = ['日', '一', '二', '三', '四', '五', '六'];
 
 function page_init() {
 	var U = TW;
 	var h = U.pageHead({ title: '系统', sub: U.esc(U.unent(NV.productid)) + ' · 固件 ' + U.esc(U.unent(NV.firmver)),
-		actions: U.button('重开机', { icon: 'restart', onclick: 'TW.rebootRouter()' }) + U.button('注销', { icon: 'power', onclick: 'logout()' }) });
+		actions: U.button('重启', { icon: 'restart', onclick: 'TW.rebootRouter()' }) + U.button('注销', { icon: 'power', onclick: 'logout()' }) });
 	h += '<div class="tw-grid-2">' + sy_fw_card() + sy_backup_card() + '</div>';
 	h += sy_cpu_card();
 	h += '<div class="tw-grid-2">' + sy_pwd_card() + sy_reboot_card() + '</div>';
@@ -23,9 +23,9 @@ function page_init() {
 /* ---------- 固件更新 ---------- */
 function sy_fw_card() {
 	var U = TW;
-	return U.card({ id: 'firmware', title: '固件更新', body: '<dl class="tw-kv"><dt>目前版本</dt><dd>' + U.esc(U.unent(NV.firmver)) + '</dd><dt>已运作</dt><dd id="sy-uptime">--</dd></dl>' +
+	return U.card({ id: 'firmware', title: '固件更新', body: '<dl class="tw-kv"><dt>目前版本</dt><dd>' + U.esc(U.unent(NV.firmver)) + '</dd><dt>已运行</dt><dd id="sy-uptime">--</dd></dl>' +
 		'<div id="sy-fw"></div><div class="tw-actions">' + U.button('检查更新', { icon: 'search', id: 'sy-fw-btn', onclick: 'sy_fw_check()' }) +
-		U.button('选择文档更新', { icon: 'upload', href: 'tw_firmware.asp' }) + '</div>' +
+		U.button('选择文件更新', { icon: 'upload', href: 'tw_firmware.asp' }) + '</div>' +
 		'<div class="tw-small tw-muted">「检查更新」由这个浏览器向 GitHub 查找，路由器本身不需要连外。更新前请先备份设置。</div>' });
 }
 function sy_fw_show(r) {
@@ -35,7 +35,7 @@ function sy_fw_show(r) {
 	else if (r.error) h = U.stateBox('error', '无法连到 GitHub（' + r.error + '）。这台电脑要能上网才查得到。');
 	else if (r.none) h = U.stateBox('empty', '还没有发布正式版本。测试版可以在 GitHub Actions 下载。') + '<div class="tw-actions">' + U.button('打开 GitHub', { small: true, href: 'https://github.com/' + SY.repo + '/actions' }) + '</div>';
 	else {
-		// 版本字符串是「内核版本-编号_提交」，没有发布日期：用发布文档名里的提交编号（-<7 码>.trx）判断是不是同一版
+		// 版本字符串是「内核版本-编号_提交」，没有发布日期：用发布文件名里的提交编号（-<7 码>.trx）判断是不是同一版
 		var cur = U.unent(NV.firmver), tag = r.tag_name || '', m = /_([0-9a-f]{7})$/.exec(cur), sha = m && m[1];
 		var same = !!tag && (cur.indexOf(tag.replace(/^v/, '')) >= 0 || !!sha && (r.assets || []).some(function (a) { return String(a.name || '').indexOf('-' + sha + '.trx') >= 0; }));
 		// 测试版（GitHub Actions 编的）比最新正式版还新时不叫人「更新」回旧版（12/16 CR6608 刷 cc83912 后显示「有新版本」）
@@ -54,7 +54,7 @@ function sy_fw_check() {
 	var b = TW.$('sy-fw-btn'); b.disabled = true;
 	sy_fw_show({ loading: true });
 	TW.latestRelease(SY.repo).then(function (r) {
-		// 目前的提交跟最新正式版比（GitHub compare：ahead／identical／behind／diverged）；查不到就照旧只比文档名
+		// 目前的提交跟最新正式版比（GitHub compare：ahead／identical／behind／diverged）；查不到就照旧只比文件名
 		var m = /_([0-9a-f]{7})$/.exec(TW.unent(NV.firmver)), tag = r && r.tag_name;
 		if (!m || !tag) return r;
 		return fetch('https://api.github.com/repos/' + SY.repo + '/compare/' + encodeURIComponent(tag) + '...' + m[1], { cache: 'no-store', credentials: 'omit' })
@@ -67,7 +67,7 @@ function sy_backup_card() {
 	var U = TW;
 	return U.card({ id: 'backup', title: '备份与还原', body: '<p class="tw-small">设置档包含 Wi-Fi 密码、PPPoE 账号密码等，请妥善保存。</p><div class="tw-actions">' +
 		U.button('下载设置档', { primary: true, icon: 'download', href: 'Settings_' + U.unent(NV.productid) + '.CFG' }) + U.button('从设置档还原', { icon: 'upload', href: 'Advanced_SettingBackup_Content.asp' }) + '</div>' +
-		'<div class="tw-small tw-muted">恢复原厂设置也在 <a href="Advanced_SettingBackup_Content.asp">备份与还原页</a>：会清除所有设置，Wi-Fi 与管理密码都会变回缺省。</div>' });
+		'<div class="tw-small tw-muted">恢复原厂设置也在 <a href="Advanced_SettingBackup_Content.asp">备份与还原页</a>：会清除所有设置，Wi-Fi 与管理密码都会变回默认。</div>' });
 }
 
 /* ---------- 管理密码 ---------- */
@@ -91,7 +91,7 @@ function sy_pwd_apply() {
 		confirmText: '我已经记下新密码' });
 }
 
-/* ---------- 定时重开机 ---------- */
+/* ---------- 定时重启 ---------- */
 function sy_reboot_card() {
 	var U = TW, s = NV.rb || '11111110400', on = NV.rb_on == '1';
 	var hh = s.substr(7, 2) || '04', mm = s.substr(9, 2) || '00';
@@ -100,23 +100,23 @@ function sy_reboot_card() {
 			return '<label class="tw-small" style="display:inline-flex;gap:4px;align-items:center;min-height:36px"><input type="checkbox" id="sy-rb-d' + i + '"' + (s.charAt(i) == '1' ? ' checked' : '') + '>周' + d + '</label>';
 		}).join('') + '</div></div>' +
 		'<div class="tw-field"><label for="sy-rb-t">时间</label><input type="time" id="sy-rb-t" value="' + hh + ':' + mm + '" style="width:140px"></div>' +
-		'<div class="tw-help">长时间运作偶尔会变慢的话可以开。重开机约 1～2 分钟不能上网，建议挑半夜。</div>' +
+		'<div class="tw-help">长时间运行偶尔会变慢的话可以开。重启约 1～2 分钟不能上网，建议挑半夜。</div>' +
 		'<div class="tw-actions">' + U.button('应用', { onclick: 'sy_reboot_apply()' }) + '</div>';
-	return U.card({ id: 'reboot-sched', title: '定时重开机', body: b });
+	return U.card({ id: 'reboot-sched', title: '定时重启', body: b });
 }
 function sy_reboot_apply() {
 	var U = TW, on = U.$('sy-rb').checked, days = '', t = (U.$('sy-rb-t').value || '04:00').split(':');
 	for (var i = 0; i < 7; i++) days += U.$('sy-rb-d' + i).checked ? '1' : '0';
 	if (on && days == '0000000') { U.toast('请至少选一天', 'bad'); return; }
 	var v = days + ('0' + t[0]).slice(-2) + ('0' + t[1]).slice(-2);
-	U.apply({ sid: 'General;', fields: { reboot_schedule_enable: on ? '1' : '0', reboot_schedule: v }, title: '应用定时重开机？',
-		impacts: [on ? '每周' + SY_DAYS.filter(function (d, i) { return days.charAt(i) == '1'; }).join('、') + ' ' + t.join(':') + ' 自动重开机，约 1～2 分钟不能上网' : '关闭定时重开机', '应用时不会重开机'] });
+	U.apply({ sid: 'General;', fields: { reboot_schedule_enable: on ? '1' : '0', reboot_schedule: v }, title: '应用定时重启？',
+		impacts: [on ? '每周' + SY_DAYS.filter(function (d, i) { return days.charAt(i) == '1'; }).join('、') + ' ' + t.join(':') + ' 自动重启，约 1～2 分钟不能上网' : '关闭定时重启', '应用时不会重启'] });
 }
 
 /* ---------- 时间 ---------- */
 function sy_time_card() {
 	var U = TW, now = typeof uptimeStr == 'string' ? uptimeStr.split('(')[0] : '';
-	return U.card({ id: 'time', title: '时间', body: '<dl class="tw-kv"><dt>路由器时间</dt><dd>' + U.esc(now) + '</dd><dt>时区</dt><dd>' + U.esc(NV.tz == 'CCT-8' ? '台北（UTC+8）' : NV.tz) + '</dd>' +
+	return U.card({ id: 'time', title: '时间', body: '<dl class="tw-kv"><dt>路由器时间</dt><dd>' + U.esc(now) + '</dd><dt>时区</dt><dd>' + U.esc(NV.tz == 'CCT-8' ? '北京（UTC+8）' : NV.tz) + '</dd>' +
 		'<dt>自动对时</dt><dd>' + U.esc([NV.ntp0, NV.ntp1].filter(Boolean).join('、') || '--') + '</dd></dl>' +
 		'<div class="tw-small tw-muted">时间会自动和国家时间与频率标准实验室（time.stdtime.gov.tw）同步。</div>' +
 		'<div class="tw-actions">' + U.button('时区与对时设置', { small: true, ghost: true, href: 'Advanced_System_Content.asp' }) + '</div>' });
@@ -130,7 +130,7 @@ function sy_misc_card() {
 		'<div class="tw-field"><label for="select_lang">语言（原始设置页）</label><div class="tw-inline"><select id="select_lang" style="width:auto">' + LANG_OPTS + '</select>' +
 		'<input type="hidden" id="preferred_lang" value="' + U.esc(NV.lang) + '">' + U.button('切换', { small: true, onclick: 'submit_language()' }) + '</div>' +
 		'<div class="tw-help">新接口目前只有繁体中文；切换语言会影响「高级设置」里的原始页面。</div></div>' +
-		'<hr class="tw-sep"><div class="tw-actions">' + U.button('重开机', { icon: 'restart', onclick: 'TW.rebootRouter()' }) + U.button('关机', { icon: 'power', onclick: 'shutdown()' }) + U.button('注销', { onclick: 'logout()' }) + '</div>';
+		'<hr class="tw-sep"><div class="tw-actions">' + U.button('重启', { icon: 'restart', onclick: 'TW.rebootRouter()' }) + U.button('关机', { icon: 'power', onclick: 'shutdown()' }) + U.button('注销', { onclick: 'logout()' }) + '</div>';
 	return U.card({ id: 'led', title: '灯号、语言与电源', body: b });
 }
 function sy_led(el) {
@@ -159,7 +159,7 @@ function sy_zram_apply() {
 /* ---------- CPU 频率（自动超频，docs/AUTO-OC.md） ---------- */
 /*
  * 状态：/tw_api.asp?q=cpuoc（rc 的 tw-oc status-json）；开始／取消：POST /tw_oc_api.cgi op=start|cancel。
- * 校准时路由器会重开好几次：读不到状态时显示「重启中」，每 3 秒自动重试，回来后接着显示进度。
+ * 校准时路由器会重启好几次：读不到状态时显示「重启中」，每 3 秒自动重试，回来后接着显示进度。
  * sy_oc_render(r) 只把数据变成 HTML，docs/mockup-cpu-freq.html 用假数据调用它
  */
 var SY_OC = { r: null, fail: 0, failSince: 0, busy: false, poller: null };
@@ -204,7 +204,7 @@ function sy_oc_dur(sec) {
 }
 /* 降频纪录「时间:从:到:原因」→ 句子 */
 function sy_oc_downs(s) {
-	var why = { calc: '背景检查发现计算错误', crash: '开机后 10 分钟内连续当机两次', power: '刚换频率不久又断电或当机' };
+	var why = { calc: '背景检查发现计算错误', crash: '开机后 10 分钟内连续死机两次', power: '刚换频率不久又断电或死机' };
 	return String(s || '').split(' ').filter(Boolean).map(function (e) {
 		var a = e.split(':');
 		return { ts: +a[0], text: sy_oc_date(+a[0]) + ' ' + (why[a[3]] || '检测到不稳定') + '，自动从 ' + a[1] + ' 降到 ' + a[2] + ' MHz' };
@@ -212,8 +212,8 @@ function sy_oc_downs(s) {
 }
 /* 校准纪录「1020:ok,1040:calc,1040:c-ok」→ 小标签 */
 function sy_oc_hist(s) {
-	var name = { ok: '通过', calc: '算错', crash: '当机', hang: '当机（整台停住，拔电后才恢复）',
-		'c-ok': '确认通过', 'c-calc': '确认时算错', 'c-crash': '确认时当机', 'c-hang': '确认时当机（整台停住，拔电后才恢复）' };
+	var name = { ok: '通过', calc: '算错', crash: '死机', hang: '死机（整台停住，拔电后才恢复）',
+		'c-ok': '确认通过', 'c-calc': '确认时算错', 'c-crash': '确认时死机', 'c-hang': '确认时死机（整台停住，拔电后才恢复）' };
 	var it = String(s || '').split(',').filter(Boolean);
 	if (!it.length) return '';
 	return '<ol class="tw-steps" aria-label="每一级的结果">' + it.map(function (e) {
@@ -221,7 +221,7 @@ function sy_oc_hist(s) {
 		return '<li' + (ok ? '' : ' style="background:var(--warn-soft);color:var(--text)"') + '>' + TW.esc(a[0] + ' MHz ' + (name[a[1]] || a[1])) + '</li>';
 	}).join('') + '</ol>';
 }
-/* 上一次校准没有正常完成时的说明：发生什幺、现在安不安全、可以怎幺做 */
+/* 上一次校准没有正常完成时的说明：发生什幺、现在安不安全、可以怎么做 */
 function sy_oc_last_note(r) {
 	var cur = sy_oc_mhz(r.applied || r.cpu), last = r.last || '';
 	var m = {
@@ -246,11 +246,11 @@ function sy_oc_render(r, net) {
 		if (!wasCal) return U.stateBox('error', '读不到 CPU 频率的状态，稍后会自动重试');
 		if (net.down < 900)
 			return U.conclusion({ state: 'unknown', title: '路由器正在重启（自动超频的一部分）',
-				sub: '每测一级都会重开一次，约 1～2 分钟。这个页面会自己重新连接，不用关掉。已经等了 ' + U.esc(sy_oc_dur(net.down)) }) +
+				sub: '每测一级都会重启一次，约 1～2 分钟。这个页面会自己重新连接，不用关掉。已经等了 ' + U.esc(sy_oc_dur(net.down)) }) +
 				'<div class="tw-bar" style="margin-top:12px" aria-hidden="true"><i style="width:' + Math.min(100, net.down / 1.2) + '%"></i></div>';
-		return U.conclusion({ state: 'warn', title: '路由器已经 ' + sy_oc_dur(net.down) + ' 没有回应',
-			sub: '可能是测试的频率太高，整台停住了。频率太高时连负责自动重开的看门狗也会跟着停，这时灯会全暗、机身摸起来是凉的，不会自己回来。' }) +
-			'<div class="tw-note tw-s-warn" style="margin-top:12px"><b>怎幺办：</b>拔掉电源 10 秒再插回去。路由器会先用安全的 1000 MHz 开机，记得刚刚在测哪一级，把那一级记成「当机」，' +
+		return U.conclusion({ state: 'warn', title: '路由器已经 ' + sy_oc_dur(net.down) + ' 无响应',
+			sub: '可能是测试的频率太高，整台停住了。频率太高时连负责自动重启的看门狗也会跟着停，这时灯会全暗、机身摸起来是凉的，不会自己回来。' }) +
+			'<div class="tw-note tw-s-warn" style="margin-top:12px"><b>怎么办：</b>拔掉电源 10 秒再插回去。路由器会先用安全的 1000 MHz 开机，记得刚刚在测哪一级，把那一级记成「死机」，' +
 			'自动往下退两级做 1 小时确认，然后完成测试，不用再按一次「开始」。设置不会受影响。</div>';
 	}
 	if (!r) return U.stateBox('loading');
@@ -260,7 +260,7 @@ function sy_oc_render(r, net) {
 	if (!r.enabled) {
 		if (r.nopage)
 			return U.conclusion({ state: 'warn', title: '这台暂时不能自动超频，固定使用 ' + sy_oc_mhz(r.cpu),
-				sub: '换频率需要在重启时记住一小段数据，但这台的开机进程会把它清掉，所以没办法安全地换频率。目前运作正常，不用处理。' });
+				sub: '换频率需要在重启时记住一小段数据，但这台的开机进程会把它清掉，所以没办法安全地换频率。目前运行正常，不用处理。' });
 		return U.conclusion({ state: 'off', title: '目前使用 ' + sy_oc_mhz(r.cpu),
 			sub: '这台路由器（或这个固件）不支持自动超频' + (r.reason ? '（' + U.esc(r.reason) + '）' : '') + '。' });
 	}
@@ -268,7 +268,7 @@ function sy_oc_render(r, net) {
 	/* 校准中（校准模式开机） */
 	if (r.cal && r.calp) return sy_oc_render_cal(r);
 
-	/* 按了开始，还在检查、准备重开 */
+	/* 按了开始，还在检查、准备重启 */
 	if (r.start && /check|stop|reboot/.test(r.start.stage) && r.uptime - r.start.t < 300) {
 		var st = { check: '正在检查目前的频率（约 15 秒）', stop: '正在暂停智能 DNS、保存设置', reboot: '准备重启，进入校准模式' }[r.start.stage];
 		return U.conclusion({ state: 'unknown', title: '自动超频准备中', sub: U.esc(st) }) +
@@ -281,7 +281,7 @@ function sy_oc_render(r, net) {
 	var done = r.state == 'done', cur = r.applied || r.cpu, stable = +r.stablemax || 0, err = +r.errmin || 0;
 	if (!done)
 		h += U.conclusion({ state: 'off', title: '目前使用 ' + sy_oc_mhz(cur) + '（还没测试）',
-			sub: '按「开始自动超频」，路由器会自己找出这台能长期稳定运作的最高频率，之后一直用那个频率。' });
+			sub: '按「开始自动超频」，路由器会自己找出这台能长期稳定运行的最高频率，之后一直用那个频率。' });
 	else if (cur < stable)
 		h += U.conclusion({ state: 'warn', title: '这台的稳定极限原本是 ' + stable + ' MHz，后来自动降到 ' + cur + ' MHz',
 			sub: '背景检查发现不稳定时会自动往下降，不会自己往上调。想重新找出极限可以按「再次完整测试」。' });
@@ -315,7 +315,7 @@ function sy_oc_render(r, net) {
 			downs.map(function (d) { return '<li>' + U.esc(d.text) + '</li>'; }).join('') + '</ul>';
 
 	h += '<div class="tw-actions" style="margin-top:16px">' + U.button(done ? '再次完整测试' : '开始自动超频', { primary: !done, icon: 'gauge', onclick: 'sy_oc_start()' }) + '</div>' +
-		'<div class="tw-small tw-muted">整个测试约 2～4 小时，路由器会重开好几次、网络断断续续。频率只会在发现不稳定时自动往下降，不会自己往上调。</div>';
+		'<div class="tw-small tw-muted">整个测试约 2～4 小时，路由器会重启好几次、网络断断续续。频率只会在发现不稳定时自动往下降，不会自己往上调。</div>';
 	return h;
 }
 
@@ -340,11 +340,11 @@ function sy_oc_render_cal(r) {
 	h += '<dl class="tw-kv" style="margin-top:16px"><dt>测试频率</dt><dd>' + cur + ' MHz' + (confirm ? '（确认阶段）' : '（第 ' + stepNo + ' 级）') + '</dd>' +
 		'<dt>已经过</dt><dd>' + U.esc(sy_oc_dur(el)) + '</dd>' +
 		'<dt>预估还要</dt><dd>' + (confirm ? '约 ' + U.esc(sy_oc_dur(left)) : '至少 ' + U.esc(sy_oc_dur(left)) + '（往上还能过几级不知道，每多一级约 ' + Math.round((boot + warm + durUp) / 60) + ' 分钟）') + '</dd>' +
-		(p.F ? '<dt>开始出错</dt><dd>' + p.F + ' MHz（' + ({ crash: '当机', hang: '当机，整台停住、拔电后才恢复' }[p.Ft] || '计算错误') + '）</dd>' : '') + '</dl>';
+		(p.F ? '<dt>开始出错</dt><dd>' + p.F + ' MHz（' + ({ crash: '死机', hang: '死机，整台停住、拔电后才恢复' }[p.Ft] || '计算错误') + '）</dd>' : '') + '</dl>';
 	if (p.log) h += '<div style="margin-top:12px">' + sy_oc_hist(p.log) + '</div>';
-	h += '<div class="tw-note" style="margin-top:12px"><b>测试期间：</b>网络会断断续续，智能 DNS 暂停（改用网络运营商的 DNS），每测一级路由器会自己重开一次，这个页面会自动重新连接。请不要拔电源；中途停电的话，正在测的那一级会被当成当机，开机后自动往下退两级接着做完。</div>';
+	h += '<div class="tw-note" style="margin-top:12px"><b>测试期间：</b>网络会断断续续，智能 DNS 暂停（改用网络运营商的 DNS），每测一级路由器会自己重启一次，这个页面会自动重新连接。请不要拔电源；中途停电的话，正在测的那一级会被当成死机，开机后自动往下退两级接着做完。</div>';
 	h += '<div class="tw-actions">' + U.button('取消', { danger: true, onclick: 'sy_oc_cancel()' }) + '</div>' +
-		'<div class="tw-small tw-muted">取消后会重开一次，回到测试前的频率。</div>';
+		'<div class="tw-small tw-muted">取消后会重启一次，回到测试前的频率。</div>';
 	return h;
 }
 
@@ -354,7 +354,7 @@ function sy_oc_start() {
 	U.dialog({ title: again ? '再次完整测试 CPU 频率？' : '开始自动超频？', ok: '开始', danger: true,
 		body: '<p>路由器会从 ' + (r.base || 1000) + ' MHz 开始一级一级往上试，每一级都会重启、压力测试约 15 分钟，找到开始出错的频率后，再往下退一两级确认 1 小时。' +
 			'最后用这台能长期稳定的最高频率。</p><p class="tw-small tw-muted">' + (again ? '目前的结果会在测完后被新的结果取代；中途取消会回到现在的 ' + (r.applied || r.cpu) + ' MHz。' : '中途取消会回到现在的频率。') +
-			'中途停电的话，正在测的那一级会被当成当机，开机后自动往下退两级接着做完。' + '</p>',
+			'中途停电的话，正在测的那一级会被当成死机，开机后自动往下退两级接着做完。' + '</p>',
 		impacts: ['整个过程约 2～4 小时，路由器会重启好几次', '这段时间网络断断续续，视频、游戏、下载都会中断', '智能 DNS 暂停，测完会自动恢复', '请挑没有人用网络的时候（例如半夜），也不要拔电源'],
 		confirmText: '现在没有人需要用网络' }).then(function (yes) {
 		if (!yes) return;
@@ -371,7 +371,7 @@ function sy_oc_cancel() {
 		impacts: ['路由器会在这一级停下来，重启一次（约 1～2 分钟）', '回到测试前的频率，智能 DNS 会自动恢复', '这次测到的结果不会保留'] }).then(function (yes) {
 		if (!yes) return;
 		sy_oc_post('cancel').then(function (x) {
-			U.toast(x && x.ok ? '已送出取消，路由器会在几秒内重开' : '现在没有在测试（可能正在重启，请稍后再按一次）', x && x.ok ? 'ok' : 'warn');
+			U.toast(x && x.ok ? '已送出取消，路由器会在几秒内重启' : '现在没有在测试（可能正在重启，请稍后再按一次）', x && x.ok ? 'ok' : 'warn');
 		}, function () { U.toast('连不到路由器（可能正在重启），请稍后再按一次', 'warn'); });
 	});
 }

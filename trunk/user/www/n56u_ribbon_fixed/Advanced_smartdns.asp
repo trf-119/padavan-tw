@@ -895,7 +895,7 @@ function showMRULESList(){
 											</td>
 										</tr>
 										<tr>
-											<th width="50%">过滤文档地址:</th>
+											<th width="50%">过滤文件地址:</th>
 											<td>
 												<input type="text" class="input" size="15" name="sdns_adblock_url" style="width: 280px"  value="<% nvram_get_x("","sdns_adblock_url"); %>" />
 											</td>

@@ -420,7 +420,7 @@ function done_validating(action){
                                         <tr id="row_greenfield">
                                             <th><a class="help_tooltip" href="javascript:void(0);" onmouseover="openTooltip(this, 3, 19);"><#WLANConfig11b_x_HT_OpMode_itemname#></a></th>
                                             <td>
-                                                <!-- padavan-tw：Greenfield 锁定关闭（rc 的 tw_migrate.c 锁定表；D3 实测开着会断线） -->
+                                                <!-- padavan：Greenfield 锁定关闭（rc 的 tw_migrate.c 锁定表；D3 实测开着会断线） -->
                                                 <span><#btn_Disable#>（为了稳定固定关闭：D3 实测开着会断线）</span>
                                             </td>
                                         </tr>

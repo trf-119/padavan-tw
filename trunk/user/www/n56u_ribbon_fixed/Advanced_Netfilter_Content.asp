@@ -44,7 +44,7 @@ function initial(){
 
 	var o = document.form.nf_max_conn;
 	var maxc = support_max_conn();
-	/* padavan-tw：连接追踪上限锁定只能调高，最低是出厂值（跟 rc.h 的 TW_NF_CONN_MIN 一致：
+	/* padavan：连接追踪上限锁定只能调高，最低是出厂值（跟 rc.h 的 TW_NF_CONN_MIN 一致：
 	 * 256 MB 以上 65536、64～128 MB 16384、32 MB 8192；support_max_conn() 是 rc 的 i_nf_lim） */
 	var minc = (maxc >= 327680) ? 65536 : ((maxc >= 65536) ? 16384 : 8192);
 	for (var i = o.options.length - 1; i >= 0; i--) {
