@@ -58,13 +58,6 @@ function hm_health(r) {
 		var s = segs[g[0]], ico = { ok: 'check', warn: 'alert', bad: 'alert', unknown: 'info', off: 'info' }[s.state] || 'info';
 		return '<a class="hm-glance-item tw-s-' + s.state + '" href="' + g[2] + '"><span class="hm-glance-icon">' + U.icon(ico, 18) + '</span><span class="hm-glance-text"><span class="hm-glance-label">' + g[1] + ' · ' + U.esc(U.STATE_LABEL[s.state] || s.state) + '</span><b>' + U.esc(s.label) + '</b><small>' + U.esc(s.summary) + '</small></span></a>';
 	}).join('') + '</div>';
-	h += '<details class="hm-path-more"><summary>查看各段判断依据与处理建议</summary><ol class="tw-path" aria-label="从设备到互联网的每一段">';
-	(r.segments || []).forEach(function (s) {
-		h += '<li><button type="button" class="tw-path-btn" aria-expanded="' + (HM.open == s.id ? 'true' : 'false') + '" aria-controls="hm-detail" onclick="hm_toggle(\'' + s.id + '\')">' +
-			'<span class="tw-path-top">' + U.icon(HM_SEG_ICON[s.id] || 'info', 16) + U.esc(s.label) + U.dot(s.state) + '</span>' +
-			'</button></li>';
-	});
-	h += '</ol><div id="hm-detail" class="tw-path-detail" ' + (HM.open ? '' : 'hidden') + '>' + hm_detail() + '</div></details>';
 	h += '<div class="hm-inline-status"><div class="hm-dns-inline" id="hm-dns-inline"><span class="tw-chip info">DNS</span><span class="tw-small tw-muted">正在读取 DNS 状态…</span></div><div id="hm-wifi-inline" class="hm-wifi-inline"><span class="tw-chip info">Wi‑Fi</span><span class="tw-small tw-muted">正在读取 Wi‑Fi 状态…</span></div></div>';
 	h += '<div id="hm-quality-inline" class="hm-quality-inline"><span class="tw-chip info">网络质量</span><span class="tw-small tw-muted">正在读取延迟数据…</span></div>';
 	U.set('hm-health', h);
