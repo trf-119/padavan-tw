@@ -57,14 +57,14 @@ function page_init() {
 		actions: '<button type="button" class="tw-btn tw-btn-sm" onclick="mh_refresh(true)">刷新状态</button>' });
 	h += '<section class="tw-card mh-status-card" id="mh-card"><div id="mh-status" class="tw-muted">正在连接 Mihomo 控制接口…</div></section>';
 	h += '<div class="tw-grid-2"><section class="tw-card mh-guide-card"><div class="tw-card-head"><h2>透明代理怎么工作</h2></div><div class="tw-card-body">' +
-		'<div class="mh-flow"><div><span class="mh-flow-ico">'+TW.icon('devices',18)+'</span><b>连接小米的设备</b><small>Wi‑Fi 828 或有线 LAN</small></div><i>→</i>' +
-		'<div><span class="mh-flow-ico">'+TW.icon('router',18)+'</span><b>小米网关</b><small>自动识别流量</small></div><i>→</i>' +
-		'<div class="on"><span class="mh-flow-ico">'+TW.icon('globe',18)+'</span><b>Mihomo 分流</b><small>境内直连 · 境外代理</small></div><i>→</i>' +
-		'<div><span class="mh-flow-ico">'+TW.icon('link',18)+'</span><b>互联网</b><small>按规则选择线路</small></div></div>' +
-		'<div class="tw-note tw-s-info"><b>使用提示：</b>只有网关设为小米 <code>192.168.123.1</code> 的设备会经过这里的透明代理。华硕主路由下仍使用 <code>192.168.50.1</code> 网关的设备不经过小米；需要加速时请连接小米 Wi‑Fi 或插入小米 LAN 口。</div>' +
+		'<div class="mh-flow"><div><span class="mh-flow-ico">'+TW.icon('devices',18)+'</span><b>你的设备</b><small>小米 Wi‑Fi / LAN</small></div><i>→</i>' +
+		'<div><span class="mh-flow-ico">'+TW.icon('router',18)+'</span><b>小米网关</b><small>自动接管</small></div><i>→</i>' +
+		'<div class="on"><span class="mh-flow-ico">'+TW.icon('globe',18)+'</span><b>Mihomo</b><small>智能分流</small></div><i>→</i>' +
+		'<div><span class="mh-flow-ico">'+TW.icon('link',18)+'</span><b>互联网</b><small>自动选路</small></div></div>' +
+		'<div class="mh-scope"><div class="on"><span>'+TW.icon('check',15)+' 会经过</span><b>连接小米 Wi‑Fi 或有线 LAN 的设备</b></div><div><span>'+TW.icon('x',15)+' 不经过</span><b>仍连接华硕 Wi‑Fi 的设备</b></div></div>' +
 		'<details class="mh-tech"><summary>查看端口、内核与运行配置（技术信息）</summary><dl class="tw-kv"><dt>透明代理端口</dt><dd>TCP 7892</dd><dt>DNS 监听</dt><dd>UDP/TCP 7874（Fake-IP）</dd><dt>控制接口</dt><dd>' + TW.esc(location.hostname) + ':9091</dd><dt>内核文件</dt><dd>/media/mtd_rwfs/mihomo</dd><dt>运行配置</dt><dd>/media/mtd_rwfs/mihomo-config.yaml</dd></dl></details></div></section>' +
 		'<section class="tw-card"><div class="tw-card-head"><h2>分流模式</h2></div><div class="tw-card-body">' +
-		'<p class="tw-small tw-muted">日常使用推荐“规则分流”：国内网站直连，境外网站自动走所选节点。只有规则不符合需求时才切换全局或直连。</p>' +
+		'<p class="tw-small tw-muted">推荐“规则分流”：国内直连，境外自动走所选节点。</p>' +
 		'<div class="tw-actions" id="mh-modes"><button type="button" class="tw-btn tw-btn-sm" id="mh-mode-rule" onclick="mh_mode(\'rule\')">规则分流</button>' +
 		'<button type="button" class="tw-btn tw-btn-sm" id="mh-mode-global" onclick="mh_mode(\'global\')">全局代理</button>' +
 		'<button type="button" class="tw-btn tw-btn-sm" id="mh-mode-direct" onclick="mh_mode(\'direct\')">直接连接</button>' +
