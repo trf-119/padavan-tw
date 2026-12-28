@@ -1541,3 +1541,45 @@ body, body.body_iframe {
   .tw-adv > .tw-card { margin-bottom: 12px; }
   .tw-masonry > .tw-card { margin-bottom: 16px; }
 }
+
+/* ==========================================================================
+ * 轻量动效：只使用合成层上的 transform / opacity，不影响路由器转发性能。
+ * ========================================================================== */
+@keyframes tw-rise {
+  from { opacity: 0; transform: translateY(10px) scale(.992); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes tw-slide {
+  from { opacity: 0; transform: translateX(-8px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes tw-breathe {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 32%, transparent); }
+  55% { box-shadow: 0 0 0 5px color-mix(in srgb, currentColor 0%, transparent); }
+}
+.tw-head { animation: tw-slide .38s cubic-bezier(.22,.75,.25,1) both; }
+.tw-main .tw-card { animation: tw-rise .44s cubic-bezier(.22,.75,.25,1) both; }
+.tw-main .tw-grid-2 > .tw-card:nth-child(2), .tw-main .tw-masonry > .tw-card:nth-child(2), .tw-main .tw-adv > .tw-card:nth-child(2) { animation-delay: .045s; }
+.tw-main .tw-grid-2 > .tw-card:nth-child(3), .tw-main .tw-masonry > .tw-card:nth-child(3), .tw-main .tw-adv > .tw-card:nth-child(3) { animation-delay: .09s; }
+.tw-main .tw-grid-2 > .tw-card:nth-child(4), .tw-main .tw-masonry > .tw-card:nth-child(4), .tw-main .tw-adv > .tw-card:nth-child(4) { animation-delay: .135s; }
+.tw-main .tw-masonry > .tw-card:nth-child(n+5), .tw-main .tw-adv > .tw-card:nth-child(n+5) { animation-delay: .18s; }
+.tw-btn .tw-ico, .tw-brand-mark img, .tw-path-top .tw-ico, .tw-dev-ico .tw-ico { transition: transform .2s cubic-bezier(.22,.75,.25,1), box-shadow .25s ease; }
+.tw-btn:hover .tw-ico { transform: translateX(1.5px) scale(1.06); }
+.tw-btn:active .tw-ico { transform: scale(.94); }
+.tw-brand:hover .tw-brand-mark img { transform: rotate(10deg) scale(1.045); box-shadow: 0 8px 22px rgba(23,116,242,.30); }
+.tw-path-btn:hover .tw-path-top .tw-ico, .tw-notice:hover .tw-dev-ico .tw-ico { transform: translateY(-1px) scale(1.08); }
+.tw-notice:hover .tw-dev-ico { color: var(--accent); }
+.tw-dot.tw-s-bad, .tw-dot.tw-s-warn { animation: tw-breathe 2.6s ease-in-out infinite; }
+.tw-chip.tw-s-bad { animation: tw-breathe 2.8s ease-in-out infinite; }
+.tw-option .tw-option-title::after { transition: transform .18s ease, opacity .18s ease; }
+.tw-drop:hover .tw-ico { transform: translateY(-3px); }
+.tw-drop .tw-ico { transition: transform .2s ease; }
+.tw-stat b { transition: color .18s ease; }
+.tw-stat:hover b { color: var(--accent); }
+@media (max-width: 900px) {
+  .tw-main .tw-card { animation-duration: .32s; }
+  .tw-main .tw-masonry > .tw-card:nth-child(n+3), .tw-main .tw-adv > .tw-card:nth-child(n+3) { animation-delay: .06s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+}
