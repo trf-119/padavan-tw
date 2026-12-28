@@ -55,13 +55,16 @@ function mh_mode_name(m) { return { rule: '规则分流', global: '全局代理'
 function page_init() {
 	var h = TW.pageHead({ title: 'Mihomo 透明代理', sub: '星渠 Padavan · 作者 Niku · Mihomo Meta 局域网透明代理控制台',
 		actions: '<button type="button" class="tw-btn tw-btn-sm" onclick="mh_refresh(true)">刷新状态</button>' });
-	h += '<div class="tw-grid-2"><section class="tw-card" id="mh-card"><div class="tw-card-head"><h2>运行状态</h2></div><div class="tw-card-body">' +
-		'<div id="mh-status" class="tw-muted">正在连接 Mihomo 控制接口…</div><dl class="tw-kv">' +
-		'<dt>代理模式</dt><dd id="mh-mode-now">--</dd><dt>透明代理</dt><dd>TCP 7892（局域网网关流量）</dd>' +
-		'<dt>DNS</dt><dd>UDP/TCP 7874（Fake-IP 分流）</dd><dt>控制接口</dt><dd>' + TW.esc(location.hostname) + ':9091</dd>' +
-		'<dt>内核文件</dt><dd>/media/mtd_rwfs/mihomo</dd><dt>运行配置</dt><dd>/media/mtd_rwfs/mihomo-config.yaml</dd></dl></div></section>' +
-		'<section class="tw-card"><div class="tw-card-head"><h2>模式与配置</h2></div><div class="tw-card-body">' +
-		'<p class="tw-small tw-muted">规则模式按订阅规则分流：境内直连、境外走所选节点。全局模式会把所有被接管的流量交给代理；直接连接会绕过代理服务器。</p>' +
+	h += '<section class="tw-card mh-status-card" id="mh-card"><div id="mh-status" class="tw-muted">正在连接 Mihomo 控制接口…</div></section>';
+	h += '<div class="tw-grid-2"><section class="tw-card mh-guide-card"><div class="tw-card-head"><h2>透明代理怎么工作</h2></div><div class="tw-card-body">' +
+		'<div class="mh-flow"><div><span class="mh-flow-ico">'+TW.icon('devices',18)+'</span><b>连接小米的设备</b><small>Wi‑Fi 828 或有线 LAN</small></div><i>→</i>' +
+		'<div><span class="mh-flow-ico">'+TW.icon('router',18)+'</span><b>小米网关</b><small>自动识别流量</small></div><i>→</i>' +
+		'<div class="on"><span class="mh-flow-ico">'+TW.icon('globe',18)+'</span><b>Mihomo 分流</b><small>境内直连 · 境外代理</small></div><i>→</i>' +
+		'<div><span class="mh-flow-ico">'+TW.icon('link',18)+'</span><b>互联网</b><small>按规则选择线路</small></div></div>' +
+		'<div class="tw-note tw-s-info"><b>使用提示：</b>只有网关设为小米 <code>192.168.123.1</code> 的设备会经过这里的透明代理。华硕主路由下仍使用 <code>192.168.50.1</code> 网关的设备不经过小米；需要加速时请连接小米 Wi‑Fi 或插入小米 LAN 口。</div>' +
+		'<details class="mh-tech"><summary>查看端口、内核与运行配置（技术信息）</summary><dl class="tw-kv"><dt>透明代理端口</dt><dd>TCP 7892</dd><dt>DNS 监听</dt><dd>UDP/TCP 7874（Fake-IP）</dd><dt>控制接口</dt><dd>' + TW.esc(location.hostname) + ':9091</dd><dt>内核文件</dt><dd>/media/mtd_rwfs/mihomo</dd><dt>运行配置</dt><dd>/media/mtd_rwfs/mihomo-config.yaml</dd></dl></details></div></section>' +
+		'<section class="tw-card"><div class="tw-card-head"><h2>分流模式</h2></div><div class="tw-card-body">' +
+		'<p class="tw-small tw-muted">日常使用推荐“规则分流”：国内网站直连，境外网站自动走所选节点。只有规则不符合需求时才切换全局或直连。</p>' +
 		'<div class="tw-actions" id="mh-modes"><button type="button" class="tw-btn tw-btn-sm" id="mh-mode-rule" onclick="mh_mode(\'rule\')">规则分流</button>' +
 		'<button type="button" class="tw-btn tw-btn-sm" id="mh-mode-global" onclick="mh_mode(\'global\')">全局代理</button>' +
 		'<button type="button" class="tw-btn tw-btn-sm" id="mh-mode-direct" onclick="mh_mode(\'direct\')">直接连接</button>' +
@@ -117,7 +120,14 @@ function mh_refresh(manual) {
 	Promise.all([mh_request('GET', '/version'), mh_request('GET', '/configs'), mh_request('GET', '/proxies'), mh_request('GET', '/connections')]).then(function (all) {
 		var v = all[0] || {}, cfg = all[1] || {}, p = (all[2] || {}).proxies || {}, c = all[3] || {};
 		MH.mode = cfg.mode || 'rule';
-		if (box) box.innerHTML = '<span class="tw-chip ok">运行中</span> 内核版本 <b>' + TW.esc(v.version || '--') + '</b>';
+		var selName = '', node = '';
+		for (var gn in p) if (Object.prototype.hasOwnProperty.call(p, gn) && p[gn] && p[gn].all && gn !== 'GLOBAL' && /手动|选择/.test(gn)) { selName = gn; node = p[gn].now || ''; break; }
+		var nodeInfo = p[node] || {};
+		if (box) box.innerHTML =
+			'<div class="mh-hero ok"><span class="mh-hero-ico">' + TW.icon('check', 24) + '</span><div class="mh-hero-text"><b>透明代理运行正常</b><span>连接小米的设备已自动分流，无需在每个设备上单独设置代理。</span></div><span class="tw-chip ok" id="mh-mode-now">' + TW.esc(mh_mode_name(MH.mode)) + '</span></div>' +
+			'<div class="mh-facts"><div><small>当前出口节点</small><b title="' + TW.esc(node) + '">' + TW.esc(node || '未选择') + '</b><span>' + TW.esc(nodeInfo.type || '代理节点') + '</span></div>' +
+			'<div><small>工作模式</small><b>' + TW.esc(mh_mode_name(MH.mode)) + '</b><span>规则分流时境内直连、境外代理</span></div>' +
+			'<div><small>DNS 保护</small><b>Fake‑IP 已启用</b><span>局域网 DNS 自动进入 Mihomo</span></div></div>';
 		TW.set('mh-mode-now', TW.esc(mh_mode_name(MH.mode)));
 		['rule', 'global', 'direct'].forEach(function (m) {
 			var b = TW.$('mh-mode-' + m); if (!b) return;
@@ -128,7 +138,7 @@ function mh_refresh(manual) {
 		/* 连接列表可能很大；10 秒刷新一次足够显示流量，也减少小内存路由器的序列化开销。 */
 		if (!MH.timer) MH.timer = setInterval(mh_poll_connections, 10000);
 	}).catch(function (e) {
-		if (box) box.innerHTML = '<span class="tw-chip bad">未运行或无法连接</span><div class="tw-small" style="margin-top:8px">' + TW.esc(e.message || '连接失败') + '。请确认 Mihomo 已启动，并在“系统”页重启路由器后再试。</div>';
+		if (box) box.innerHTML = '<div class="mh-hero bad"><span class="mh-hero-ico">' + TW.icon('alert', 24) + '</span><div class="mh-hero-text"><b>透明代理未运行</b><span>' + TW.esc(e.message || '连接失败') + '。请确认 Mihomo 已启动，或重启路由器后再试。</span></div><span class="tw-chip bad">异常</span></div>';
 		var g = TW.$('mh-groups'); if (g) g.textContent = '控制接口暂无响应。';
 	});
 }
@@ -154,17 +164,20 @@ function mh_render_groups(p) {
 		return 0;
 	});
 	MH.groups = names;
+	MH.proxyMap = p;
 	var h = '';
 	names.forEach(function (name, i) {
 		var g = p[name], opts = '';
 		(g.all || []).forEach(function (n) {
-			opts += '<option value="' + TW.esc(n) + '"' + (n === g.now ? ' selected' : '') + '>' + TW.esc(n) + (p[n] && p[n].type ? '　[' + TW.esc(p[n].type) + ']' : '') + '</option>';
+			var label = n + (p[n] && p[n].type ? '　[' + p[n].type + ']' : '');
+			opts += '<option value="' + TW.esc(n) + '" data-label="' + TW.esc(label) + '"' + (n === g.now ? ' selected' : '') + '>' + TW.esc(label) + '</option>';
 		});
 		var open = i === 0 ? ' open' : '';
 		var row = '<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin:10px 0"><select id="mh-sel-' + i + '" style="width:100%;min-width:0">' + opts + '</select>' +
 			'<div style="white-space:nowrap"><button type="button" class="tw-btn tw-btn-sm" onclick="mh_switch(' + i + ')">切换</button> ' +
-			'<button type="button" class="tw-btn tw-btn-sm" onclick="mh_delay(' + i + ')">测延迟</button></div></div>' +
-			'<div class="tw-small tw-muted">当前：<b>' + TW.esc(g.now || '--') + '</b>　延迟：<span id="mh-lat-' + i + '">--</span></div>';
+			'<button type="button" class="tw-btn tw-btn-sm" onclick="mh_delay(' + i + ')">测延迟</button> ' +
+			'<button type="button" class="tw-btn tw-btn-sm" id="mh-delay-all-' + i + '" onclick="mh_delay_all(' + i + ')">全部测延迟</button></div></div>' +
+			'<div class="tw-small tw-muted">当前：<b>' + TW.esc(g.now || '--') + '</b>　延迟：<span id="mh-lat-' + i + '">--</span>　<span id="mh-delay-all-status-' + i + '"></span></div>';
 		if (i === 0) h += '<div style="margin-bottom:12px">' + row + '</div>';
 		else h += '<details style="border-top:1px solid var(--line,#e5e7eb);padding:8px 0"' + open + '><summary style="cursor:pointer"><b>' + TW.esc(name) + '</b>　<span class="tw-small tw-muted">' + TW.esc(g.now || '') + '</span></summary>' + row + '</details>';
 	});
@@ -191,6 +204,42 @@ function mh_delay(i) {
 	}).catch(function (e) {
 		out.innerHTML = '<span class="tw-chip bad">不可用或超时</span>';
 	});
+}
+
+/* 全部测延迟：小并发分批执行，避免同时向路由器发上百个请求；结果直接写回对应选项。 */
+function mh_delay_all(i) {
+	var btn = TW.$('mh-delay-all-' + i), out = TW.$('mh-delay-all-status-' + i), sel = TW.$('mh-sel-' + i);
+	var group = MH.groups[i], g = MH.proxyMap && MH.proxyMap[group];
+	if (!btn || !out || !sel || !g || !g.all || !g.all.length || btn.disabled) return;
+	var queue = g.all.slice(), total = queue.length, done = 0, ok = 0, active = 0, limit = 5;
+	btn.disabled = true; btn.textContent = '测试中…';
+	function setOption(name, suffix) {
+		for (var k = 0; k < sel.options.length; k++) if (sel.options[k].value === name) {
+			var base = sel.options[k].getAttribute('data-label') || name;
+			sel.options[k].textContent = base + ' · ' + suffix;
+			break;
+		}
+	}
+	function progress() { out.textContent = '已完成 ' + done + ' / ' + total + '，可用 ' + ok + ' 个'; }
+	function finish() {
+		btn.disabled = false; btn.textContent = '重新测全部';
+		out.innerHTML = '<span class="tw-chip ok">完成</span> 可用 ' + ok + ' / ' + total + ' 个节点';
+		if (TW.toast) TW.toast('全部节点测试完成：可用 ' + ok + ' 个', ok ? 'ok' : 'warn');
+	}
+	function launch() {
+		while (active < limit && queue.length) {
+			(function (name) {
+				active++; setOption(name, '测试中…'); progress();
+				mh_request('GET', '/proxies/' + encodeURIComponent(name) + '/delay?timeout=4500&url=' + encodeURIComponent('https://www.gstatic.com/generate_204')).then(function (r) {
+					if (r && r.delay) { ok++; setOption(name, r.delay + ' ms'); } else setOption(name, '不可用');
+				}).catch(function () { setOption(name, '超时/不可用'); }).then(function () {
+					active--; done++; progress();
+					if (done >= total) finish(); else launch();
+				});
+			})(queue.shift());
+		}
+	}
+	progress(); launch();
 }
 
 function mh_mode(mode) {
