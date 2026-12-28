@@ -1998,3 +1998,28 @@ body, body.body_iframe {
   .hm-dns-embedded .hm-dns-layout { width: 100%; grid-template-columns: 1fr; }
   .hm-dns-embedded .hm-dns-side { justify-content: flex-start; }
 }
+
+/* DNS 与 Wi-Fi 并排嵌入顶部健康卡；在线设备独立铺满第三行。 */
+.hm-inline-status { grid-column: 2; grid-row: 2; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 8px; min-width: 0; }
+.hm-inline-status .hm-dns-inline { grid-column: auto; grid-row: auto; min-width: 0; }
+.hm-wifi-inline { min-width: 0; }
+.hm-wifi-embedded { display: flex; align-items: center; gap: 9px; padding: 8px 10px; min-height: 60px; box-sizing: border-box; border: 1px solid color-mix(in srgb, var(--good) 24%, var(--line)); border-radius: 13px; background: color-mix(in srgb, var(--surface) 84%, var(--good-soft)); }
+.hm-wifi-inline-title { flex: none; height: 26px; padding: 0 8px; border-radius: 8px; background: var(--good); color: #fff; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.hm-wifi-inline-title .tw-ico { width: 13px; height: 13px; }
+.hm-wifi-bands { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.hm-wifi-band { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; white-space: nowrap; }
+.hm-wifi-band span { color: var(--muted); font-size: 10.5px; }
+.hm-wifi-band b { font-size: 11px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; }
+.hm-wifi-total { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 650; color: var(--good); white-space: nowrap; }
+.hm-dashboard.hm-common-grid { grid-template-columns: 1fr; }
+.hm-common-grid > #hm-dev .hm-dev-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 12px; }
+.hm-common-grid > #hm-dev .tw-notice { border-top: 0 !important; border: 1px solid var(--line); border-radius: 11px !important; padding: 6px 8px !important; min-height: 42px; background: var(--surface); }
+.hm-common-grid > #hm-dev > .tw-card-body { justify-content: center; gap: 9px; }
+@media (max-width: 1150px) and (min-width: 801px) {
+  .hm-inline-status { grid-column: 1; grid-row: auto; }
+}
+@media (max-width: 900px) {
+  .hm-inline-status { grid-template-columns: 1fr; }
+  .hm-dashboard.hm-common-grid { grid-template-columns: 1fr; }
+  .hm-common-grid > #hm-dev .hm-dev-list { grid-template-columns: 1fr; gap: 5px; }
+}

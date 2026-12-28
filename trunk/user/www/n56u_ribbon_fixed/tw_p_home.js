@@ -12,14 +12,13 @@ function page_init() {
 	var trendsCard = U.card({ id: 'hm-trends', title: '网络质量趋势（24 小时）', extra: '<a href="tw_diag.asp#latency">详细诊断</a>', bodyId: 'hm-trends-body', body: U.stateBox('loading') });
 	/* 先回答“能不能上网、哪些设备在线、Wi-Fi 是否正常”，路由器底层指标放在后面。 */
 	var internetCard = U.card({ id: 'hm-internet-card', title: '实时流量与 24 小时趋势', extra: '<a href="tw_internet.asp">连接设置</a>', bodyId: 'hm-wan', body: U.stateBox('loading') });
-	var wifiCard = U.card({ title: 'Wi-Fi 状态', extra: '<a href="tw_wifi.asp">管理 Wi-Fi</a>', bodyId: 'hm-wifi', body: U.stateBox('loading') });
 	var devicesCard = U.card({ title: '在线设备', extra: '<a href="tw_devices.asp">查看全部</a>', bodyId: 'hm-dev', body: U.stateBox('loading') });
 	var routerCard = U.card({ id: 'hm-router-card', title: '路由器负载', extra: '<a href="tw_system.asp">系统信息</a>', bodyId: 'hm-router', body: U.stateBox('loading') });
 	/* 一屏式仪表盘：压缩卡片高度并以三列瀑布流排列，趋势、流量、Wi‑Fi、设备、负载、DNS 同屏可见。 */
 	/* 第一行路由器负载独立全宽，第二行两张趋势卡，第三行设备、Wi-Fi、DNS 常用卡。 */
 	h += '<div class="hm-dashboard hm-router-row">' + routerCard + '</div>';
 	h += '<div class="hm-dashboard hm-trends-row">' + trendsCard + internetCard + '</div>';
-	h += '<div class="hm-dashboard hm-common-grid">' + devicesCard + wifiCard + '</div>';
+	h += '<div class="hm-dashboard hm-common-grid">' + devicesCard + '</div>';
 	/* 外出连回家：只有开着 WireGuard 服务器时才显示 */
 	if (hm_vpn_on()) h += U.card({ title: '外出连回家', extra: '<a href="tw_remote.asp#vpn">管理 VPN</a>', bodyId: 'hm-vpn', body: U.stateBox('loading') });
 	U.mount(h);
@@ -68,9 +67,10 @@ function hm_health(r) {
 			'<span class="tw-path-sum">' + U.esc(s.summary) + '</span></button></li>';
 	});
 	h += '</ol><div id="hm-detail" class="tw-path-detail" ' + (HM.open ? '' : 'hidden') + '>' + hm_detail() + '</div></details>';
-	h += '<div class="hm-dns-inline" id="hm-dns-inline"><span class="tw-chip info">DNS</span><span class="tw-small tw-muted">正在读取 DNS 状态…</span></div>';
+	h += '<div class="hm-inline-status"><div class="hm-dns-inline" id="hm-dns-inline"><span class="tw-chip info">DNS</span><span class="tw-small tw-muted">正在读取 DNS 状态…</span></div><div id="hm-wifi-inline" class="hm-wifi-inline"><span class="tw-chip info">Wi‑Fi</span><span class="tw-small tw-muted">正在读取 Wi‑Fi 状态…</span></div></div>';
 	U.set('hm-health', h);
 	if (HM.dns) hm_dns(HM.dns);
+	if (HM.wifi) hm_wifi(HM.wifi);
 
 	var n = r.notices || [];
 	U.set('hm-notices', n.length ? '<div class="tw-notices" aria-label="值得注意">' + n.slice(0, 3).map(function (x) {
@@ -213,28 +213,20 @@ function hm_router(r) {
 /* ---------- Wi-Fi ---------- */
 function hm_wifi(r) {
 	var U = TW, g = U.guard(r);
-	if (g) { U.set('hm-wifi', g); return; }
-	var h = '';
+	if (g) { U.set('hm-wifi-inline', g); return; }
+	HM.wifi = r;
+	var bands = [];
 	if (r.bands) {
-		h += U.table({ cols: [{ key: 'band', label: '频段', cls: 'tw-cell-main' }, { key: 'ch', label: '频道' }, { key: 'n', label: '设备' }, { key: 'busy', label: '忙碌程度' }],
-			rows: r.bands.map(function (b) {
-				var busy = b.busy_pct == null ? '<span class="tw-muted">--</span>' : U.chip(b.busy_pct > 70 ? 'bad' : (b.busy_pct > 50 ? 'warn' : 'ok'), b.busy_pct + ' %');
-				return { band: '<b>' + (b.id == '5' ? '5 GHz' : '2.4 GHz') + '</b><span class="tw-dev-sub">' + U.esc(b.ssid) + '</span>',
-					ch: b.enabled ? b.channel + (b.auto_channel ? '（自动）' : '') : '关闭', n: b.enabled ? b.clients : '--', busy: busy };
-			}) });
-		if (r.guest) h += '<div class="tw-small tw-muted">IoT 网络：' + (r.guest.enabled ? '打开（' + U.esc(r.guest.ssid) + '）' : '关闭') + '</div>';
+		r.bands.forEach(function (b) { bands.push({ name: b.id == '5' ? '5 GHz' : '2.4 GHz', enabled: !!b.enabled, auto: !!b.auto_channel, ch: b.channel, clients: b.clients }); });
 	} else {
-		var row = function (id, name) {
-			var on = r.radio[id], ch = r.channel[id];
-			return { band: '<b>' + name + '</b><span class="tw-dev-sub">' + U.esc(id == '5' ? NV.wl_ssid : NV.rt_ssid) + '</span>',
-				ch: on ? (ch == '0' ? '自动' : ch) : '关闭', n: on && r.clients_band ? r.clients_band[id] + ' 台' : '--' };
-		};
-		/* 频道忙碌程度：闭源驱动拿不到，不做（ROADMAP D6）；改显示各频段设备数 */
-		h += U.table({ cols: [{ key: 'band', label: '频段', cls: 'tw-cell-main' }, { key: 'ch', label: '频道' }].concat(r.clients_band ? [{ key: 'n', label: '设备' }] : []),
-			rows: [row('2.4', '2.4 GHz'), row('5', '5 GHz')] });
-		h += '<div class="tw-small tw-muted">Wi-Fi 设备共 ' + r.clients_total + ' 台；IoT 网络：' + (r.guest['2.4'] || r.guest['5'] ? '打开' : '关闭') + '</div>';
+		['2.4', '5'].forEach(function (id) { var ch = r.channel && r.channel[id]; bands.push({ name: id == '5' ? '5 GHz' : '2.4 GHz', enabled: !!(r.radio && r.radio[id]), auto: ch == '0', ch: ch, clients: r.clients_band ? r.clients_band[id] : null }); });
 	}
-	U.set('hm-wifi', h);
+	var enabled = bands.filter(function (b) { return b.enabled; }).length;
+	var total = r.clients_total != null ? r.clients_total : (r.bands || []).reduce(function (n, b) { return n + (b.clients || 0); }, 0);
+	var rows = bands.map(function (b) {
+		return '<div class="hm-wifi-band"><span>' + b.name + '</span><b>' + (b.enabled ? (b.auto ? '自动' : '频道 ' + b.ch) + (b.clients != null ? ' · ' + b.clients + ' 台' : '') : '已关闭') + '</b></div>';
+	}).join('');
+	U.set('hm-wifi-inline', '<div class="hm-wifi-embedded"><span class="hm-wifi-inline-title">' + U.icon('wifi', 15) + ' Wi‑Fi</span><div class="hm-wifi-bands">' + rows + '</div><span class="hm-wifi-total"><span class="tw-dot tw-s-' + (enabled ? 'ok' : 'off') + '"></span>' + (enabled ? total + ' 台在线' : '未开启') + '</span></div>');
 }
 
 /* ---------- 设备 ---------- */
