@@ -793,7 +793,6 @@ function tw_ddown_fix(){
 function show_footer(){
 	tw_ddown_fix();
 	footer_code = '<div align="center" class="bottom-image"></div>\n';
-	footer_code +='<div align="center" class="copyright"><#footer_copyright_desc#></div>\n';
 	footer_code +='<div align="center">\n';
 	footer_code +='  <span>开发者 © <a href="https://bitbucket.org/padavan/rt-n56u/">Andy Padavan</a>、<a href="https://github.com/hanwckf/padavan-4.4">hanwckf</a>、<a href="https://github.com/MeIsReallyBa/padavan-4.4">MeIsReallyBa</a>、<a href="https://github.com/tsl0922/padavan">tsl0922</a>、<a href="https://github.com/TurBoTse/padavan">TurBoTse</a></span></br>\n';
 	footer_code +='  <span><b>星渠 Padavan</b> · 作者 <b>Niku</b> © 2026 · 基于 candy999、Claude 及社区简体中文贡献</span></br>\n';
