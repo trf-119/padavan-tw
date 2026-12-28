@@ -1,6 +1,6 @@
 /*
  * padavan：怎么上网（docs/TRAVEL-MODE.md）：网线，或用别人的 Wi-Fi（饭店、店家、手机分享）
- * 放在「互联网 → 连接方式 → 别人的 Wi-Fi」（12/25 并进来，原本是单独的 tw_wifiwan.asp）。
+ * 放在「互联网 → 连接方式 → 别人的 Wi-Fi」（12/25 并进来，原本是单独的 wifiwan.asp）。
  * 搜索、清单、密码栏沿用 tw_p_uplink.js（UL.how='wan'），这里只有表单与应用。
  * Wi-Fi 上网＝中继频段的 mode_x=4、sta_wisp=1：rc 会把 WAN 换成 apcli 接口并做 NAT，设备都在这台后面。
  * WAN 只能是一个频段（get_apcli_wisp_ifname() 先看 2.4G），所以另一个频段的中继要关掉。
@@ -64,7 +64,7 @@ function ww_apply() {
 	else if (ul_bytes(ssid) > 32) e = 'Wi-Fi 名称太长';
 	else if (lock && psk !== null && (psk.length < 8 || psk.length > 63)) e = 'Wi-Fi 密码要 8 到 63 个字';
 	else if (psk && /[^\x20-\x7e]/.test(psk)) e = '密码只能用英文本母、数字与一般符号';
-	else if (NV[(band == 5 ? 'wl' : 'rt') + '_radio'] == '0') e = '这台的 ' + (band == 5 ? '5G' : '2.4G') + ' Wi-Fi 是关的，先到 <a href="tw_wifi.asp">Wi-Fi</a> 页打开';
+	else if (NV[(band == 5 ? 'wl' : 'rt') + '_radio'] == '0') e = '这台的 ' + (band == 5 ? '5G' : '2.4G') + ' Wi-Fi 是关的，先到 <a href="wifi.asp">Wi-Fi</a> 页打开';
 	U.set('ul-err', e ? '<div class="tw-note tw-s-bad">' + e + '</div>' : '');
 	if (e) return;
 

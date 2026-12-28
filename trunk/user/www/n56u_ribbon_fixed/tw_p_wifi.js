@@ -11,7 +11,7 @@ function wf_same_name() { return !wf_has5() || NV.rt_ssid == NV.wl_ssid || NV.wl
 function page_init() {
 	var U = TW;
 	var h = U.pageHead({ title: 'Wi-Fi', sub: wf_sub(), actions: U.button('原始 Wi-Fi 设置', { href: 'Advanced_Wireless_Content.asp', icon: 'sliders' }) });
-	if (NV.sync == 'follow') h += '<div class="tw-note tw-s-info">这台跟着来源的 Wi-Fi 名称和密码，在这里改会被换回来。请到来源那台改，或先<a href="tw_ap.asp#sync">停止同步</a>。</div>';
+	if (NV.sync == 'follow') h += '<div class="tw-note tw-s-info">这台跟着来源的 Wi-Fi 名称和密码，在这里改会被换回来。请到来源那台改，或先<a href="ap.asp#sync">停止同步</a>。</div>';
 	if (NV.sync == 'src') h += '<div class="tw-note tw-s-info">这台是 Wi-Fi 同步的来源，改名称或密码会一起更新其他 AP。</div>';
 	h += '<div class="tw-grid-2">' + wf_name_card() + wf_share_card() + '</div>';
 	h += wf_guest_card();

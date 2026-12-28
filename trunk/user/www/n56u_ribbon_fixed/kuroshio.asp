@@ -105,7 +105,7 @@ function page_init() {
 	<xmp id="kuro-b6" hidden>
 <% nvram_dump("kuroshio.benchmark/blacklist.txt",""); %></xmp>
 	<form method="post" name="form" id="ruleForm" action="/start_apply.htm" target="hidden_frame" onsubmit="return false;">
-	<input type="hidden" name="current_page" value="tw_kuroshio.asp">
+	<input type="hidden" name="current_page" value="kuroshio.asp">
 	<div class="container-fluid">
 		<div class="row-fluid">
 			<div class="span3">

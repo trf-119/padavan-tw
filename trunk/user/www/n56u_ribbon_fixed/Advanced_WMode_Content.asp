@@ -310,7 +310,7 @@ function hideClients_Block(){
                     <div class="span12">
                         <div class="box well grad_colour_dark_blue">
                             <h2 class="box_head round_top"><#menu5_1#> - <#menu5_1_3#> (5GHz)</h2>
-                            <div class="tw-note tw-s-info" style="margin:12px"><b>要把这台接到另一台路由器？</b>用新的<a href="tw_uplink.asp">「接回主路由器」</a>页：只选 Wi-Fi 名称，2.4G 和 5G 一起设好，频道自动找。下面是高级设置。</div>
+                            <div class="tw-note tw-s-info" style="margin:12px"><b>要把这台接到另一台路由器？</b>用新的<a href="uplink.asp">「接回主路由器」</a>页：只选 Wi-Fi 名称，2.4G 和 5G 一起设好，频道自动找。下面是高级设置。</div>
                             <div class="round_bottom">
                                 <div class="row-fluid">
                                     <div id="tabMenu" class="submenuBlock"></div>

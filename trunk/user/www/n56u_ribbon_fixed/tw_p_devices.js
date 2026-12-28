@@ -101,13 +101,13 @@ function dv_render() {
 	var rows = list.map(function (d) {
 		var t = DV_TYPE[d.type] || DV_TYPE.other, sg = U.signal(d.signal_dbm);
 		var signal = d.signal_dbm != null ? '<span class="tw-inline">' + U.chip(sg.state, sg.label) + '<span class="tw-num tw-muted">' + d.signal_dbm + ' dBm</span></span>' : (d.conn == 'wired' && d.online ? U.chip('ok', '有线') : '<span class="tw-muted">--</span>');
-		var acts = U.button('详情', { small: true, href: 'tw_devices.asp?mac=' + encodeURIComponent(d.mac) });
+		var acts = U.button('详情', { small: true, href: 'devices.asp?mac=' + encodeURIComponent(d.mac) });
 		if (d.online && d.ip && !d.static_ip) acts += U.button('固定 IP', { small: true, onclick: "dv_fix('" + d.mac + "')", title: '让这台设备一直用 ' + d.ip });
 		acts += d.paused ? U.button('恢复上网', { small: true, onclick: "dv_resume('" + d.mac + "')" }) : U.button('暂停', { small: true, onclick: "dv_pause('" + d.mac + "')" });
 		return {
 			_attr: '',
 			dev: '<div class="tw-dev"><span class="tw-dev-ico" title="' + U.esc(t[1]) + '">' + U.brandIcon(d.brand, t[0]) + '</span><span class="tw-dev-text">' +
-				'<a class="tw-dev-name" href="tw_devices.asp?mac=' + encodeURIComponent(d.mac) + '">' + U.esc(dv_name(d)) + '</a>' +
+				'<a class="tw-dev-name" href="devices.asp?mac=' + encodeURIComponent(d.mac) + '">' + U.esc(dv_name(d)) + '</a>' +
 				'<span class="tw-dev-sub">' + U.esc(U.maskMac(d.mac)) + (d.vendor && !d.model ? ' · ' + U.esc(d.vendor) + '设备' : '') + (d.disconnects_today ? ' · 今天断线 ' + d.disconnects_today + ' 次' : '') + '</span></span></div>',
 			conn: (d.paused && d.online ? '<span class="tw-inline">' + U.chip('warn', '已暂停上网' + dv_until_text(d.mac)) + '<span>' + U.esc(dv_conn_text(d)) + '</span></span>' : U.esc(dv_conn_text(d))),
 			signal: signal,
@@ -173,7 +173,7 @@ function dv_static_del(i) {
 /* ---------- 详情 ---------- */
 function dv_detail_init() {
 	var U = TW;
-	U.mount(U.pageHead({ title: '设备', crumbs: [{ label: '设备', href: 'tw_devices.asp' }, { label: '读取中…' }] }) + U.stateBox('loading'));
+	U.mount(U.pageHead({ title: '设备', crumbs: [{ label: '设备', href: 'devices.asp' }, { label: '读取中…' }] }) + U.stateBox('loading'));
 	U.api('devices').then(function (r) {
 		var d = null;
 		(r.devices || []).forEach(function (x) { if (U.macKey(x.mac) == U.macKey(DV.mac)) d = x; });
@@ -199,7 +199,7 @@ function dv_detail_render(d, r) {
 		(st ? U.button('取消固定 IP', { onclick: 'dv_static_del(' + st.index + ')' }) : '') +
 		(d.paused ? U.button('恢复上网', { icon: 'play', onclick: "dv_resume('" + d.mac + "')" }) : U.button('暂停上网', { icon: 'pause', onclick: "dv_pause('" + d.mac + "')" })) +
 		U.button('唤醒（WOL）', { icon: 'power', onclick: 'dv_wake()', title: '对有线电脑送出网络唤醒数据包' });
-	var h = U.pageHead({ title: dv_name(d), chip: chip, crumbs: [{ label: '设备', href: 'tw_devices.asp' }, { label: dv_name(d) }],
+	var h = U.pageHead({ title: dv_name(d), chip: chip, crumbs: [{ label: '设备', href: 'devices.asp' }, { label: dv_name(d) }],
 		sub: '<span class="tw-num">' + U.esc(sub.join(' · ')) + '</span>', actions: acts });
 	h += '<div class="tw-grid-metrics">';
 	h += U.metric({ label: '信号强度', value: d.signal_dbm != null ? d.signal_dbm : '--', unit: d.signal_dbm != null ? 'dBm' : '', state: d.signal_dbm != null ? sg.state : '',

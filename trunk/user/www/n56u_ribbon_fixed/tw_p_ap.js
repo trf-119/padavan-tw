@@ -43,7 +43,7 @@ function ap_render() {
 /* ---------- 结论 ---------- */
 function ap_conclusion(role) {
 	var U = TW, l = ap_list(), kids = l.filter(function (a) { return a.role != 'router'; }), bad = kids.filter(ap_issue), me = ap_self(), is;
-	if (NV.reverted == '1') return U.conclusion({ state: 'warn', title: '已自动改回原本的设置', sub: '刚才的切换 5 分钟内连不到主路由器。常见原因是密码错、信号太弱或网线没接好。<a href="tw_uplink.asp">再试一次</a>' });
+	if (NV.reverted == '1') return U.conclusion({ state: 'warn', title: '已自动改回原本的设置', sub: '刚才的切换 5 分钟内连不到主路由器。常见原因是密码错、信号太弱或网线没接好。<a href="uplink.asp">再试一次</a>' });
 	if (role != 'router') {
 		is = ap_issue(me);
 		if (is) return U.conclusion({ state: is.s, title: is.t, sub: U.esc(is.d) });
@@ -65,24 +65,24 @@ function ap_uplink() {
 	h += '</ul>';
 	if (mode != 'wire' && AP.r.cands && AP.r.cands.length) h += '<details><summary class="tw-small">可以接的 AP（' + AP.r.cands.length + '）</summary><ul class="tw-ap-devs">' + AP.r.cands.map(function (c, i) {
 		var s = U.signal(c.rssi); return '<li><span>' + (i + 1) + '. ' + U.esc(c.name) + '（' + c.band + 'G）</span><span class="' + (c.inet ? 'tw-muted' : 'tw-v-bad') + '">' + (c.inet ? '有网络' : '没有网络，略过') + '</span><span class="tw-v-' + s.state + '">' + s.label + '</span></li>'; }).join('') + '</ul></details>';
-	h += '<div class="tw-actions">' + U.button('改接法或换 Wi-Fi', { href: 'tw_uplink.asp', small: true }) + '</div>';
+	h += '<div class="tw-actions">' + U.button('改接法或换 Wi-Fi', { href: 'uplink.asp', small: true }) + '</div>';
 	return U.card({ id: 'uplink', title: '怎么接回主路由器', body: h });
 }
 function ap_this(role) {
 	var U = TW;
-	return '<div class="tw-grid-2">' + U.card({ title: 'Wi-Fi', body: '<dl class="tw-kv"><dt>名称</dt><dd>' + U.esc(NV.rt_ssid) + '</dd><dt>漫游</dt><dd>' + ((ap_self() || {}).same_ssid === false ? '名称跟主路由器不同，不会自动换' : '跟主路由器同名，会自动换') + '</dd></dl><div class="tw-actions">' + U.button('修改 Wi-Fi', { href: 'tw_wifi.asp', small: true }) + '</div>' }) +
+	return '<div class="tw-grid-2">' + U.card({ title: 'Wi-Fi', body: '<dl class="tw-kv"><dt>名称</dt><dd>' + U.esc(NV.rt_ssid) + '</dd><dt>漫游</dt><dd>' + ((ap_self() || {}).same_ssid === false ? '名称跟主路由器不同，不会自动换' : '跟主路由器同名，会自动换') + '</dd></dl><div class="tw-actions">' + U.button('修改 Wi-Fi', { href: 'wifi.asp', small: true }) + '</div>' }) +
 		U.card({ title: '这台', body: '<p class="tw-small tw-muted">上网、防火墙、连接端口转送、DNS（含智能 DNS）都由主路由器负责，这台已禁用。设置还在，改回主路由器就会恢复。</p><div class="tw-actions">' +
-			U.button('系统与更新', { href: 'tw_system.asp', small: true }) + U.button('重启', { small: true, onclick: 'TW.rebootRouter()' }) + U.button('改回主路由器', { small: true, onclick: 'ap_to_router()' }) + '</div>' }) + '</div>';
+			U.button('系统与更新', { href: 'system.asp', small: true }) + U.button('重启', { small: true, onclick: 'TW.rebootRouter()' }) + U.button('改回主路由器', { small: true, onclick: 'ap_to_router()' }) + '</div>' }) + '</div>';
 }
 function ap_roles(role) {
 	var U = TW;
 	return '<div class="tw-options" role="group" aria-label="这台的角色">' + ['router', 'wire', 'wifi'].map(function (k) {
 		var o = AP_ROLE[k], on = k == role;
-		return '<button type="button" class="tw-option" aria-pressed="' + on + '"' + (on ? '' : ' onclick="location.href=\'tw_uplink.asp#' + (k == 'wire' ? 'both' : k) + '\'"') + '><span class="tw-option-title"><span class="tw-inline">' + U.icon(o.ico, 18) + o.t + '</span>' + (on ? U.chip('info', '目前') : '') + '</span><span class="tw-option-desc">' + o.d + '</span></button>';
+		return '<button type="button" class="tw-option" aria-pressed="' + on + '"' + (on ? '' : ' onclick="location.href=\'uplink.asp#' + (k == 'wire' ? 'both' : k) + '\'"') + '><span class="tw-option-title"><span class="tw-inline">' + U.icon(o.ico, 18) + o.t + '</span>' + (on ? U.chip('info', '目前') : '') + '</span><span class="tw-option-desc">' + o.d + '</span></button>';
 	}).join('') + '</div>';
 }
 
-/* ---------- 切换角色：变成 AP 在 tw_uplink.asp；改回主路由器在这里 ---------- */
+/* ---------- 切换角色：变成 AP 在 uplink.asp；改回主路由器在这里 ---------- */
 function ap_to_router() {
 	var U = TW;
 	U.dialog({ title: '改回主路由器？', body: '<p><b>先拔掉接到其他路由器的线</b>，避免两台都在分配 IP。</p>', ok: '改回主路由器',

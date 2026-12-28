@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-<title><#Web_Title#> - 设备</title>
+<title><#Web_Title#> - Mihomo</title>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="-1">
@@ -19,26 +19,29 @@
 <script type="text/javascript" src="/qrcode.js"></script>
 <script type="text/javascript" src="/tw_ui.js"></script>
 <script>
-/* padavan：设备：谁在用网络？某台怎么了？（docs/HANDOFF-UI.md 5.5） */
+/* padavan：Mihomo 透明代理控制台 */
 <% login_state_hook(); %>
 var NV = {
-	lan_ip: "<% nvram_get_x("", "lan_ipaddr"); %>",
-	lan_mask: "<% nvram_get_x("", "lan_netmask"); %>",
-	dhcp_start: "<% nvram_get_x("", "dhcp_start"); %>",
-	dhcp_end: "<% nvram_get_x("", "dhcp_end"); %>",
-	dhcp_static: "<% nvram_get_x("", "dhcp_static_x"); %>",
-	dhcp_num: "<% nvram_get_x("", "dhcp_staticnum_x"); %>",
-	mf_mode: "<% nvram_get_x("", "macfilter_enable_x"); %>",
-	mf_num: "<% nvram_get_x("", "macfilter_num_x"); %>",
-	pause_until: "<% nvram_get_x("", "tw_pause_until"); %>"
+	productid: "<% nvram_get_x("", "productid"); %>",
+	firmver: "<% nvram_get_x("", "firmver_sub"); %>",
+	http_user: "<% nvram_get_x("", "http_username"); %>",
+	tz: "<% nvram_get_x("", "time_zone"); %>",
+	ntp0: "<% nvram_get_x("", "ntp_server0"); %>",
+	ntp1: "<% nvram_get_x("", "ntp_server1"); %>",
+	rb_on: "<% nvram_get_x("", "reboot_schedule_enable"); %>",
+	rb: "<% nvram_get_x("", "reboot_schedule"); %>",
+	led: "<% nvram_get_x("", "front_led_all"); %>",
+	zram: "<% nvram_get_x("", "tw_zram"); %>",
+	zram_st: "<% nvram_get_x("", "tw_zram_st"); %>",
+	lang: "<% nvram_get_x("", "preferred_lang"); %>",
+	lan_ip: "<% nvram_get_x("", "lan_ipaddr"); %>"
 };
-var MDHCP = [<% get_nvram_list("LANHostConfig", "ManualDHCPList"); %>];
-var MFLIST = [<% get_nvram_list("FirewallConfig", "MFList"); %>];
+var LANG_OPTS = `<% shown_language_option(); %>`;
 </script>
-<script type="text/javascript" src="/tw_p_devices.js"></script>
+<script type="text/javascript" src="/tw_p_mihomo.js"></script>
 </head>
 
-<body onload="TW.start('devices', page_init);" onunLoad="return unload_body();">
+<body onload="TW.start('mihomo', page_init);" onunLoad="return unload_body();">
 <div class="wrapper">
 	<div class="container-fluid" style="padding-right: 0px">
 		<div class="row-fluid">
@@ -49,7 +52,7 @@ var MFLIST = [<% get_nvram_list("FirewallConfig", "MFList"); %>];
 	<div id="Loading" class="popup_bg"></div>
 	<iframe name="hidden_frame" id="hidden_frame" src="" width="0" height="0" frameborder="0"></iframe>
 	<form method="post" name="form" id="ruleForm" action="/start_apply.htm" target="hidden_frame" onsubmit="return false;">
-	<input type="hidden" name="current_page" value="tw_devices.asp">
+	<input type="hidden" name="current_page" value="system.asp">
 	<div class="container-fluid">
 		<div class="row-fluid">
 			<div class="span3">

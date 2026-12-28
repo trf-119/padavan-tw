@@ -61,8 +61,8 @@ function page_init() {
 	var h = TW.pageHead({ title: 'Mihomo 透明代理', sub: '星渠 Padavan · 作者 Niku · Mihomo Meta 局域网透明代理控制台',
 		actions: '<button type="button" class="tw-btn tw-btn-sm" onclick="mh_refresh(true)">刷新状态</button>' });
 	h += '<section class="tw-card mh-guide-card"><div class="tw-card-head"><h2>透明代理怎么工作</h2></div><div class="tw-card-body">' +
-		'<div class="mh-flow"><div><span class="mh-flow-ico">'+TW.icon('devices',18)+'</span><b>你的设备</b><small>小米 Wi‑Fi / LAN</small></div><i>→</i>' +
-		'<div><span class="mh-flow-ico">'+TW.icon('router',18)+'</span><b>小米网关</b><small>自动接管</small></div><i>→</i>' +
+		'<div class="mh-flow"><div><span class="mh-flow-ico">'+TW.icon('devices',18)+'</span><b>你的设备</b><small>Wi‑Fi / 有线 LAN</small></div><i>→</i>' +
+		'<div><span class="mh-flow-ico">'+TW.icon('router',18)+'</span><b>路由器网关</b><small>自动接管</small></div><i>→</i>' +
 		'<div class="on"><span class="mh-flow-ico">'+TW.icon('globe',18)+'</span><b>Mihomo</b><small>智能分流</small></div><i>→</i>' +
 		'<div><span class="mh-flow-ico">'+TW.icon('link',18)+'</span><b>互联网</b><small>自动选路</small></div></div>' +
 		'<details class="mh-tech"><summary>端口、内核与运行配置</summary><dl class="tw-kv"><dt>透明代理端口</dt><dd>TCP 7892</dd><dt>DNS 监听</dt><dd>UDP/TCP 7874（Fake-IP）</dd><dt>控制接口</dt><dd>' + TW.esc(location.hostname) + ':9091</dd><dt>内核文件</dt><dd>/media/mtd_rwfs/mihomo</dd><dt>运行配置</dt><dd>/media/mtd_rwfs/mihomo-config.yaml</dd></dl></details></div></section>';
@@ -237,10 +237,10 @@ function mh_render_groups(p) {
 			opts += '<option value="' + TW.esc(n) + '" data-label="' + TW.esc(label) + '"' + (n === g.now ? ' selected' : '') + '>' + TW.esc(label) + '</option>';
 		});
 		var open = i === 0 ? ' open' : '';
-		var row = '<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin:10px 0"><select id="mh-sel-' + i + '" style="width:100%;min-width:0">' + opts + '</select>' +
-			'<div style="white-space:nowrap"><button type="button" class="tw-btn tw-btn-sm" onclick="mh_switch(' + i + ')">切换</button> ' +
-			'<button type="button" class="tw-btn tw-btn-sm" onclick="mh_delay(' + i + ')">测延迟</button> ' +
-			'<button type="button" class="tw-btn tw-btn-sm" id="mh-delay-all-' + i + '" onclick="mh_delay_all(' + i + ',false)">全部测延迟</button> ' +
+		var row = '<div class="mh-node-row"><select id="mh-sel-' + i + '" style="width:100%;min-width:0">' + opts + '</select>' +
+			'<div class="mh-node-actions"><button type="button" class="tw-btn tw-btn-sm" onclick="mh_switch(' + i + ')">切换</button>' +
+			'<button type="button" class="tw-btn tw-btn-sm" onclick="mh_delay(' + i + ')">测延迟</button>' +
+			'<button type="button" class="tw-btn tw-btn-sm" id="mh-delay-all-' + i + '" onclick="mh_delay_all(' + i + ',false)">全部测延迟</button>' +
 			'<button type="button" class="tw-btn tw-btn-sm tw-btn-primary" id="mh-auto-' + i + '" onclick="mh_delay_all(' + i + ',true)">自动选最快</button></div></div>' +
 			'<div class="tw-small tw-muted">当前：<b>' + TW.esc(g.now || '--') + '</b>　延迟：<span id="mh-lat-' + i + '">--</span>　<span id="mh-delay-all-status-' + i + '"></span></div>';
 		if (i === 0) h += '<div style="margin-bottom:12px">' + row + '</div>';

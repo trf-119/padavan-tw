@@ -25,7 +25,7 @@ function page_init() {
 	UL.pin = '';
 	UL.same = !cur || cur == NV.rt_ssid;
 	if (cur) UL.pick = cur;
-	U.mount('<a class="tw-ap-back" href="tw_ap.asp">' + U.icon('chevron', 16) + (NV.sw_mode == '3' ? '这台 AP' : '多台 AP') + '</a>' +
+	U.mount('<a class="tw-ap-back" href="ap.asp">' + U.icon('chevron', 16) + (NV.sw_mode == '3' ? '这台 AP' : '多台 AP') + '</a>' +
 		U.pageHead({ title: '接回主路由器', sub: NV.sw_mode == '3' ? '改这台 AP 的接法' : '把这台变成 AP，跟主路由器用同一个网络' }) +
 		'<div id="ul-now"></div><div id="ul-body" class="tw-page"></div>');
 	ul_render();
@@ -106,7 +106,7 @@ function ul_render() {
 	h += U.card({ title: '2. 选主路由器的 Wi-Fi', bodyId: 'ul-pick', body: '' });
 	h += U.card({ title: '3. 这台 AP 的名字', body: '<div class="tw-field"><label for="ul-name">放在哪里就叫什幺，拓扑图上比较好认</label><input type="text" id="ul-name" maxlength="16" value="' + U.esc(UL.name) + '" placeholder="例如：客厅">' +
 		'<div class="tw-ap-sug">' + ['客厅', '主卧', '二楼', '书房', '顶楼'].map(function (n) { return '<button type="button" class="tw-btn tw-btn-sm" onclick="TW.$(\'ul-name\').value=\'' + n + '\'">' + n + '</button>'; }).join('') + '</div></div>' });
-	h += '<div id="ul-err" role="alert"></div><div class="tw-actions tw-ap-foot">' + U.button('取消', { href: 'tw_ap.asp' }) + U.button('应用', { primary: true, onclick: 'ul_apply()' }) + '</div>';
+	h += '<div id="ul-err" role="alert"></div><div class="tw-actions tw-ap-foot">' + U.button('取消', { href: 'ap.asp' }) + U.button('应用', { primary: true, onclick: 'ul_apply()' }) + '</div>';
 	U.set('ul-body', h);
 	ul_draw();
 }
@@ -223,5 +223,5 @@ function ul_send(f, ap, ssid) {
 	U.set('ul-body', U.card({ title: ap ? '正在换成新的接法' : '正在变成 AP', body: U.stateBox('loading', ap ? '约 30 秒' : '重启中，约 2 分钟') + (ap ? '<p>这页没有自动更新的话，重新连上「<b>' + U.esc(ssid) + '</b>」再打开后台。</p>' :
 		'<h3 style="margin-top:16px">接下来怎么找到这台</h3><ol class="tw-ap-next"><li>手机或电脑连上 <b>' + U.esc(ssid) + '</b></li><li>打开<b>任何一台</b> padavan 的后台，拓扑图上会出现这台，点它就能进后台</li><li>这是第一台的话：到主路由器的设备清单找「' + U.esc(NV.name) + '」的 IP</li></ol>' +
 		'<p class="tw-help">5 分钟后还是找不到，这台会自动改回原本的设置，用 http://' + U.esc(NV.lan_ip) + ' 进来。</p>') }));
-	if (ap) setTimeout(function () { location.href = 'tw_ap.asp'; }, 45000);
+	if (ap) setTimeout(function () { location.href = 'ap.asp'; }, 45000);
 }

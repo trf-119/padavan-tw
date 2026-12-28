@@ -152,7 +152,7 @@ function in_isp_body() {
 	return '<div class="tw-options" role="group" aria-label="连接方式">' + IN_ISP.map(function (o) {
 		return '<button type="button" class="tw-option" id="in-isp-' + o.id + '" aria-pressed="false" onclick="in_isp_pick(\'' + o.id + '\');in_isp_show()">' +
 			'<span class="tw-option-title">' + U.esc(o.title) + '<span id="in-chip-' + o.id + '"></span></span><span class="tw-option-desc">' + U.esc(o.desc) + '</span></button>';
-	}).join('') + '<a class="tw-option" href="tw_ap.asp"><span class="tw-option-title">AP 模式' + (NV.sw_mode == '3' ? ' ' + U.chip('info', '目前') : '') + '</span><span class="tw-option-desc">这台接在主路由器下面，只负责 Wi-Fi 和网口</span></a>' +
+	}).join('') + '<a class="tw-option" href="ap.asp"><span class="tw-option-title">AP 模式' + (NV.sw_mode == '3' ? ' ' + U.chip('info', '目前') : '') + '</span><span class="tw-option-desc">这台接在主路由器下面，只负责 Wi-Fi 和网口</span></a>' +
 		'</div><div id="in-isp-form" style="display:grid;gap:12px;margin-top:12px"></div>';
 }
 /* 目前是哪一个：手机 USB 打开但没插手机时，实际上是网线在用 */
@@ -284,7 +284,7 @@ function in_dns(r) {
 	}
 	if (r.partial && on) h += '<div class="tw-partial">' + U.icon('info', 14) + '<span>' + (r.running ? '智能 DNS 的统计暂时读不到（可能正在重新启动），稍后刷新。' : '智能 DNS 没有运行，没有上游状态。') + '</span></div>';
 	if (r.queries != null) h += '<div class="tw-small tw-muted">今天 ' + U.num(r.queries) + ' 次查询、拦截 ' + U.num(r.blocked) + ' 次、切换 CDN ' + U.num(r.cdn_rewrites) + ' 次' + (r.chained ? '；跟主路由器的智能 DNS 级联中' : '') + '</div>';
-	h += '<div class="tw-actions">' + U.button('应用', { primary: true, onclick: 'in_dns_apply()' }) + U.button('智能 DNS 完整设置', { small: true, ghost: true, href: 'tw_kuroshio.asp' }) + '</div>';
+	h += '<div class="tw-actions">' + U.button('应用', { primary: true, onclick: 'in_dns_apply()' }) + U.button('智能 DNS 完整设置', { small: true, ghost: true, href: 'kuroshio.asp' }) + '</div>';
 	U.set('in-dns', h);
 }
 function in_dns_apply() {
@@ -307,7 +307,7 @@ function in_more_card() {
 			'手机、电脑这时通常仍优先走 IPv4，NAT66 主要让只有 IPv6 的服务也连得到。拿到真正的前缀后会自动禁用。</div>' +
 			'<div class="tw-actions">' + U.button('应用', { small: true, onclick: 'in_nat66_apply()' }) + '</div><dl class="tw-kv">';
 	}
-	b += '<dt>数据包排序</dt><dd>游戏、通话、网页点击这类小数据包先走，大量下载照跑 · <a href="tw_sqm.asp">设置</a></dd>';
+	b += '<dt>数据包排序</dt><dd>游戏、通话、网页点击这类小数据包先走，大量下载照跑 · <a href="sqm.asp">设置</a></dd>';
 	b +=
 		'<dt>MAC 地址</dt><dd>运营商绑定网卡地址时，可以在 <a href="Advanced_WAN_Content.asp">原始 WAN 设置</a> 拷贝电脑的 MAC</dd></dl>';
 	return U.card({ id: 'ipv6', title: 'IPv6 与其他', body: b });

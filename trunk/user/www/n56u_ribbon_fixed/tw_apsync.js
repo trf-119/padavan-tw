@@ -47,7 +47,7 @@ function as_card(role) {
 		h = kids.length ? '<ul class="tw-ap-up">' + kids.map(function (m) { var a = ap_by(m.id), t = AS_ST[m.state] || AS_ST.off; return '<li><span class="tw-ap-up-t"><b>' + U.esc(a ? ap_name(a) : m.id) + '</b></span>' + U.chip(t[0], t[1]) + '</li>'; }).join('') + '</ul>'
 			: '<p class="tw-muted">还没有 AP 加入。</p>';
 		h += s.pairing > 0 ? '<div class="tw-note tw-s-info">正在等 AP 加入，还有 ' + Math.ceil(s.pairing / 60) + ' 分钟。到那台的「多台 AP」页，按「跟着来源」。</div>' : '';
-		h += '<div class="tw-actions">' + (s.pairing > 0 ? '' : U.button('让新的 AP 加入', { small: true, primary: !kids.length, onclick: 'as_pair()' })) + U.button('改名称或密码', { small: true, href: 'tw_wifi.asp' }) + U.button('停止同步', { small: true, onclick: 'as_stop()' }) + '</div>';
+		h += '<div class="tw-actions">' + (s.pairing > 0 ? '' : U.button('让新的 AP 加入', { small: true, primary: !kids.length, onclick: 'as_pair()' })) + U.button('改名称或密码', { small: true, href: 'wifi.asp' }) + U.button('停止同步', { small: true, onclick: 'as_stop()' }) + '</div>';
 		return U.card({ id: 'sync', title: 'Wi-Fi 同步', body: '<p>这台是来源。改这台的名称或密码，其他台会自动跟着改。</p>' + h });
 	}
 	if (s.mode == 'follow') {

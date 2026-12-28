@@ -8,13 +8,13 @@ function pl_has(fn) {
 function page_init() {
 	var U = TW;
 	var catalog = [
-		{ id: 'mihomo', name: 'Mihomo', icon: 'globe', cat: '代理与分流', desc: '透明代理、规则分流、订阅更新和节点切换。', page: 'tw_mihomo.asp', ok: !!PL_SECRET },
-		{ id: 'sqm', name: '流量管理（SQM）', icon: 'gauge', cat: '网络优化', desc: '智能队列与拥塞控制，降低游戏、通话在满载时的延迟。', page: 'tw_sqm.asp', ok: pl_has('found_app_sqm') },
-		{ id: 'kuroshio', name: '智能 DNS', icon: 'dns', cat: '网络安全', desc: '本地 DNS 缓存、恶意域名拦截、运营商线路优化。', page: 'tw_kuroshio.asp', ok: pl_has('found_app_kuroshio') },
+		{ id: 'mihomo', name: 'Mihomo', icon: 'globe', cat: '代理与分流', desc: '透明代理、规则分流、订阅更新和节点切换。', page: 'mihomo.asp', ok: !!PL_SECRET },
+		{ id: 'sqm', name: '流量管理（SQM）', icon: 'gauge', cat: '网络优化', desc: '智能队列与拥塞控制，降低游戏、通话在满载时的延迟。', page: 'sqm.asp', ok: pl_has('found_app_sqm') },
+		{ id: 'kuroshio', name: '智能 DNS', icon: 'dns', cat: '网络安全', desc: '本地 DNS 缓存、恶意域名拦截、运营商线路优化。', page: 'kuroshio.asp', ok: pl_has('found_app_kuroshio') },
 		{ id: 'adguard', name: 'AdGuard Home', icon: 'remote', cat: '网络安全', desc: '全网广告与跟踪域名过滤，带独立管理面板。', page: 'Advanced_adguardhome.asp', ok: pl_has('found_app_adguardhome') },
 		{ id: 'adbyby', name: '广告过滤大师', icon: 'remote', cat: '网络安全', desc: '过滤视频广告、弹窗和恶意网站规则。', page: 'Advanced_adbyby.asp', ok: pl_has('found_app_adbyby') },
 		{ id: 'ss', name: 'Shadowsocks', icon: 'globe', cat: '代理与分流', desc: '固件原有的 Shadowsocks 客户端；Mihomo 为当前的透明代理入口。', page: 'Shadowsocks.asp', ok: pl_has('found_app_shadowsocks') },
-		{ id: 'wg', name: 'WireGuard', icon: 'remote', cat: '远程接入', desc: '轻量 VPN，外出时可安全访问家里局域网。', page: 'tw_remote.asp', ok: pl_has('found_app_wireguard') },
+		{ id: 'wg', name: 'WireGuard', icon: 'remote', cat: '远程接入', desc: '轻量 VPN，外出时可安全访问家里局域网。', page: 'remote.asp', ok: pl_has('found_app_wireguard') },
 		{ id: 'zt', name: 'ZeroTier', icon: 'link', cat: '远程接入', desc: '把路由器加入虚拟局域网，实现远程组网。', page: 'Advanced_zerotier.asp', ok: pl_has('found_app_zerotier') },
 		{ id: 'ddnsto', name: 'DDNSTO', icon: 'link', cat: '远程接入', desc: '内网穿透，远程访问路由器或家庭服务。', page: 'Advanced_ddnsto.asp', ok: pl_has('found_app_ddnsto') },
 		{ id: 'frp', name: 'FRP 内网穿透', icon: 'link', cat: '远程接入', desc: '把内网服务映射到具有公网 IP 的服务器。', page: 'Advanced_frp.asp', ok: pl_has('found_app_frp') },

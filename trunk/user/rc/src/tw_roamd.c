@@ -2629,18 +2629,18 @@ write_devices(void)
 				if (wall - h->disc[j].ts < 86400)
 					today++;
 			if (cnt >= 2 && sum / cnt <= -75) {
-				fprintf(fp, "{\"title\":\"信号偏弱（最近 2 小时平均 %d dBm）\",\"detail\":\"%s\",\"action\":\"看 Wi-Fi 设置\",\"href\":\"tw_wifi.asp#roam\"}",
+				fprintf(fp, "{\"title\":\"信号偏弱（最近 2 小时平均 %d dBm）\",\"detail\":\"%s\",\"action\":\"看 Wi-Fi 设置\",\"href\":\"wifi.asp#roam\"}",
 					sum / cnt, g_peer_count(mono_sec()) ? "家里有其他 AP：可以把漫游中控改成建议模式，支持 11v 的设备会被建议换到比较近的 AP。" :
-					"把路由器放高、放在比较中间的位置，或在信号弱的地方加一台 padavan-tw AP（同名同密码）。");
+					"把路由器放高、放在比较中间的位置，或在信号弱的地方加一台星渠 Padavan AP（同名同密码）。");
 				first = 0;
 			}
 			if (today >= 3) {
-				fprintf(fp, "%s{\"title\":\"今天断线 %d 次\",\"detail\":\"常在信号弱的地方断线时，先改善信号；旧设备看到 802.11r 连不上时，请改连 IoT 网络。\",\"action\":\"看 Wi-Fi 设置\",\"href\":\"tw_wifi.asp\"}",
+				fprintf(fp, "%s{\"title\":\"今天断线 %d 次\",\"detail\":\"常在信号弱的地方断线时，先改善信号；旧设备看到 802.11r 连不上时，请改连 IoT 网络。\",\"action\":\"看 Wi-Fi 设置\",\"href\":\"wifi.asp\"}",
 					first ? "" : ",", today);
 				first = 0;
 			}
 			if (c && !c->missing && !c->guest && c->band == 2 && seen5_ago(h->mac, mono_sec()) >= 0 && c->ema >= -55) {
-				fprintf(fp, "%s{\"title\":\"可以用 5G\",\"detail\":\"这台设备连过 5G，现在在 2.4G 而且信号很好（%d dBm）；5G 通常快很多。建议模式会自动建议它回 5G。\",\"action\":\"看漫游设置\",\"href\":\"tw_wifi.asp#roam\"}",
+				fprintf(fp, "%s{\"title\":\"可以用 5G\",\"detail\":\"这台设备连过 5G，现在在 2.4G 而且信号很好（%d dBm）；5G 通常快很多。建议模式会自动建议它回 5G。\",\"action\":\"看漫游设置\",\"href\":\"wifi.asp#roam\"}",
 					first ? "" : ",", c->ema);
 				first = 0;
 			}
@@ -2718,7 +2718,7 @@ write_status(long now)
 				client_name(p->cli[j].mac, name, sizeof(name)), band_str(p->cli[j].band), p->cli[j].rssi);
 	}
 	if (!n)
-		fprintf(fp, "  （没有找到；其他 AP 也要是 padavan-tw 并打开漫游中控）\n");
+		fprintf(fp, "  （没有找到；其他 AP 也要是星渠 Padavan 并打开漫游中控）\n");
 
 	n = 0;
 	for (i = 0; i < TWR_SEEN5_MAX; i++)

@@ -3,22 +3,22 @@ var HM = { health: null, open: null, tick: 0, cpuHist: [], routerHist: [] };
 
 function page_init() {
 	var U = TW;
-	var actions = U.button('一键诊断', { primary: true, icon: 'search', onclick: "location.href='tw_diag.asp?run=1'" }) +
+	var actions = U.button('一键诊断', { primary: true, icon: 'search', onclick: "location.href='diag.asp?run=1'" }) +
 		U.button('分享 Wi-Fi', { icon: 'qr', onclick: 'hm_share()' }) +
 		U.button('重新连接', { icon: 'restart', onclick: 'TW.wanReconnect()', title: '重新连接互联网' });
 	var h = U.pageHead({ title: '网络总览', sub: '<span id="hm-sub">' + U.esc(U.unent(NV.productid)) + '</span>', actions: actions });
 	h += '<section class="tw-card" id="hm-health" aria-label="网络健康状态">' + U.stateBox('loading') + '</section>';
 	h += '<div id="hm-notices"></div><div id="hm-ap" hidden></div>';
 	/* 先回答“能不能上网、哪些设备在线、Wi-Fi 是否正常”，路由器底层指标放在后面。 */
-	var internetCard = U.card({ id: 'hm-internet-card', title: '实时流量与近 30 分钟趋势', extra: '<a href="tw_internet.asp">连接设置</a>', bodyId: 'hm-wan', body: U.stateBox('loading') });
-	var devicesCard = U.card({ title: '在线设备', extra: '<a href="tw_devices.asp">查看全部</a>', bodyId: 'hm-dev', body: U.stateBox('loading') });
-	var routerCard = U.card({ id: 'hm-router-card', title: '路由器负载', extra: '<a href="tw_system.asp">系统信息</a>', bodyId: 'hm-router', body: U.stateBox('loading') });
+	var internetCard = U.card({ id: 'hm-internet-card', title: '实时流量与近 30 分钟趋势', extra: '<a href="internet.asp">连接设置</a>', bodyId: 'hm-wan', body: U.stateBox('loading') });
+	var devicesCard = U.card({ title: '在线设备', extra: '<a href="devices.asp">查看全部</a>', bodyId: 'hm-dev', body: U.stateBox('loading') });
+	var routerCard = U.card({ id: 'hm-router-card', title: '路由器负载', extra: '<a href="system.asp">系统信息</a>', bodyId: 'hm-router', body: U.stateBox('loading') });
 	/* 一屏式仪表盘：压缩卡片高度并以三列瀑布流排列，趋势、流量、Wi‑Fi、设备、负载、DNS 同屏可见。 */
 	/* 第一行路由器负载独立全宽；第二行实时流量趋势 + 在线设备。DNS、Wi‑Fi、网络质量嵌入顶部健康卡。 */
 	h += '<div class="hm-dashboard hm-router-row">' + routerCard + '</div>';
 	h += '<div class="hm-dashboard hm-trends-row">' + internetCard + devicesCard + '</div>';
 	/* 外出连回家：只有开着 WireGuard 服务器时才显示 */
-	if (hm_vpn_on()) h += U.card({ title: '外出连回家', extra: '<a href="tw_remote.asp#vpn">管理 VPN</a>', bodyId: 'hm-vpn', body: U.stateBox('loading') });
+	if (hm_vpn_on()) h += U.card({ title: '外出连回家', extra: '<a href="remote.asp#vpn">管理 VPN</a>', bodyId: 'hm-vpn', body: U.stateBox('loading') });
 	U.mount(h);
 	AP.draw = hm_ap;
 
@@ -38,28 +38,27 @@ function hm_ap() {
 	var U = TW, e = U.$('hm-ap'), n = ap_list().length;
 	e.hidden = n < 2;
 	if (n < 2) return;
-	U.set('hm-ap', U.card({ title: '家里的 AP', extra: '<a href="tw_ap.asp">管理</a>', cls: 'tw-ap-mapcard', body: ap_map() + '<div id="ap-detail">' + ap_detail() + '</div>' }));
+	U.set('hm-ap', U.card({ title: '家里的 AP', extra: '<a href="ap.asp">管理</a>', cls: 'tw-ap-mapcard', body: ap_map() + '<div id="ap-detail">' + ap_detail() + '</div>' }));
 }
 
 /* ---------- 健康路径 ---------- */
 var HM_SEG_ICON = { device: 'devices', wifi: 'wifi', router: 'router', isp: 'isp', internet: 'globe', dns: 'dns' };
 /* 健康路径每一段「查看详情」带去的地方（状态正常、没有建议动作时也要有路可走） */
-var HM_SEG_GO = { device: ['tw_devices.asp', '查看设备清单'], wifi: ['tw_wifi.asp#channel', '查看 Wi-Fi 频道与干扰'], router: ['#hm-router-card', '查看路由器负载'],
-	isp: ['tw_internet.asp#isp', '查看连接方式'], internet: ['tw_diag.asp#latency', '查看延迟与丢包记录'], dns: ['tw_internet.asp#dns', '查看 DNS 设置'] };
+var HM_SEG_GO = { device: ['devices.asp', '查看设备清单'], wifi: ['wifi.asp#channel', '查看 Wi-Fi 频道与干扰'], router: ['#hm-router-card', '查看路由器负载'],
+	isp: ['internet.asp#isp', '查看连接方式'], internet: ['diag.asp#latency', '查看延迟与丢包记录'], dns: ['internet.asp#dns', '查看 DNS 设置'] };
 function hm_health(r) {
 	var U = TW, g = U.guard(r);
 	if (g) { U.set('hm-health', g); return; }
 	HM.health = r;
 	var h = '';
 	/* 一眼看懂：把最重要的四个结论做成可视化状态块，点一下进入对应详情。 */
-	var segs = {}, glance = [['internet', '上网', 'tw_internet.asp'], ['wifi', 'Wi-Fi', 'tw_wifi.asp'], ['device', '在线设备', 'tw_devices.asp'], ['router', '路由器', 'tw_system.asp']];
+	var segs = {}, glance = [['internet', '上网', 'internet.asp'], ['wifi', 'Wi-Fi', 'wifi.asp'], ['device', '在线设备', 'devices.asp'], ['router', '路由器', 'system.asp']];
 	(r.segments || []).forEach(function (s) { segs[s.id] = s; });
 	h += '<div class="hm-glance" aria-label="关键状态速览">' + glance.filter(function (g) { return segs[g[0]]; }).map(function (g) {
 		var s = segs[g[0]], ico = { ok: 'check', warn: 'alert', bad: 'alert', unknown: 'info', off: 'info' }[s.state] || 'info';
 		return '<a class="hm-glance-item tw-s-' + s.state + '" href="' + g[2] + '"><span class="hm-glance-icon">' + U.icon(ico, 18) + '</span><span class="hm-glance-text"><span class="hm-glance-label">' + g[1] + ' · ' + U.esc(U.STATE_LABEL[s.state] || s.state) + '</span><b>' + U.esc(s.label) + '</b><small>' + U.esc(s.summary) + '</small></span></a>';
 	}).join('') + '</div>';
-	h += '<div class="hm-inline-status"><div class="hm-dns-inline" id="hm-dns-inline"><span class="tw-chip info">DNS</span><span class="tw-small tw-muted">正在读取 DNS 状态…</span></div><div id="hm-wifi-inline" class="hm-wifi-inline"><span class="tw-chip info">Wi‑Fi</span><span class="tw-small tw-muted">正在读取 Wi‑Fi 状态…</span></div></div>';
-	h += '<div id="hm-quality-inline" class="hm-quality-inline"><span class="tw-chip info">网络质量</span><span class="tw-small tw-muted">正在读取延迟数据…</span></div>';
+	h += '<div class="hm-inline-status"><div class="hm-dns-inline" id="hm-dns-inline"><span class="tw-chip info">DNS</span><span class="tw-small tw-muted">正在读取 DNS 状态…</span></div><div id="hm-wifi-inline" class="hm-wifi-inline"><span class="tw-chip info">Wi‑Fi</span><span class="tw-small tw-muted">正在读取 Wi‑Fi 状态…</span></div><div id="hm-quality-inline" class="hm-quality-inline"><span class="tw-chip info">网络质量</span><span class="tw-small tw-muted">正在读取延迟数据…</span></div></div>';
 	U.set('hm-health', h);
 	if (HM.dns) hm_dns(HM.dns);
 	if (HM.wifi) hm_wifi(HM.wifi);
@@ -117,10 +116,10 @@ function hm_wan_now(r) {
 	HM.wan = r;
 	if (HM.dns) hm_dns(HM.dns);
 	var down = U.fmtRate(r.rx_kbps), up = U.fmtRate(r.tx_kbps);
-	var sqm = (typeof found_app_sqm == 'function' && found_app_sqm()) ? 'tw_sqm.asp#sq-status-card' : '';
+	var sqm = (typeof found_app_sqm == 'function' && found_app_sqm()) ? 'sqm.asp#sq-status-card' : '';
 	var h = '';
 	if (!r.connected) {
-		h += '<div class="tw-note tw-s-bad"><b>互联网没有连接。</b>' + U.esc(r.last_error || '') + ' <a href="tw_internet.asp">检查连接设置</a></div>';
+		h += '<div class="tw-note tw-s-bad"><b>互联网没有连接。</b>' + U.esc(r.last_error || '') + ' <a href="internet.asp">检查连接设置</a></div>';
 	}
 	var planRef = function (kbps, plan) {
 		if (!plan || kbps == null) return '';
@@ -133,9 +132,9 @@ function hm_wan_now(r) {
 	var L = HM_LAT;
 	if (L && L.available !== false && !L.warming_up && L.current_ms != null) {
 		var st = L.current_ms > L.baseline_ms * 3 + 20 ? 'bad' : (L.current_ms > L.baseline_ms * 1.8 + 10 ? 'warn' : '');
-		h += U.metric({ label: '当前延迟', value: U.num(L.current_ms), unit: 'ms', state: st, href: 'tw_diag.asp#latency', ref: '平常 ' + U.num(L.baseline_ms) + ' ms' + (L.loss_pct ? '、丢包 ' + L.loss_pct + ' %' : '') });
+		h += U.metric({ label: '当前延迟', value: U.num(L.current_ms), unit: 'ms', state: st, href: 'diag.asp#latency', ref: '平常 ' + U.num(L.baseline_ms) + ' ms' + (L.loss_pct ? '、丢包 ' + L.loss_pct + ' %' : '') });
 	} else {
-		h += U.metric({ label: '当前延迟', value: '--', href: 'tw_diag.asp#latency', ref: L && L.warming_up ? '数据收集中' : L && L.available !== false ? '连不到检测目标' : (L && L.reason == 'disabled' ? '延迟监测已关闭' : '这个固件没有延迟监测') });
+		h += U.metric({ label: '当前延迟', value: '--', href: 'diag.asp#latency', ref: L && L.warming_up ? '数据收集中' : L && L.available !== false ? '连不到检测目标' : (L && L.reason == 'disabled' ? '延迟监测已关闭' : '这个固件没有延迟监测') });
 	}
 	h += '</div>';
 	/* 第一行右侧趋势卡：实时值在上，24 小时上下行趋势在下。 */
@@ -220,9 +219,9 @@ function hm_devices(r) {
 	on.sort(function (a, b) { return rank(a) - rank(b); });
 	var wifi = on.filter(function (d) { return d.conn == 'wifi' || d.conn == 'guest'; }).length;
 	var h = '<div class="tw-grid-metrics">' +
-		U.metric({ label: '在线', value: on.length, unit: '台', href: 'tw_devices.asp' }) +
-		U.metric({ label: 'Wi-Fi', value: wifi, unit: '台', href: 'tw_devices.asp?filter=wifi' }) +
-		U.metric({ label: r.partial ? '有线/暂离' : '有线', value: on.length - wifi, unit: '台', href: 'tw_devices.asp?filter=wired' }) + '</div>';
+		U.metric({ label: '在线', value: on.length, unit: '台', href: 'devices.asp' }) +
+		U.metric({ label: 'Wi-Fi', value: wifi, unit: '台', href: 'devices.asp?filter=wifi' }) +
+		U.metric({ label: r.partial ? '有线/暂离' : '有线', value: on.length - wifi, unit: '台', href: 'devices.asp?filter=wired' }) + '</div>';
 	h += '<div class="hm-dev-list">' + on.slice(0, 3).map(hm_dev_row).join('') + '</div>';
 	U.set('hm-dev', h);
 }
@@ -235,7 +234,7 @@ function hm_dev_row(d) {
 	if (d.signal_dbm != null) sub.push(d.signal_dbm + ' dBm');
 	if (d.ip) sub.push(d.ip);
 	var st = d.conn == 'wired' ? U.chip('ok', '有线') : (d.signal_dbm != null ? U.chip(sg.state, '信号' + sg.label) : '');
-	return '<a class="tw-notice" style="background:none;padding:8px 0;border-top:1px solid var(--line);border-radius:0" href="tw_devices.asp?mac=' + encodeURIComponent(d.mac) + '">' +
+	return '<a class="tw-notice" style="background:none;padding:8px 0;border-top:1px solid var(--line);border-radius:0" href="devices.asp?mac=' + encodeURIComponent(d.mac) + '">' +
 		'<span class="tw-dev-ico">' + U.brandIcon(d.brand, HM_TYPE_ICON[d.type] || 'other') + '</span>' +
 		'<span class="tw-notice-text"><span class="tw-notice-title">' + U.esc(d.name || d.hostname || U.maskMac(d.mac)) + '</span><span class="tw-notice-ev tw-num">' + U.esc(sub.join(' · ')) + '</span></span>' + st + '</a>';
 }
@@ -269,7 +268,7 @@ function hm_dns(r) {
 		'<div class="hm-dns-row"><span>服务器</span><b title="' + U.esc(servers) + '">' + U.esc(servers) + '</b></div></div>' +
 		'<div class="hm-dns-side"><div class="hm-dns-latency"><small>' + latLabel + '</small><b>' + latHtml + '</b></div>' +
 		'<div class="hm-dns-buttons"><button type="button" class="tw-btn tw-btn-sm" id="hm-dns-test" onclick="hm_dns_test()">测试</button>' +
-		U.button('设置', { small: true, href: 'tw_internet.asp#dns' }) + '</div></div></div>';
+		U.button('设置', { small: true, href: 'internet.asp#dns' }) + '</div></div></div>';
 	if (r.queries != null) {
 		h += '<div class="tw-small tw-muted">今日查询 ' + U.num(r.queries) + ' 次 · 拦截广告与追踪 ' + U.num(r.blocked) + ' 次' + (r.cdn_rewrites ? ' · CDN 优化 ' + U.num(r.cdn_rewrites) + ' 次' : '') + '</div>';
 	} else if (r.enabled) {
@@ -305,14 +304,14 @@ function hm_vpn(r) {
 			'<div class="tw-partial">' + U.icon('info', 14) + '<span>读不到谁正在连接（VPN 状态数据暂时无响应）</span></div>';
 	} else if (r.running === false) {
 		h = '<div class="tw-inline">' + U.dot('bad') + '<b>VPN 服务器没有在运行</b></div>' +
-			'<div class="tw-small">设置是打开的，但启动失败。<a href="tw_remote.asp#vpn">查看</a></div>';
+			'<div class="tw-small">设置是打开的，但启动失败。<a href="remote.asp#vpn">查看</a></div>';
 	} else {
 		var now = Date.now() / 1000;
 		var on = r.peers.filter(function (p) { return p.last_handshake_ts && now - p.last_handshake_ts < 180; });
 		h = '<div class="tw-inline">' + U.dot(on.length ? 'ok' : 'off') + '<b>' + (on.length ? on.length + ' 台设备连接中' : '目前没有设备连接') + '</b>' +
 			'<span class="tw-small tw-muted">共 ' + r.peers.length + ' 台</span></div>';
 		if (on.length) h += '<div class="tw-small">' + on.slice(0, 3).map(function (p) { return U.esc(p.name); }).join('、') + (on.length > 3 ? ' 等' : '') + '</div>';
-		else if (!r.peers.length) h += '<div class="tw-small tw-muted">还没有设备。<a href="tw_remote.asp#vpn">添加手机或笔记本</a></div>';
+		else if (!r.peers.length) h += '<div class="tw-small tw-muted">还没有设备。<a href="remote.asp#vpn">添加手机或笔记本</a></div>';
 		else {
 			var last = r.peers.reduce(function (a, p) { return p.last_handshake_ts > (a ? a.last_handshake_ts : 0) ? p : a; }, null);
 			h += '<div class="tw-small tw-muted">' + (last ? '最近一次：' + U.esc(last.name) + '（' + U.esc(U.fmtAgo(last.last_handshake_ts)) + '）' : '还没有设备连接过') + '</div>';
@@ -328,6 +327,6 @@ function hm_share() {
 	var body = '<div class="tw-share">' + U.qrSvg(U.wifiQrText(ssid, psk, auth)) +
 		'<div class="tw-share-info"><div class="tw-small tw-muted">用手机相机扫描 QR 码就能连接</div>' +
 		U.copyField(ssid, '名称') + (psk && auth != 'open' ? U.copyField(psk, '密码', true) : '<div class="tw-small">这个网络没有密码</div>') +
-		'<a class="tw-small" href="tw_wifi.asp#guest">旧设备连不上？开 IoT 网络</a></div></div>';
+		'<a class="tw-small" href="wifi.asp#guest">旧设备连不上？开 IoT 网络</a></div></div>';
 	U.dialog({ title: '分享 Wi-Fi', body: body, ok: '完成', cancel: false });
 }

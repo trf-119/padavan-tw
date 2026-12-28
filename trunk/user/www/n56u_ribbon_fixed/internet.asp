@@ -94,7 +94,7 @@ var NV = {
 	<div id="Loading" class="popup_bg"></div>
 	<iframe name="hidden_frame" id="hidden_frame" src="" width="0" height="0" frameborder="0"></iframe>
 	<form method="post" name="form" id="ruleForm" action="/start_apply.htm" target="hidden_frame" onsubmit="return false;">
-	<input type="hidden" name="current_page" value="tw_internet.asp">
+	<input type="hidden" name="current_page" value="internet.asp">
 	<div class="container-fluid">
 		<div class="row-fluid">
 			<div class="span3">

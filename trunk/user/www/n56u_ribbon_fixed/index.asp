@@ -24,7 +24,7 @@ var flag = '<% get_parameter("flag"); %>';
 if (flag != '')
 	location.replace('Main_NetMap.asp?flag=' + encodeURIComponent(flag));
 else if ('<% nvram_get_x("", "sw_mode"); %>' == '3')
-	location.replace('tw_ap.asp');	/* AP 模式的首页 */
+	location.replace('ap.asp');	/* AP 模式的首页 */
 
 <% login_state_hook(); %>
 var NV = {

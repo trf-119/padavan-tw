@@ -25,7 +25,7 @@ function sy_fw_card() {
 	var U = TW;
 	return U.card({ id: 'firmware', title: '固件更新', body: '<dl class="tw-kv"><dt>目前版本</dt><dd>' + U.esc(U.unent(NV.firmver)) + '</dd><dt>已运行</dt><dd id="sy-uptime">--</dd></dl>' +
 		'<div id="sy-fw"></div><div class="tw-actions">' + U.button('检查更新', { icon: 'search', id: 'sy-fw-btn', onclick: 'sy_fw_check()' }) +
-		U.button('选择文件更新', { icon: 'upload', href: 'tw_firmware.asp' }) + '</div>' +
+		U.button('选择文件更新', { icon: 'upload', href: 'firmware.asp' }) + '</div>' +
 		'<div class="tw-small tw-muted">「检查更新」由这个浏览器向 GitHub 查询，路由器本身不需要连外。更新前请先备份设置。</div>' });
 }
 function sy_fw_show(r) {

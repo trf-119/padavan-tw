@@ -746,7 +746,7 @@ var KURO = (function () {
 		var st = statusLine;
 		var pro = isPro();
 		var seg = '<div class="tw-seg kr-mode" role="group" aria-label="接口模式"><button type="button" data-kact="mode" data-arg="simple" aria-pressed="' + !pro + '">简易</button><button type="button" data-kact="mode" data-arg="pro" aria-pressed="' + pro + '">专业</button></div>';
-		return U.pageHead({ crumbs: [{ label: '互联网', href: 'tw_internet.asp' }, { label: '智能 DNS' }], title: '智能 DNS', chip: st ? U.chip(st[1] == 'unknown' ? 'unknown' : st[1], st[0]) : '',
+		return U.pageHead({ crumbs: [{ label: '互联网', href: 'internet.asp' }, { label: '智能 DNS' }], title: '智能 DNS', chip: st ? U.chip(st[1] == 'unknown' ? 'unknown' : st[1], st[0]) : '',
 			sub: '中国内地 CDN 节点、每天挑最快且没有污染的上游、过滤广告与诈骗网站、加密 DNS。', actions: seg });
 	}
 	var statusLine = null;

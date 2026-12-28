@@ -954,7 +954,7 @@ a:focus:not(:focus-visible), button:focus:not(:focus-visible), label:focus:not(:
 .tw-adv-box[open] > summary::before { transform: rotate(45deg); }
 .tw-adv-body { padding: 4px 14px 16px; display: flex; flex-direction: column; gap: 14px; }
 
-/* ---------- 智能 DNS 子页组（tw_kuroshio.asp） ---------- */
+/* ---------- 智能 DNS 子页组（kuroshio.asp） ---------- */
 .kr-tabs { margin: 0 0 16px; border-bottom: 1px solid var(--line); overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .kr-tabs::-webkit-scrollbar { display: none; }
 .kr-tabs ul { display: flex; gap: 2px; margin: 0; padding: 0; list-style: none; white-space: nowrap; }
@@ -1141,7 +1141,7 @@ div.main_itoggle label.disabled span { background: var(--surface-2) !important; 
 /* 时:分 这类 2 位数小字段：上游写死 width: 20px，加上新样式的内距后几乎看不到数字（D3 实机，Wi-Fi 调度） */
 .tw-main input[type="text"]:is([maxlength="1"], [maxlength="2"]) { width: 52px !important; min-width: 52px; text-align: center; padding-left: 4px !important; padding-right: 4px !important; }
 
-/* ---------- 数据包排序（tw_sqm.asp） ---------- */
+/* ---------- 数据包排序（sqm.asp） ---------- */
 .sq-field { display: flex; flex-direction: column; gap: 8px; padding: 14px 0; border-top: 1px solid var(--line); }
 .tw-card-body > .sq-field:first-child, .tw-lead + .sq-field, .tw-adv-body > .sq-field:first-child { border-top: 0; padding-top: 4px; }
 .sq-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
@@ -1163,7 +1163,7 @@ div.main_itoggle label.disabled span { background: var(--surface-2) !important; 
 .tw-tier-t { font-weight: 600; }
 .tw-tier-sub { display: block; color: var(--muted); font-size: 13px; font-weight: 400; margin-top: 2px; }
 
-/* ---------- 多台 AP（tw_ap.asp） ---------- */
+/* ---------- 多台 AP（ap.asp） ---------- */
 .tw-ap-mapcard { padding: 0; overflow: hidden; gap: 0 !important; }
 .tw-ap-mapcard > * { margin-bottom: 0; }
 .tw-ap-mapcard > .tw-card-head { padding: 20px 20px 0; margin: 0; }
@@ -1888,6 +1888,12 @@ body, body.body_iframe {
 .mh-auto-fields label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--muted); min-width: 0; }
 .mh-auto-fields select { width: 100%; min-width: 0; height: 32px; margin: 0; padding: 0 24px 0 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--input-bg,var(--surface-2)); color: var(--text); }
 .mh-auto-fields .tw-btn { margin-left: 0; height: 32px; width: auto; min-width: 78px; }
+.mh-node-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; margin: 10px 0; }
+.mh-node-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+@media (max-width: 760px) {
+  .mh-node-row { grid-template-columns: 1fr; }
+  .mh-node-actions { justify-content: flex-start; }
+}
 @media (max-width: 700px) {
   .mh-auto-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mh-auto-fields .tw-btn { grid-column: 1 / -1; width: 100%; }
@@ -2060,8 +2066,69 @@ body, body.body_iframe {
   .hm-quality-values { order: 4; flex-basis: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* 总览健康卡去除结论标题后：四项速览全宽置顶，DNS 与 Wi-Fi 等宽并排，网络质量通栏。 */
+/* 星渠总览定稿：健康卡两行紧凑布局；路由器负载四项等宽；底部趋势卡按内容自然等高，不再强行拉长。 */
 #hm-health { display: flex; flex-direction: column; align-items: stretch; grid-template-columns: none; gap: 8px; padding: 10px 14px; }
-#hm-health > .hm-glance { grid-column: auto; grid-row: auto; width: 100%; }
-#hm-health > .hm-inline-status,
-#hm-health > .hm-quality-inline { grid-column: auto; grid-row: auto; width: 100%; }
+#hm-health > .hm-glance { grid-column: auto; grid-row: auto; width: 100%; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+#hm-health .hm-glance-item { align-items: center; padding: 8px 10px; }
+#hm-health .hm-glance-icon { width: 32px; height: 32px; }
+#hm-health .hm-glance-text { gap: 1px; }
+#hm-health .hm-glance-text b { font-size: 14px; line-height: 1.3; }
+#hm-health .hm-glance-text small { font-size: 12px; line-height: 1.35; }
+#hm-health > .hm-inline-status { grid-column: auto; grid-row: auto; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr); gap: 8px; align-items: stretch; }
+.hm-inline-status .hm-dns-inline, .hm-inline-status .hm-wifi-inline, .hm-inline-status .hm-quality-inline { grid-column: auto; grid-row: auto; width: 100%; min-width: 0; }
+.hm-inline-status .hm-dns-inline, .hm-inline-status .hm-quality-inline { display: flex; }
+.hm-inline-status .hm-dns-embedded, .hm-inline-status .hm-wifi-embedded, .hm-inline-status .hm-quality-embedded { height: 100%; width: 100%; box-sizing: border-box; }
+
+/* DNS 瓦片：在三分之一栏宽内保持“状态、方式、服务器、延迟、操作”完整可读。 */
+.hm-dns-embedded { gap: 8px; padding: 7px 9px; }
+.hm-dns-inline-title { height: 24px; padding: 0 8px; }
+.hm-dns-embedded .hm-dns-layout { grid-template-columns: minmax(0, 1fr) auto; gap: 3px 7px; }
+.hm-dns-embedded .hm-dns-primary { gap: 1px; }
+.hm-dns-embedded .hm-dns-primary .tw-inline { font-size: 13px; line-height: 1.35; }
+.hm-dns-embedded .hm-dns-row { grid-template-columns: 48px minmax(0, 1fr); gap: 4px; font-size: 11px; line-height: 1.35; }
+.hm-dns-embedded .hm-dns-side { flex-direction: column; align-items: flex-end; justify-content: center; gap: 4px; }
+.hm-dns-embedded .hm-dns-latency { text-align: right; }
+.hm-dns-embedded .hm-dns-latency b { font-size: 17px; }
+.hm-dns-embedded .hm-dns-buttons { gap: 4px; }
+.hm-dns-embedded .hm-dns-buttons .tw-btn-sm { min-height: 25px; padding: 0 7px; }
+
+/* Wi‑Fi 瓦片与 DNS 等宽，频段信息居中。 */
+.hm-wifi-embedded { gap: 7px; padding: 7px 9px; min-height: 0; }
+.hm-wifi-inline-title { height: 24px; padding: 0 7px; }
+.hm-wifi-bands { gap: 5px; }
+.hm-wifi-band { padding: 3px 6px; }
+
+/* 网络质量瓦片：标题、状态、丢包在上，四个目标延迟在下，避免被宽卡片拉散。 */
+.hm-quality-embedded { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 4px 8px; padding: 7px 9px; }
+.hm-quality-title { grid-column: 1; grid-row: 1; height: 24px; padding: 0 8px; }
+.hm-quality-state { grid-column: 2; grid-row: 1; }
+.hm-quality-loss { grid-column: 3; grid-row: 1; justify-self: end; }
+.hm-quality-values { grid-column: 1 / -1; grid-row: 2; width: 100%; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.hm-quality-item { padding: 3px 6px; }
+
+/* 路由器负载：CPU、内存趋势与连接数、温度四项等宽，两个趋势图使用相同高度。 */
+#hm-router-card > .tw-card-body > .tw-grid-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 8px; }
+#hm-router-card .tw-metric { min-width: 0; padding: 9px 11px; }
+#hm-router-card > .tw-card-body .tw-metric .tw-spark { height: 25px; margin-top: 2px; }
+#hm-router-card .tw-metric-ref { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 不再把底部两张卡强行拉满整屏高度：内容决定合理高度，两张卡只保持彼此等高。 */
+.tw-page:has(.hm-dashboard) { min-height: 0; }
+.hm-dashboard.hm-router-row, .hm-dashboard.hm-trends-row { flex: 0 0 auto; min-height: 0; margin-bottom: 0; }
+.hm-dashboard > .tw-card { height: auto; }
+
+@media (max-width: 1180px) and (min-width: 801px) {
+  #hm-health > .hm-inline-status { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #hm-health .hm-quality-inline { grid-column: 1 / -1 !important; }
+}
+@media (max-width: 1150px) {
+  #hm-router-card > .tw-card-body > .tw-grid-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 900px) {
+  #hm-health > .hm-inline-status { grid-template-columns: 1fr; }
+  #hm-health .hm-quality-inline { grid-column: auto !important; }
+}
+@media (max-width: 800px) {
+  #hm-health > .hm-glance { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hm-quality-values { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

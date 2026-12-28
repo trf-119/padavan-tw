@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-<title><#Web_Title#> - 接回主路由器</title>
+<title><#Web_Title#> - 诊断</title>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="-1">
@@ -16,30 +16,28 @@
 <script type="text/javascript" src="/state.js"></script>
 <script type="text/javascript" src="/general.js"></script>
 <script type="text/javascript" src="/popup.js"></script>
+<script type="text/javascript" src="/qrcode.js"></script>
 <script type="text/javascript" src="/tw_ui.js"></script>
 <script>
-/* padavan：接回主路由器（docs/MULTI-AP.md） */
+/* padavan：诊断：哪里出问题？怎么办？（docs/HANDOFF-UI.md 5.5） */
 <% login_state_hook(); %>
 var NV = {
-	sw_mode: "<% nvram_get_x("", "sw_mode"); %>",
-	uplink: "<% nvram_get_x("", "tw_uplink"); %>",
-	wl_mode: "<% nvram_get_x("", "wl_mode_x"); %>",
-	rt_mode: "<% nvram_get_x("", "rt_mode_x"); %>",
+	productid: "<% nvram_get_x("", "productid"); %>",
+	firmver: "<% nvram_get_x("", "firmver_sub"); %>",
+	wan_proto: "<% nvram_get_x("", "wan_proto"); %>",
 	lan_ip: "<% nvram_get_x("", "lan_ipaddr"); %>",
-	rt_radio: "<% nvram_get_x("", "rt_radio_x"); %>",
-	wl_radio: "<% nvram_get_x("", "wl_radio_x"); %>",
-	name: "<% nvram_get_x("", "computer_name"); %>",
-	ap_name: decodeURIComponent("<% nvram_char_to_ascii("", "tw_ap_name"); %>"),
-	rt_ssid: decodeURIComponent("<% nvram_char_to_ascii("", "rt_ssid"); %>"),
-	rt_psk: decodeURIComponent("<% nvram_char_to_ascii("", "rt_wpa_psk"); %>"),
-	rt_sta: decodeURIComponent("<% nvram_char_to_ascii("", "rt_sta_ssid"); %>"),
-	wl_sta: decodeURIComponent("<% nvram_char_to_ascii("", "wl_sta_ssid"); %>")
+	lan_stp: "<% nvram_get_x("", "lan_stp"); %>",
+	wifi_bpdu: "<% nvram_get_x("", "tw_wifi_bpdu"); %>",
+	wifi_fast: "<% nvram_get_x("", "tw_wifi_fast"); %>",
+	wan_watch: "<% nvram_get_x("", "tw_wan_watch"); %>",
+	wan_watch_sec: "<% nvram_get_x("", "tw_wan_watch_sec"); %>",
+	sw_mode: "<% nvram_get_x("", "sw_mode"); %>"
 };
 </script>
-<script type="text/javascript" src="/tw_p_uplink.js"></script>
+<script type="text/javascript" src="/tw_p_diag.js"></script>
 </head>
 
-<body onload="TW.start('ap', page_init);" onunLoad="return unload_body();">
+<body onload="TW.start('diag', page_init);" onunLoad="return unload_body();">
 <div class="wrapper">
 	<div class="container-fluid" style="padding-right: 0px">
 		<div class="row-fluid">
@@ -50,7 +48,7 @@ var NV = {
 	<div id="Loading" class="popup_bg"></div>
 	<iframe name="hidden_frame" id="hidden_frame" src="" width="0" height="0" frameborder="0"></iframe>
 	<form method="post" name="form" id="ruleForm" action="/start_apply.htm" target="hidden_frame" onsubmit="return false;">
-	<input type="hidden" name="current_page" value="tw_uplink.asp">
+	<input type="hidden" name="current_page" value="diag.asp">
 	<div class="container-fluid">
 		<div class="row-fluid">
 			<div class="span3">

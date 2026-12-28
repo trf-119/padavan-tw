@@ -35,7 +35,7 @@ function Callback(){
 <body onLoad="Callback();">
 <% update_action(); %>
 
-<form method="post" name="redirectForm" action="/tw_firmware.asp" target="_self">
+<form method="post" name="redirectForm" action="/firmware.asp" target="_self">
 </form>
 
 </body>

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-<title><#Web_Title#> - 系统</title>
+<title><#Web_Title#> - 多台 AP</title>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="-1">
@@ -16,32 +16,28 @@
 <script type="text/javascript" src="/state.js"></script>
 <script type="text/javascript" src="/general.js"></script>
 <script type="text/javascript" src="/popup.js"></script>
-<script type="text/javascript" src="/qrcode.js"></script>
 <script type="text/javascript" src="/tw_ui.js"></script>
 <script>
-/* padavan：系统：路由器本身（docs/HANDOFF-UI.md 5.5） */
+/* padavan：多台 AP 与这台的角色（docs/MULTI-AP.md） */
 <% login_state_hook(); %>
 var NV = {
-	productid: "<% nvram_get_x("", "productid"); %>",
-	firmver: "<% nvram_get_x("", "firmver_sub"); %>",
-	http_user: "<% nvram_get_x("", "http_username"); %>",
-	tz: "<% nvram_get_x("", "time_zone"); %>",
-	ntp0: "<% nvram_get_x("", "ntp_server0"); %>",
-	ntp1: "<% nvram_get_x("", "ntp_server1"); %>",
-	rb_on: "<% nvram_get_x("", "reboot_schedule_enable"); %>",
-	rb: "<% nvram_get_x("", "reboot_schedule"); %>",
-	led: "<% nvram_get_x("", "front_led_all"); %>",
-	zram: "<% nvram_get_x("", "tw_zram"); %>",
-	zram_st: "<% nvram_get_x("", "tw_zram_st"); %>",
-	lang: "<% nvram_get_x("", "preferred_lang"); %>",
-	lan_ip: "<% nvram_get_x("", "lan_ipaddr"); %>"
+	sw_mode: "<% nvram_get_x("", "sw_mode"); %>",
+	uplink: "<% nvram_get_x("", "tw_uplink"); %>",
+	reverted: "<% nvram_get_x("", "tw_ap_reverted"); %>",
+	wl_mode: "<% nvram_get_x("", "wl_mode_x"); %>",
+	rt_mode: "<% nvram_get_x("", "rt_mode_x"); %>",
+	lan_ip: "<% nvram_get_x("", "lan_ipaddr"); %>",
+	name: "<% nvram_get_x("", "computer_name"); %>",
+	ap_name: decodeURIComponent("<% nvram_char_to_ascii("", "tw_ap_name"); %>"),
+	rt_ssid: decodeURIComponent("<% nvram_char_to_ascii("", "rt_ssid"); %>")
 };
-var LANG_OPTS = `<% shown_language_option(); %>`;
 </script>
-<script type="text/javascript" src="/tw_p_system.js"></script>
+<script type="text/javascript" src="/tw_apmap.js"></script>
+<script type="text/javascript" src="/tw_apsync.js"></script>
+<script type="text/javascript" src="/tw_p_ap.js"></script>
 </head>
 
-<body onload="TW.start('system', page_init);" onunLoad="return unload_body();">
+<body onload="TW.start('ap', page_init);" onunLoad="return unload_body();">
 <div class="wrapper">
 	<div class="container-fluid" style="padding-right: 0px">
 		<div class="row-fluid">
@@ -52,7 +48,7 @@ var LANG_OPTS = `<% shown_language_option(); %>`;
 	<div id="Loading" class="popup_bg"></div>
 	<iframe name="hidden_frame" id="hidden_frame" src="" width="0" height="0" frameborder="0"></iframe>
 	<form method="post" name="form" id="ruleForm" action="/start_apply.htm" target="hidden_frame" onsubmit="return false;">
-	<input type="hidden" name="current_page" value="tw_system.asp">
+	<input type="hidden" name="current_page" value="ap.asp">
 	<div class="container-fluid">
 		<div class="row-fluid">
 			<div class="span3">

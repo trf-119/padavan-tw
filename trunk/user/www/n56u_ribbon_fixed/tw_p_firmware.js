@@ -7,7 +7,7 @@ var FW = { f: null, ok: false, busy: false, t0: 0, up0: 0 };
 
 function page_init() {
 	var U = TW;
-	U.mount('<a class="tw-ap-back" href="tw_system.asp">' + U.icon('chevron', 16) + '系统</a>' + U.pageHead({ title: '固件更新', sub: U.esc(U.unent(NV.productid)) + ' · 目前是 ' + U.esc(U.unent(NV.firmver)) }) + '<div id="fw-body" class="tw-page"></div>');
+	U.mount('<a class="tw-ap-back" href="system.asp">' + U.icon('chevron', 16) + '系统</a>' + U.pageHead({ title: '固件更新', sub: U.esc(U.unent(NV.productid)) + ' · 目前是 ' + U.esc(U.unent(NV.firmver)) }) + '<div id="fw-body" class="tw-page"></div>');
 	fw_pick();
 	window.addEventListener('beforeunload', function (e) { if (FW.busy) { e.preventDefault(); e.returnValue = ''; } });
 }
@@ -20,7 +20,7 @@ function fw_pick() {
 		U.card({ title: '1. 选择固件文件', body: '<label class="tw-drop" id="fw-drop" for="fw-file">' + U.icon('upload', 28) + '<b>选择文件，或把文件拖到这里</b><span class="tw-small tw-muted">文件名像 padavan-' + U.esc(pid) + '-….trx</span><input type="file" id="fw-file" accept=".trx,.bin" onchange="fw_file(this.files[0])"></label>' +
 			'<div id="fw-info" role="status"></div><details><summary class="tw-small">还没有文件？</summary><p class="tw-small">到「系统」页按「检查更新」，或直接到 <a href="https://github.com/candy999/padavan-tw/releases/latest" target="_blank" rel="noopener">GitHub 发布页</a>下载文件名有 <b>' + U.esc(pid) + '</b> 的 .trx。下载的是 .zip 要先解压缩。</p></details>' }) +
 		U.card({ title: '2. 更新前', body: '<ul class="tw-ap-next"><li>设置会保留。保险起见先下载一份设置档</li><li>约 3～4 分钟不能上网，期间<b>不要关掉路由器的电源</b></li></ul><div class="tw-actions">' + U.button('下载设置档', { small: true, icon: 'download', href: 'Settings_' + pid + '.CFG' }) + '</div>' }) +
-		'<div class="tw-actions tw-ap-foot">' + U.button('取消', { href: 'tw_system.asp' }) + U.button('开始更新', { primary: true, id: 'fw-go', disabled: true, onclick: 'fw_go()' }) + '</div>');
+		'<div class="tw-actions tw-ap-foot">' + U.button('取消', { href: 'system.asp' }) + U.button('开始更新', { primary: true, id: 'fw-go', disabled: true, onclick: 'fw_go()' }) + '</div>');
 	var d = U.$('fw-drop');
 	['dragenter', 'dragover'].forEach(function (e) { d.addEventListener(e, function (x) { x.preventDefault(); d.classList.add('on'); }); });
 	['dragleave', 'drop'].forEach(function (e) { d.addEventListener(e, function (x) { x.preventDefault(); d.classList.remove('on'); }); });
@@ -76,7 +76,7 @@ function fw_get(u, ms) {
 }
 function fw_send() {
 	var d = new FormData(), x = new XMLHttpRequest();
-	d.append('current_page', 'tw_firmware.asp'); d.append('next_page', ''); d.append('action_mode', '');
+	d.append('current_page', 'firmware.asp'); d.append('next_page', ''); d.append('action_mode', '');
 	d.append('file', FW.f);
 	FW.busy = true;
 	if (typeof disableCheckChangedStatus == 'function') disableCheckChangedStatus();	/* 背景轮询会跟上传抢连接 */
@@ -110,7 +110,7 @@ function fw_wait() {
 		fw_get('/tw_api.asp?q=router', 5000).then(function (t) {
 			var up = JSON.parse(t).uptime_s;
 			if (up == null || up > (Date.now() - t0) / 1000) return again();
-			return fw_get('/tw_firmware.asp', 8000).then(function (h) {
+			return fw_get('/firmware.asp', 8000).then(function (h) {
 				var m = /firmver: "([^"]*)"/.exec(h), v = m ? TW.unent(m[1]) : '', old = TW.unent(NV.firmver);
 				if (!v) return again();
 				done = true; FW.busy = false;

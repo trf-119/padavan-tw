@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-<script>/* padavan：原本的网站地图由新的「高级设置」总表取代（同一份菜单数据、可搜索、手机可用） */ location.replace('/tw_advanced.asp');</script>
+<script>/* padavan：原本的网站地图由新的「高级设置」总表取代（同一份菜单数据、可搜索、手机可用） */ location.replace('/advanced.asp');</script>
 <title><#Web_Title#> - <#menu5_title#></title>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 <meta http-equiv="Pragma" content="no-cache">

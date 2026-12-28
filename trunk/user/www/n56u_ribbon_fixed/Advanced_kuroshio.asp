@@ -260,7 +260,7 @@ function done_validating(action){
 											<th>DNS 运营商</th>
 											<td>
 												<span id="kuro_provider"></span>
-												<div class="tw-hint">DDNS 与申请凭据都通过这家运营商改 DNS 记录。要换成 DuckDNS、Dynu、deSEC，或填它们的 token，请到<a href="tw_kuroshio.asp#settings">智能 DNS 设置页</a>的「域名与凭据」。</div>
+												<div class="tw-hint">DDNS 与申请凭据都通过这家运营商改 DNS 记录。要换成 DuckDNS、Dynu、deSEC，或填它们的 token，请到<a href="kuroshio.asp#settings">智能 DNS 设置页</a>的「域名与凭据」。</div>
 											</td>
 										</tr>
 										<tr id="row_cf_token">

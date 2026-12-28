@@ -326,7 +326,7 @@ function show_banner(L3){
 		bc += '</span>\n';
 		bc += '<span class="tw-top-sep tw-hide-sm"></span>\n';
 	}
-	bc += '<a class="tw-stat tw-firm tw-hide-sm" href="/tw_firmware.asp" title="'+tw_label('<#General_x_FirmwareVersion_itemname#>')+'"><span id="firmver" class="time"></span></a>\n';
+	bc += '<a class="tw-stat tw-firm tw-hide-sm" href="/firmware.asp" title="'+tw_label('<#General_x_FirmwareVersion_itemname#>')+'"><span id="firmver" class="time"></span></a>\n';
 	bc += '<button type="button" id="commit_btn" class="btn btn-mini" style="'+enabledBtnCommit+'" onclick="commit();" title="<#CTL_Commit#>">'+tw_icon('save', 16)+'<#CTL_Commit#></button>\n';
 	bc += '<button type="button" id="freememory_btn" class="tw-icon-btn tw-hide-sm" title="<#BTN_FREEMEMORY#>" aria-label="<#BTN_FREEMEMORY#>" onclick="freememory();">'+tw_icon('trash')+'</button>\n';
 	bc += '<button type="button" id="logout_btn" class="tw-icon-btn" title="<#t1Logout#>" aria-label="<#t1Logout#>" onclick="logout();">'+tw_icon('logout')+'</button>\n';
@@ -402,7 +402,7 @@ if (typeof found_app_kuroshio == "function" && found_app_kuroshio()){
 }
 tablink[4] = new Array("", "Advanced_BasicFirewall_Content.asp", "Advanced_Netfilter_Content.asp", "Advanced_URLFilter_Content.asp", "Advanced_MACFilter_Content.asp", "Advanced_Firewall_Content.asp");
 tablink[5] = new Array("", "Advanced_AiDisk_others.asp", "Advanced_AiDisk_samba.asp", "Advanced_AiDisk_ftp.asp", "Advanced_Modem_others.asp", "Advanced_Printer_others.asp");
-tablink[6] = new Array("", "Advanced_System_Content.asp", "Advanced_Services_Content.asp", "Advanced_OperationMode_Content.asp", "tw_firmware.asp", "Advanced_SettingBackup_Content.asp", "Advanced_Console_Content.asp");
+tablink[6] = new Array("", "Advanced_System_Content.asp", "Advanced_Services_Content.asp", "Advanced_OperationMode_Content.asp", "firmware.asp", "Advanced_SettingBackup_Content.asp", "Advanced_Console_Content.asp");
 tablink[7] = new Array("", "Advanced_Tweaks_Content.asp", "Advanced_Scripts_Content.asp", "Advanced_InetDetect_Content.asp");
 tablink[8] = new Array("", "Main_WStatus2g_Content.asp", "Main_WStatus_Content.asp", "", "", "", "", "", "", "", "");
 tablink[9] = new Array("", "Main_LogStatus_Content.asp", "Main_DHCPStatus_Content.asp", "Main_IPTStatus_Content.asp", "Main_RouteStatus_Content.asp", "Main_CTStatus_Content.asp");
@@ -427,7 +427,7 @@ if (found_app_adbyby()){
 	tablink[14] = (ad_array);
 }
 if (found_app_kuroshio()){
-	kuroshio_array = new Array("","tw_kuroshio.asp");
+	kuroshio_array = new Array("","kuroshio.asp");
 	tablink[15] = (kuroshio_array);
 }else if (found_app_smartdns()){
 	smartdns_array = new Array("","Advanced_smartdns.asp");
@@ -731,24 +731,24 @@ function tw_menu_icon(cls){
 /* padavan：新的主菜单（8 项）。新页面调用 tw_show_menu(id)，上游页面由 show_menu() 标成「高级设置」 */
 var tw_nav_items = [
 	['home', 'index.asp', '总览', 'home'],
-	['devices', 'tw_devices.asp', '设备', 'devices'],
-	['wifi', 'tw_wifi.asp', 'Wi-Fi', 'wifi'],
-	['ap', 'tw_ap.asp', '多台 AP', 'router'],
-	['internet', 'tw_internet.asp', '互联网', 'globe'],
-	['remote', 'tw_remote.asp', '远程与分享', 'vpn'],
-	['plugins', 'tw_plugins.asp', '插件中心', 'plugin'],
-	['mihomo', 'tw_mihomo.asp', 'Mihomo', 'globe'],
-	['diag', 'tw_diag.asp', '诊断', 'search'],
-	['system', 'tw_system.asp', '系统', 'gear'],
-	['adv', 'tw_advanced.asp', '高级设置', 'sliders']
+	['devices', 'devices.asp', '设备', 'devices'],
+	['wifi', 'wifi.asp', 'Wi-Fi', 'wifi'],
+	['ap', 'ap.asp', '多台 AP', 'router'],
+	['internet', 'internet.asp', '互联网', 'globe'],
+	['remote', 'remote.asp', '远程与分享', 'vpn'],
+	['plugins', 'plugins.asp', '插件中心', 'plugin'],
+	['mihomo', 'mihomo.asp', 'Mihomo', 'globe'],
+	['diag', 'diag.asp', '诊断', 'search'],
+	['system', 'system.asp', '系统', 'gear'],
+	['adv', 'advanced.asp', '高级设置', 'sliders']
 ];
 /* 有编 SQM 时，「流量管理」放在「远程与分享」后面（原规划带宽管理的位置） */
 if (typeof found_app_sqm == 'function' && found_app_sqm())
-	tw_nav_items.splice(6, 0, ['sqm', 'tw_sqm.asp', '流量管理', 'gauge']);
+	tw_nav_items.splice(6, 0, ['sqm', 'sqm.asp', '流量管理', 'gauge']);
 
 /* AP 模式：上网、分享、流量、设备都由主路由器负责，菜单只留用得到的；首页就是「这台 AP」 */
 if (sw_mode == '3')
-	tw_nav_items = [['ap', 'tw_ap.asp', '这台 AP', 'router'], ['wifi', 'tw_wifi.asp', 'Wi-Fi', 'wifi'], ['system', 'tw_system.asp', '系统', 'gear'], ['adv', 'tw_advanced.asp', '高级设置', 'sliders']];
+	tw_nav_items = [['ap', 'ap.asp', '这台 AP', 'router'], ['wifi', 'wifi.asp', 'Wi-Fi', 'wifi'], ['system', 'system.asp', '系统', 'gear'], ['adv', 'advanced.asp', '高级设置', 'sliders']];
 
 function tw_nav_code(active){
 	var h = '';
@@ -823,11 +823,11 @@ function show_top_status(){
 
 /* padavan：顶部列的 Wi-Fi／访客按钮改到新的 Wi-Fi 页（原始页面在「高级设置」） */
 function go_setting(band){
-	location.href = "tw_wifi.asp";
+	location.href = "wifi.asp";
 }
 
 function go_wguest(band){
-	location.href = "tw_wifi.asp#guest";
+	location.href = "wifi.asp#guest";
 }
 
 function show_time(){
@@ -1731,12 +1731,12 @@ function tw_tabbar(){
 	/* 手机底部分页：总览、设备、Wi-Fi、诊断、更多（HANDOFF 5.4） */
 	var tabs = [
 		['index.asp', 'home', '总览'],
-		['tw_devices.asp', 'devices', '设备'],
-		['tw_wifi.asp', 'wifi', 'Wi-Fi'],
-		['tw_diag.asp', 'search', '诊断']
+		['devices.asp', 'devices', '设备'],
+		['wifi.asp', 'wifi', 'Wi-Fi'],
+		['diag.asp', 'search', '诊断']
 	];
 	if (sw_mode == '3')
-		tabs = [['tw_ap.asp', 'router', '这台 AP'], ['tw_wifi.asp', 'wifi', 'Wi-Fi'], ['tw_system.asp', 'gear', '系统']];
+		tabs = [['ap.asp', 'router', '这台 AP'], ['wifi.asp', 'wifi', 'Wi-Fi'], ['system.asp', 'gear', '系统']];
 	var h = '', inTabs = false;
 	for (var i = 0; i < tabs.length; i++) {
 		var on = (here == tabs[i][0]);

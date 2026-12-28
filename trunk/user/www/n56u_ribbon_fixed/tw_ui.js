@@ -738,7 +738,7 @@ var TW = (function () {
 					list.push({
 						mac: mac,
 						name: (st && st.name) || model || (vendor ? vendor + '设备' : '') || '',
-						hostname: rawHost, model: model, vendor: vendor, brand: brand, custom_name: !!(st && st.name),
+						hostname: neutralHost(rawHost), model: model, vendor: vendor, brand: brand, custom_name: !!(st && st.name),
 						type: guessType(c[2], c[3]),
 						conn: w2 ? (w2[5] ? 'guest' : 'wifi') : rssi != null ? 'wifi' : 'wired_guess',	/* 驱动表里没有的分不出有线或刚离开 Wi-Fi */
 						band: w2 ? (w2[0] == 5 ? '5' : '2.4') : null, ap: null,
@@ -871,27 +871,38 @@ var TW = (function () {
 		if (!s || /^\*+$/.test(s)) return '';
 		var alias = {
 			'hop-al00': '华为 Pura X Max 手机',
-			'mi-wifispeaker0798': '小米小爱音箱',
+			'mi-wifispeaker0798': '智能音箱',
 			'xiaovv-camera-q2lite': '小值 Q2 Lite 摄像机',
 			'redmagic-11-series': '红魔 11 系列手机',
-			'xiaomi-17-pro-max': '小米 17 Pro Max 手机',
+			'xiaomi-17-pro-max': '17 Pro Max 手机',
 			'vivo-s30-pro-mini': 'vivo S30 Pro mini 手机',
 			't1_pro': 'T1 Pro 智能设备',
 			'mcl-switch-1k_mibt2970': 'MCL 智能开关 1K',
 			'iphone': '苹果 iPhone 手机',
 			'ipad': '苹果 iPad 平板',
-			'mitv': '小米电视'
+			'mitv': '智能电视'
 		};
 		if (alias[s.toLowerCase()]) return alias[s.toLowerCase()];
 		var m = s.match(/^HUAWEI[_-](.+?)(?:[-_][0-9a-f]{8,})?$/i);
 		if (m) return '华为 ' + m[1].replace(/[_\-]+/g, ' ').replace(/\b([a-z])/g, function (x) { return x.toUpperCase(); });
 		m = s.match(/^(.+?)[_-]miio\d+$/i);
 		if (m && alias[m[1].toLowerCase()]) return alias[m[1].toLowerCase()];
-		if (/^mi-wifispeaker/i.test(s)) return '小米小爱音箱';
+		if (/^mi-wifispeaker/i.test(s)) return '智能音箱';
+		if (/^mitv/i.test(s)) return '智能电视';
+		m = s.match(/^(?:xiaomi|redmi)[-_](.+)$/i);
+		if (m) return m[1].replace(/[_\-]+/g, ' ');
+		if (/^mi[-_]/i.test(s)) return s.replace(/^mi[-_]+/i, '').replace(/[_\-]+/g, ' ') || '智能设备';
+		if (/小米/.test(s)) return s.replace(/小米/g, '').trim() || '智能设备';
 		return s.replace(/[_-]miio\d+$/i, '').replace(/_/g, ' ');
 	}
+	/* 设备名称、主机名展示时去掉品牌字样，型号和类型信息仍保留。 */
+	function neutralHost(h) {
+		var s = String(h || '').replace(/小米/g, '').replace(/xiaomi|redmi/ig, '').replace(/^mi[-_]+/i, '').replace(/^mitv/i, 'tv');
+		s = s.replace(/^[-_.\s]+|[-_.\s]+$/g, '').replace(/[-_]+/g, ' ');
+		return s;
+	}
 	var OUI_VENDOR = {
-		'009EC8': '小米', '2072A9': '小米', '68ABBC': '小米', '88287D': '小米', 'D4EEDE': '小米', '3CCD57': '小米',
+		'009EC8': '通用', '2072A9': '通用', '68ABBC': '通用', '88287D': '通用', 'D4EEDE': '通用', '3CCD57': '通用',
 		'D8F15C': '华为', 'F4DBE6': 'vivo', '103F44': 'OPPO', 'B0C4E7': '荣耀'
 	};
 	function vendorName(mac) {
@@ -911,7 +922,7 @@ var TW = (function () {
 	}
 	function brandIcon(brand, type) {
 		var brandSvg = {
-			xiaomi: '<svg class="tw-vendor-ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#FF6900"/><text x="12" y="16.2" text-anchor="middle" font-family="Arial,sans-serif" font-size="11.5" font-weight="800" fill="#fff">mi</text></svg>',
+			xiaomi: '<svg class="tw-vendor-ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#FF6900"/><path d="M7.2 17v-6.1c0-1.9 1.2-3.2 3.1-3.2h3.4c1.9 0 3.1 1.3 3.1 3.2V17" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="13.3" r="1.6" fill="#fff"/></svg>',
 			huawei: '<svg class="tw-vendor-ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#D71920"/><text x="12" y="14.7" text-anchor="middle" font-family="Arial,sans-serif" font-size="5.1" font-weight="800" letter-spacing=".15" fill="#fff">HUAWEI</text></svg>',
 			vivo: '<svg class="tw-vendor-ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#1769E8"/><text x="12" y="15.6" text-anchor="middle" font-family="Arial,sans-serif" font-size="8.7" font-weight="800" fill="#fff">vivo</text></svg>',
 			redmagic: '<svg class="tw-vendor-ico" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="rmg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#E6002E"/><stop offset="1" stop-color="#760018"/></linearGradient></defs><rect width="24" height="24" rx="6" fill="#111827"/><path d="M14.8 3.8 7.3 13h4.1l-1.5 7.2 7.9-10.1h-4.4z" fill="url(#rmg)"/></svg>',
@@ -942,12 +953,12 @@ var TW = (function () {
 		seg.push({ id: 'device', label: '设备', state: weak.length ? 'warn' : 'ok',
 			summary: weak.length ? weak.length + ' 台 Wi-Fi 信号弱' : (dev.devices || []).filter(function (d) { return d.online; }).length + ' 台在线',
 			evidence: weak.length ? weak.map(function (d) { return (d.name || d.mac) + ' ' + d.signal_dbm + ' dBm'; }).join('、') : '',
-			actions: weak.length ? [{ label: '查看设备', href: 'tw_devices.asp?filter=weak' }] : [] });
+			actions: weak.length ? [{ label: '查看设备', href: 'devices.asp?filter=weak' }] : [] });
 		var radioOn = wifi.radio['2.4'] || wifi.radio['5'];
 		seg.push({ id: 'wifi', label: 'Wi-Fi', state: radioOn ? 'ok' : 'warn',
 			summary: radioOn ? wl.length + ' 台连接中' : 'Wi-Fi 已关闭',
 			evidence: '频道：2.4G ' + (wifi.channel['2.4'] == '0' ? '自动' : wifi.channel['2.4']) + '、5G ' + (wifi.channel['5'] == '0' ? '自动' : wifi.channel['5']) + '（邻近干扰：到 Wi-Fi 页按「扫描附近的 Wi-Fi」）',
-			actions: [{ label: 'Wi-Fi 设置', href: 'tw_wifi.asp' }] });
+			actions: [{ label: 'Wi-Fi 设置', href: 'wifi.asp' }] });
 		var rs = 'ok', rsum = (router.cpu_pct == null ? '' : 'CPU ' + router.cpu_pct + ' %、') + '内存 ' + (router.mem_used_pct == null ? '--' : router.mem_used_pct) + ' %';
 		if (router.cpu_pct > 90 || router.mem_used_pct > 90) rs = 'warn';
 		var ct = router.conntrack_count && router.conntrack_max ? router.conntrack_count / router.conntrack_max : 0;
@@ -956,7 +967,7 @@ var TW = (function () {
 		seg.push({ id: 'isp', label: '运营商', state: wan.connected ? 'ok' : 'bad',
 			summary: wan.connected ? '已连接 ' + fmtDur(wan.uptime_s) : '没有连接',
 			evidence: (wan.proto_label || '') + (wan.ip4 ? ' · ' + wan.ip4 : '') + (wan.ether ? ' · 网线 ' + wan.ether : ''),
-			actions: wan.connected ? [] : [{ label: '检查互联网设置', href: 'tw_internet.asp' }] });
+			actions: wan.connected ? [] : [{ label: '检查互联网设置', href: 'internet.asp' }] });
 		/* 延迟与丢包：tw-stats 每 10 秒检测一次（/tw_api.asp?q=latency），门槛跟总览的延迟卡一样 */
 		var ist = wan.connected ? wan.internet : 'bad', iev;
 		if (lat && lat.available !== false && !lat.warming_up && lat.current_ms != null) {
@@ -965,13 +976,13 @@ var TW = (function () {
 		} else iev = lat && lat.warming_up ? '延迟数据收集中' : (lat && lat.reason == 'disabled' ? '延迟监测已关闭（诊断页可打开）' : '');
 		seg.push({ id: 'internet', label: '互联网', state: ist,
 			summary: wan.internet == 'ok' ? (ist == 'warn' ? '连得到外面，但延迟或丢包偏高' : '连得到外面') : (wan.internet == 'warn' ? '检测中或不稳定' : '连不到外面'),
-			evidence: iev, actions: ist == 'warn' ? [{ label: '看延迟记录', href: 'tw_diag.asp#latency' }] : [] });
+			evidence: iev, actions: ist == 'warn' ? [{ label: '看延迟记录', href: 'diag.asp#latency' }] : [] });
 		if (dns && dns.available !== false) {
 			var ds = !dns.enabled ? 'off' : (dns.healthy ? 'ok' : (dns.running ? 'warn' : 'bad'));
 			seg.push({ id: 'dns', label: 'DNS', state: ds,
 				summary: !dns.enabled ? '使用运营商 DNS' : (dns.healthy ? '智能 DNS 运行中' : (dns.running ? '智能 DNS 暂时改用运营商 DNS' : '智能 DNS 没有运行')),
 				evidence: dns.queries != null ? '今天 ' + dns.queries + ' 次查询、挡下 ' + dns.blocked + ' 次' + (dns.p50_ms != null ? '、响应中位数 ' + dns.p50_ms + ' ms' : '') : '',
-				actions: [{ label: 'DNS 设置', href: 'tw_internet.asp#dns' }] });
+				actions: [{ label: 'DNS 设置', href: 'internet.asp#dns' }] });
 		} else {
 			seg.push({ id: 'dns', label: 'DNS', state: 'unknown', summary: '使用运营商 DNS', evidence: '', actions: [] });
 		}
@@ -982,9 +993,9 @@ var TW = (function () {
 		else { level = 'ok'; headline = '一切正常'; }
 		var notices = [];
 		weak.slice(0, 2).forEach(function (d) {
-			notices.push({ level: 'warn', title: (d.name || d.mac) + ' 的 Wi-Fi 信号弱', evidence: d.signal_dbm + ' dBm（建议 -65 dBm 以上）', href: 'tw_devices.asp?mac=' + encodeURIComponent(d.mac), action: '查看' });
+			notices.push({ level: 'warn', title: (d.name || d.mac) + ' 的 Wi-Fi 信号弱', evidence: d.signal_dbm + ' dBm（建议 -65 dBm 以上）', href: 'devices.asp?mac=' + encodeURIComponent(d.mac), action: '查看' });
 		});
-		if (ct > 0.8) notices.push({ level: ct > 0.9 ? 'bad' : 'warn', title: '连接追踪表用量偏高', evidence: router.conntrack_count + ' / ' + router.conntrack_max, href: 'tw_diag.asp', action: '诊断' });
+		if (ct > 0.8) notices.push({ level: ct > 0.9 ? 'bad' : 'warn', title: '连接追踪表用量偏高', evidence: router.conntrack_count + ' / ' + router.conntrack_max, href: 'diag.asp', action: '诊断' });
 		return { headline: headline, level: level, segments: seg, notices: notices.slice(0, 3), partial: true, has_latency: !!(lat && lat.current_ms != null) };
 	}
 	function reportText(h) {
