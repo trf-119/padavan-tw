@@ -11,14 +11,15 @@ function page_init() {
 	h += '<div id="hm-notices"></div><div id="hm-ap" hidden></div>';
 	var trendsCard = U.card({ id: 'hm-trends', title: '网络质量趋势（24 小时）', extra: '<a href="tw_diag.asp#latency">详细诊断</a>', bodyId: 'hm-trends-body', body: U.stateBox('loading') });
 	/* 先回答“能不能上网、哪些设备在线、Wi-Fi 是否正常”，路由器底层指标放在后面。 */
-	var internetCard = U.card({ id: 'hm-internet-card', title: '上网状态与实时流量', extra: '<a href="tw_internet.asp">连接设置</a>', bodyId: 'hm-wan', body: U.stateBox('loading') });
+	var internetCard = U.card({ id: 'hm-internet-card', title: '实时流量与 24 小时趋势', extra: '<a href="tw_internet.asp">连接设置</a>', bodyId: 'hm-wan', body: U.stateBox('loading') });
 	var wifiCard = U.card({ title: 'Wi-Fi 状态', extra: '<a href="tw_wifi.asp">管理 Wi-Fi</a>', bodyId: 'hm-wifi', body: U.stateBox('loading') });
 	var devicesCard = U.card({ title: '在线设备', extra: '<a href="tw_devices.asp">查看全部</a>', bodyId: 'hm-dev', body: U.stateBox('loading') });
 	var dnsCard = U.card({ id: 'hm-dns-card', title: 'DNS', extra: '<a href="tw_internet.asp#dns">设置</a>', bodyId: 'hm-dns', body: U.stateBox('loading') });
 	var routerCard = U.card({ id: 'hm-router-card', title: '路由器负载', extra: '<a href="tw_system.asp">系统信息</a>', bodyId: 'hm-router', body: U.stateBox('loading') });
 	/* 一屏式仪表盘：压缩卡片高度并以三列瀑布流排列，趋势、流量、Wi‑Fi、设备、负载、DNS 同屏可见。 */
-	/* 严格 3×2 对齐：第一行趋势/上网/负载，第二行设备/Wi‑Fi/DNS，同一行卡片自动等高。 */
-	h += '<div class="hm-dashboard">' + trendsCard + internetCard + routerCard + devicesCard + wifiCard + dnsCard + '</div>';
+	/* 第一行两张趋势卡（网络质量 + 实时流量），第二行四个常用等高卡片。 */
+	h += '<div class="hm-dashboard hm-trends-row">' + trendsCard + internetCard + '</div>';
+	h += '<div class="hm-dashboard hm-common-grid">' + devicesCard + wifiCard + routerCard + dnsCard + '</div>';
 	/* 外出连回家：只有开着 WireGuard 服务器时才显示 */
 	if (hm_vpn_on()) h += U.card({ title: '外出连回家', extra: '<a href="tw_remote.asp#vpn">管理 VPN</a>', bodyId: 'hm-vpn', body: U.stateBox('loading') });
 	U.mount(h);
@@ -110,11 +111,14 @@ function hm_trends(r) {
 	var rows = (r.targets || []).filter(function (t) { return t.host && t.series && t.series.values && t.series.values.some(function (x) { return x != null; }); });
 	if (!rows.length) { el.innerHTML = U.stateBox('warming', r.warming_up ? '正在采集延迟与丢包数据，路由器完成校时后开始绘制 24 小时趋势' : '趋势数据正在采集，稍后自动更新'); return; }
 	var h = U.chart({ series: rows.map(function (t, i) { return { values: t.series.values, color: colors[i % colors.length], label: t.label }; }), step: rows[0].series.step, start: rows[0].series.start,
-		height: 102, min: 0, fmt: function (v) { return Math.round(v) + ' ms'; }, label: '24 小时延迟趋势' });
+		height: 84, min: 0, fmt: function (v) { return Math.round(v) + ' ms'; }, label: '24 小时延迟趋势' });
 	var loss = (r.targets || []).filter(function (t) { return t.host && t.loss && t.loss.values && t.loss.values.some(function (x) { return x > 0; }); });
 	if (loss.length) h += U.chart({ series: loss.map(function (t) { return { values: t.loss.values, color: '#E11D48', label: t.label + ' 丢包', area: true }; }), step: loss[0].loss.step, start: loss[0].loss.start,
 			height: 64, min: 0, fmt: function (v) { return U.num(v, 1) + ' %'; }, label: '24 小时丢包趋势' });
-	h += '<div class="tw-small tw-muted">' + rows.map(function (t) { return U.esc(t.label) + ' 当前 ' + U.num(t.current_ms, 1) + ' ms'; }).join('　') + '</div>';
+	h += '<div class="hm-lat-grid">' + (r.targets || []).filter(function (t) { return t.host && t.current_ms != null; }).map(function (t) {
+		return '<div class="hm-lat-item"><span>' + U.esc(t.label) + '</span><b>' + U.num(t.current_ms, 1) + '<small> ms</small></b></div>';
+	}).join('') + '</div>';
+	h += '<div class="hm-trend-note"><b>整体丢包 ' + U.num(r.loss_pct || 0, 1) + '%</b> · 延迟或丢包明显升高时，趋势线会同步变化，可点击“详细诊断”定位。</div>';
 	el.innerHTML = h;
 }
 function hm_wan_now(r) {
@@ -142,11 +146,18 @@ function hm_wan_now(r) {
 		h += U.metric({ label: '当前延迟', value: '--', href: 'tw_diag.asp#latency', ref: L && L.warming_up ? '数据收集中' : L && L.available !== false ? '连不到检测目标' : (L && L.reason == 'disabled' ? '延迟监测已关闭' : '这个固件没有延迟监测') });
 	}
 	h += '</div>';
-	/* 详细流量曲线保留在诊断与流量管理；总览保留实时值，把空间让给同屏信息密度。 */
-	var meta = [];
-	if (r.connected) meta.push((r.isp ? r.isp + ' ' : '') + (r.proto_label || '') + ' 已连接 ' + U.fmtDur(r.uptime_s));
-	if (r.ip4) meta.push((U.isPrivateIp(r.ip4) || U.isCgnatIp(r.ip4) ? '运营商给的地址 ' + r.ip4 + '（不是公网 IP）' : '公网 IP ' + r.ip4));
-	if (meta.length) h += '<div class="tw-small tw-muted">' + U.esc(meta.join(' · ')) + '</div>';
+	/* 第一行右侧趋势卡：实时值在上，24 小时上下行趋势在下。 */
+	if (r.series && r.series.down_kbps) {
+		var s = r.series, mbps = function (a) { return a.map(function (x) { return x == null ? null : x / 1000; }); };
+		h += U.chart({ series: [{ values: mbps(s.down_kbps), color: 'var(--down)', label: '下载', area: true }, { values: mbps(s.up_kbps || []), color: 'var(--up)', label: '上传' }],
+			step: s.step, start: s.start, height: 52, min: 0, guide: r.plan_down_kbps ? { value: r.plan_down_kbps / 1000, label: '方案 ' + U.rateText(r.plan_down_kbps) } : null,
+			fmt: function (v) { return U.num(v, v < 10 ? 1 : 0) + ' Mbps'; }, label: '24 小时互联网流量趋势' });
+	} else h += '<div class="tw-small tw-muted">24 小时流量趋势采集中</div>';
+	if (r.connected) {
+		var conn = (r.proto_label || '已连接') + ' · 已连接 ' + U.fmtDur(r.uptime_s);
+		if (r.ip4) conn += ' · ' + (U.isPrivateIp(r.ip4) || U.isCgnatIp(r.ip4) ? '内网地址 ' : '公网 IP ') + r.ip4;
+		h += '<div class="hm-trend-note"><b>连接正常</b> · ' + U.esc(conn) + '</div>';
+	}
 	U.set('hm-wan', h);
 }
 
@@ -196,7 +207,6 @@ function hm_wifi(r) {
 			rows: [row('2.4', '2.4 GHz'), row('5', '5 GHz')] });
 		h += '<div class="tw-small tw-muted">Wi-Fi 设备共 ' + r.clients_total + ' 台；IoT 网络：' + (r.guest['2.4'] || r.guest['5'] ? '打开' : '关闭') + '</div>';
 	}
-	h += '<div class="tw-actions">' + U.button('分享 Wi-Fi', { small: true, icon: 'qr', onclick: 'hm_share()' }) + U.button('频道与干扰', { small: true, href: 'tw_wifi.asp#channel' }) + '</div>';
 	U.set('hm-wifi', h);
 }
 
@@ -212,8 +222,8 @@ function hm_devices(r) {
 	var h = '<div class="tw-grid-metrics">' +
 		U.metric({ label: '在线', value: on.length, unit: '台', href: 'tw_devices.asp' }) +
 		U.metric({ label: 'Wi-Fi', value: wifi, unit: '台', href: 'tw_devices.asp?filter=wifi' }) +
-		U.metric({ label: r.partial ? '有线或刚离开 Wi-Fi' : '有线', value: on.length - wifi, unit: '台', href: 'tw_devices.asp?filter=wired' }) + '</div>';
-	h += '<div class="hm-dev-list">' + on.slice(0, 2).map(hm_dev_row).join('') + '</div>';
+		U.metric({ label: r.partial ? '有线/暂离' : '有线', value: on.length - wifi, unit: '台', href: 'tw_devices.asp?filter=wired' }) + '</div>';
+	h += '<div class="hm-dev-list">' + on.slice(0, 1).map(hm_dev_row).join('') + '</div>';
 	U.set('hm-dev', h);
 }
 function hm_dev_row(d) {
@@ -237,6 +247,7 @@ function hm_dns(r) {
 	var st = !r.enabled ? 'off' : (r.healthy ? 'ok' : (r.running ? 'warn' : 'bad'));
 	var title = !r.enabled ? '使用运营商的 DNS' : (r.healthy ? '智能 DNS 运行中' : (r.running ? '智能 DNS 暂时改用运营商 DNS' : '智能 DNS 没有运行'));
 	var h = '<div class="tw-inline">' + U.dot(st) + '<b>' + title + '</b></div>';
+	if (!r.enabled) h += '<div class="tw-small tw-muted">由上游光猫或运营商自动分配，可在设置中修改。</div>';
 	if (r.queries != null) {
 		h += '<div class="tw-grid-metrics">' +
 			U.metric({ label: '今天查询', value: U.num(r.queries), ref: r.p50_ms != null ? '响应中位数 ' + r.p50_ms + ' ms' : (r.hit_pct != null ? '缓存命中 ' + r.hit_pct + ' %' : '') }) +
