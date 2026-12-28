@@ -9,16 +9,14 @@ function page_init() {
 	var h = U.pageHead({ title: '网络总览', sub: '<span id="hm-sub">' + U.esc(U.unent(NV.productid)) + '</span>', actions: actions });
 	h += '<section class="tw-card" id="hm-health" aria-label="网络健康状态">' + U.stateBox('loading') + '</section>';
 	h += '<div id="hm-notices"></div><div id="hm-ap" hidden></div>';
-	var trendsCard = U.card({ id: 'hm-trends', title: '网络质量趋势（24 小时）', extra: '<a href="tw_diag.asp#latency">详细诊断</a>', bodyId: 'hm-trends-body', body: U.stateBox('loading') });
 	/* 先回答“能不能上网、哪些设备在线、Wi-Fi 是否正常”，路由器底层指标放在后面。 */
 	var internetCard = U.card({ id: 'hm-internet-card', title: '实时流量与 24 小时趋势', extra: '<a href="tw_internet.asp">连接设置</a>', bodyId: 'hm-wan', body: U.stateBox('loading') });
 	var devicesCard = U.card({ title: '在线设备', extra: '<a href="tw_devices.asp">查看全部</a>', bodyId: 'hm-dev', body: U.stateBox('loading') });
 	var routerCard = U.card({ id: 'hm-router-card', title: '路由器负载', extra: '<a href="tw_system.asp">系统信息</a>', bodyId: 'hm-router', body: U.stateBox('loading') });
 	/* 一屏式仪表盘：压缩卡片高度并以三列瀑布流排列，趋势、流量、Wi‑Fi、设备、负载、DNS 同屏可见。 */
-	/* 第一行路由器负载独立全宽，第二行两张趋势卡，第三行设备、Wi-Fi、DNS 常用卡。 */
+	/* 第一行路由器负载独立全宽；第二行实时流量趋势 + 在线设备。DNS、Wi‑Fi、网络质量嵌入顶部健康卡。 */
 	h += '<div class="hm-dashboard hm-router-row">' + routerCard + '</div>';
-	h += '<div class="hm-dashboard hm-trends-row">' + trendsCard + internetCard + '</div>';
-	h += '<div class="hm-dashboard hm-common-grid">' + devicesCard + '</div>';
+	h += '<div class="hm-dashboard hm-trends-row">' + internetCard + devicesCard + '</div>';
 	/* 外出连回家：只有开着 WireGuard 服务器时才显示 */
 	if (hm_vpn_on()) h += U.card({ title: '外出连回家', extra: '<a href="tw_remote.asp#vpn">管理 VPN</a>', bodyId: 'hm-vpn', body: U.stateBox('loading') });
 	U.mount(h);
@@ -68,9 +66,11 @@ function hm_health(r) {
 	});
 	h += '</ol><div id="hm-detail" class="tw-path-detail" ' + (HM.open ? '' : 'hidden') + '>' + hm_detail() + '</div></details>';
 	h += '<div class="hm-inline-status"><div class="hm-dns-inline" id="hm-dns-inline"><span class="tw-chip info">DNS</span><span class="tw-small tw-muted">正在读取 DNS 状态…</span></div><div id="hm-wifi-inline" class="hm-wifi-inline"><span class="tw-chip info">Wi‑Fi</span><span class="tw-small tw-muted">正在读取 Wi‑Fi 状态…</span></div></div>';
+	h += '<div id="hm-quality-inline" class="hm-quality-inline"><span class="tw-chip info">网络质量</span><span class="tw-small tw-muted">正在读取延迟数据…</span></div>';
 	U.set('hm-health', h);
 	if (HM.dns) hm_dns(HM.dns);
 	if (HM.wifi) hm_wifi(HM.wifi);
+	if (HM_LAT) hm_trends(HM_LAT);
 
 	var n = r.notices || [];
 	U.set('hm-notices', n.length ? '<div class="tw-notices" aria-label="值得注意">' + n.slice(0, 3).map(function (x) {
@@ -108,27 +108,15 @@ function hm_varies(values) { var v = (values || []).filter(function (x) { return
 function hm_latency(r) { HM_LAT = r; hm_trends(r); if (HM.dns) hm_dns(HM.dns); }
 /* 延迟、丢包以 24 小时趋势呈现；当前数值仅在图表摘要中辅助说明。 */
 function hm_trends(r) {
-	var U = TW, el = U.$('hm-trends-body'); if (!el) return;
-	if (!r || r.available === false) { el.innerHTML = U.stateBox('unavailable', r && r.reason == 'disabled' ? '延迟监测已关闭，暂时没有趋势数据' : '这个固件没有网络质量监测'); return; }
-	var colors = ['#2563EB', '#0D9488', '#D97706', '#7C3AED'];
-	var rawRows = (r.targets || []).filter(function (t) { return t.host && t.series && t.series.values && t.series.values.some(function (x) { return x != null; }); });
-	var enough = function (values) { return (values || []).filter(function (x) { return x != null; }).length >= 6; };
-	var rows = rawRows.filter(function (t) { return enough(t.series.values) && hm_varies(t.series.values); });
-	var hasCurrent = (r.targets || []).some(function (t) { return t.host && t.current_ms != null; });
-	if (!rawRows.length && !hasCurrent) { el.innerHTML = U.stateBox('warming', r.warming_up ? '正在采集延迟与丢包数据，路由器完成校时后开始绘制 24 小时趋势' : '趋势数据正在采集，稍后自动更新'); return; }
-	var h = '', hasChart = rows.length > 0;
-	el.classList.toggle('hm-flat-lat', !hasChart);
-	if (hasChart) h += U.chart({ series: rows.map(function (t, i) { return { values: t.series.values, color: colors[i % colors.length], label: t.label }; }), step: rows[0].series.step, start: rows[0].series.start,
-		height: 84, min: 0, fmt: function (v) { return Math.round(v) + ' ms'; }, label: '24 小时延迟趋势' });
-	var loss = (r.targets || []).filter(function (t) { return t.host && t.loss && enough(t.loss.values) && hm_varies(t.loss.values) && t.loss.values.some(function (x) { return x > 0; }); });
-	if (loss.length) h += U.chart({ series: loss.map(function (t) { return { values: t.loss.values, color: '#E11D48', label: t.label + ' 丢包', area: true }; }), step: loss[0].loss.step, start: loss[0].loss.start,
-			height: 64, min: 0, fmt: function (v) { return U.num(v, 1) + ' %'; }, label: '24 小时丢包趋势' });
-	h += '<div class="hm-lat-grid">' + (r.targets || []).filter(function (t) { return t.host && t.current_ms != null; }).map(function (t) {
-		return '<div class="hm-lat-item"><span>' + U.esc(t.label) + '</span><b>' + U.num(t.current_ms, 1) + '<small> ms</small></b></div>';
-	}).join('') + '</div>';
-	h += '<div class="hm-trend-note"><b>整体丢包 ' + U.num(r.loss_pct || 0, 1) + '%</b> · ' + (hasChart ? '趋势异常时查看详细诊断' : '当前延迟平稳，采样不足时不显示空曲线。') + '</div>';
-	el.innerHTML = h;
+	var U = TW, el = U.$('hm-quality-inline'); if (!el) return;
+	if (!r || r.available === false) { el.innerHTML = '<span class="tw-chip unavailable">网络质量</span><span class="tw-small tw-muted">' + (r && r.reason == 'disabled' ? '延迟监测已关闭' : '暂时没有质量数据') + '</span>'; return; }
+	var rows = (r.targets || []).filter(function (t) { return t.host && t.current_ms != null; });
+	if (!rows.length) { el.innerHTML = '<span class="tw-chip info">网络质量</span><span class="tw-small tw-muted">正在采集延迟数据…</span>'; return; }
+	var loss = Number(r.loss_pct || 0), bad = loss > 2 || r.level === 'bad', warn = loss > 0.5 || r.level === 'warn';
+	var vals = rows.map(function (t) { return '<span class="hm-quality-item"><i>' + U.esc(t.label) + '</i><b>' + U.num(t.current_ms, 1) + '<small> ms</small></b></span>'; }).join('');
+	el.innerHTML = '<div class="hm-quality-embedded"><span class="hm-quality-title">' + U.icon('gauge', 14) + ' 网络质量</span><span class="hm-quality-state ' + (bad ? 'bad' : (warn ? 'warn' : 'ok')) + '"><i></i>' + (bad ? '质量异常' : (warn ? '轻微波动' : '连接稳定')) + '</span><div class="hm-quality-values">' + vals + '</div><span class="hm-quality-loss">丢包 <b>' + U.num(loss, 1) + '%</b></span></div>';
 }
+
 function hm_wan_now(r) {
 	var U = TW, g = U.guard(r);
 	if (g) { U.set('hm-wan', g); return; }
