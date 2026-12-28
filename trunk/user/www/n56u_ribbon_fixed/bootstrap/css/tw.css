@@ -1914,3 +1914,16 @@ body, body.body_iframe {
 @media (prefers-reduced-motion: reduce) {
   .mh-hero.ok .mh-hero-ico, .mh-flow > div.on .mh-flow-ico, .mh-flow > i { animation: none !important; }
 }
+
+/* 大屏总览：仍然一屏，但放大字号与信息密度，让页面更饱满。 */
+@media (min-width: 1400px) {
+  .tw-main:has(.hm-dashboard) { max-width: 1680px; padding-left: 28px; padding-right: 28px; }
+  .hm-dashboard .tw-card-head h2 { font-size: 16.5px; }
+  .hm-dashboard .tw-metric-value { font-size: 22px; }
+  #hm-trends .hm-lat-item b { font-size: 14.5px; }
+  #hm-trends .hm-lat-item span { font-size: 12px; }
+  #hm-dns-card .hm-dns-latency b { font-size: 24px; }
+  #hm-dns-card .hm-dns-primary .tw-inline { font-size: 16.5px; }
+  #hm-dns-card .hm-dns-row { font-size: 13px; }
+  .hm-common-grid .tw-notice-title { font-size: 14px; }
+}
