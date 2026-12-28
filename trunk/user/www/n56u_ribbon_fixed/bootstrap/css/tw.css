@@ -1690,3 +1690,16 @@ body, body.body_iframe {
   #hm-health > .hm-glance { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #hm-internet-card .tw-grid-metrics, #hm-dev > .tw-grid-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+/* 3×2 对齐模式：同一行三张卡片等高，列间距、上下间距一致，短卡片在自身背景内居中。 */
+.hm-dashboard { align-items: stretch; }
+.hm-dashboard > .tw-card { margin: 0; padding: 14px 17px; gap: 8px; border-radius: 18px; box-sizing: border-box; }
+.hm-dashboard > .tw-card > .tw-card-body { flex: 1; }
+#hm-dns-card > .tw-card-body { justify-content: center; }
+#hm-dns-card .tw-inline { font-size: 15px; }
+@media (max-width: 1150px) and (min-width: 801px) {
+  /* 两列时按 DOM 顺序自然铺开，不强制固定行高。 */
+  .hm-dashboard { align-items: stretch; }
+}
+@media (max-width: 800px) {
+  .hm-dashboard > .tw-card { margin: 0; }
+}

@@ -14,11 +14,11 @@ function page_init() {
 	var internetCard = U.card({ id: 'hm-internet-card', title: '上网状态与实时流量', extra: '<a href="tw_internet.asp">连接设置</a>', bodyId: 'hm-wan', body: U.stateBox('loading') });
 	var wifiCard = U.card({ title: 'Wi-Fi 状态', extra: '<a href="tw_wifi.asp">管理 Wi-Fi</a>', bodyId: 'hm-wifi', body: U.stateBox('loading') });
 	var devicesCard = U.card({ title: '在线设备', extra: '<a href="tw_devices.asp">查看全部</a>', bodyId: 'hm-dev', body: U.stateBox('loading') });
-	var dnsCard = U.card({ title: 'DNS', extra: '<a href="tw_internet.asp#dns">设置</a>', bodyId: 'hm-dns', body: U.stateBox('loading') });
+	var dnsCard = U.card({ id: 'hm-dns-card', title: 'DNS', extra: '<a href="tw_internet.asp#dns">设置</a>', bodyId: 'hm-dns', body: U.stateBox('loading') });
 	var routerCard = U.card({ id: 'hm-router-card', title: '路由器负载', extra: '<a href="tw_system.asp">系统信息</a>', bodyId: 'hm-router', body: U.stateBox('loading') });
 	/* 一屏式仪表盘：压缩卡片高度并以三列瀑布流排列，趋势、流量、Wi‑Fi、设备、负载、DNS 同屏可见。 */
-	/* 按“质量与设备 / 上网与无线 / 负载与 DNS”固定三列分组，紧凑且不会把卡片堆成高低两截。 */
-	h += '<div class="hm-dashboard"><div class="hm-col">' + trendsCard + devicesCard + '</div><div class="hm-col">' + internetCard + wifiCard + '</div><div class="hm-col">' + routerCard + dnsCard + '</div></div>';
+	/* 严格 3×2 对齐：第一行趋势/上网/负载，第二行设备/Wi‑Fi/DNS，同一行卡片自动等高。 */
+	h += '<div class="hm-dashboard">' + trendsCard + internetCard + routerCard + devicesCard + wifiCard + dnsCard + '</div>';
 	/* 外出连回家：只有开着 WireGuard 服务器时才显示 */
 	if (hm_vpn_on()) h += U.card({ title: '外出连回家', extra: '<a href="tw_remote.asp#vpn">管理 VPN</a>', bodyId: 'hm-vpn', body: U.stateBox('loading') });
 	U.mount(h);
