@@ -1958,9 +1958,9 @@ body, body.body_iframe {
 .hm-dashboard.hm-common-grid #hm-dns-card .hm-dns-row { grid-template-columns: 54px minmax(0, 1fr); font-size: 11.5px; }
 .hm-dashboard.hm-common-grid #hm-dns-card .hm-dns-latency b { font-size: 20px; }
 @media (min-width: 1151px) and (min-height: 700px) {
-  .hm-dashboard.hm-router-row { flex: .72 1 0; min-height: 122px; }
-  .hm-dashboard.hm-trends-row { flex: 1.05 1 0; }
-  .hm-dashboard.hm-common-grid { flex: 1.08 1 0; }
+  .hm-dashboard.hm-router-row { flex: 0 0 auto; min-height: 0; }
+  .hm-dashboard.hm-trends-row { flex: 1 0 auto; min-height: auto; }
+  .hm-dashboard.hm-common-grid { flex: 1 0 auto; min-height: auto; }
   .hm-router-row > .tw-card > .tw-card-body { justify-content: center; }
 }
 @media (max-width: 1150px) and (min-width: 801px) {
@@ -1969,4 +1969,32 @@ body, body.body_iframe {
 @media (max-width: 800px) {
   .hm-dashboard.hm-common-grid { grid-template-columns: 1fr; }
   .hm-dashboard.hm-common-grid #hm-dns-card .hm-dns-layout { grid-template-columns: 1fr; }
+}
+
+/* DNS 嵌入顶部健康卡；第三行恢复为设备 + Wi-Fi 两张等高卡。 */
+#hm-health > .tw-conclusion { grid-row: 1 / span 2; align-self: center; }
+.hm-dns-inline { grid-column: 2; grid-row: 2; min-width: 0; }
+.hm-dns-embedded { display: flex; align-items: center; gap: 11px; padding: 8px 11px; border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--line)); border-radius: 13px; background: color-mix(in srgb, var(--surface) 82%, var(--accent-soft)); min-width: 0; }
+.hm-dns-inline-title { flex: none; height: 26px; padding: 0 9px; border-radius: 8px; background: var(--accent); color: #fff; font-size: 11.5px; font-weight: 750; display: inline-flex; align-items: center; letter-spacing: .04em; }
+.hm-dns-embedded .hm-dns-layout { flex: 1; grid-template-columns: minmax(0, 1.45fr) minmax(130px, .72fr); gap: 5px 12px; }
+.hm-dns-embedded .hm-dns-primary { gap: 2px; }
+.hm-dns-embedded .hm-dns-primary .tw-inline { font-size: 13.5px; }
+.hm-dns-embedded .hm-dns-row { font-size: 11.5px; grid-template-columns: 52px minmax(0, 1fr); gap: 5px; }
+.hm-dns-embedded .hm-dns-side { flex-direction: row; align-items: center; justify-content: flex-end; gap: 9px; }
+.hm-dns-embedded .hm-dns-latency { text-align: right; }
+.hm-dns-embedded .hm-dns-latency small { font-size: 9.5px; }
+.hm-dns-embedded .hm-dns-latency b { font-size: 18px; }
+.hm-dns-embedded .hm-dns-buttons .tw-btn-sm { min-height: 27px; padding: 0 8px; }
+.hm-dns-embedded > .tw-small, .hm-dns-embedded > .tw-partial { display: none; }
+.hm-dashboard.hm-common-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 1150px) and (min-width: 801px) {
+  #hm-health > .tw-conclusion { grid-row: auto; }
+  .hm-dns-inline { grid-column: 1; grid-row: auto; }
+}
+@media (max-width: 800px) {
+  #hm-health > .tw-conclusion { grid-row: auto; }
+  .hm-dns-inline { grid-column: 1; grid-row: auto; }
+  .hm-dns-embedded { align-items: flex-start; flex-direction: column; }
+  .hm-dns-embedded .hm-dns-layout { width: 100%; grid-template-columns: 1fr; }
+  .hm-dns-embedded .hm-dns-side { justify-content: flex-start; }
 }

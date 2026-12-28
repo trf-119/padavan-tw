@@ -14,13 +14,12 @@ function page_init() {
 	var internetCard = U.card({ id: 'hm-internet-card', title: '实时流量与 24 小时趋势', extra: '<a href="tw_internet.asp">连接设置</a>', bodyId: 'hm-wan', body: U.stateBox('loading') });
 	var wifiCard = U.card({ title: 'Wi-Fi 状态', extra: '<a href="tw_wifi.asp">管理 Wi-Fi</a>', bodyId: 'hm-wifi', body: U.stateBox('loading') });
 	var devicesCard = U.card({ title: '在线设备', extra: '<a href="tw_devices.asp">查看全部</a>', bodyId: 'hm-dev', body: U.stateBox('loading') });
-	var dnsCard = U.card({ id: 'hm-dns-card', title: 'DNS', extra: '<a href="tw_internet.asp#dns">设置</a>', bodyId: 'hm-dns', body: U.stateBox('loading') });
 	var routerCard = U.card({ id: 'hm-router-card', title: '路由器负载', extra: '<a href="tw_system.asp">系统信息</a>', bodyId: 'hm-router', body: U.stateBox('loading') });
 	/* 一屏式仪表盘：压缩卡片高度并以三列瀑布流排列，趋势、流量、Wi‑Fi、设备、负载、DNS 同屏可见。 */
 	/* 第一行路由器负载独立全宽，第二行两张趋势卡，第三行设备、Wi-Fi、DNS 常用卡。 */
 	h += '<div class="hm-dashboard hm-router-row">' + routerCard + '</div>';
 	h += '<div class="hm-dashboard hm-trends-row">' + trendsCard + internetCard + '</div>';
-	h += '<div class="hm-dashboard hm-common-grid">' + devicesCard + wifiCard + dnsCard + '</div>';
+	h += '<div class="hm-dashboard hm-common-grid">' + devicesCard + wifiCard + '</div>';
 	/* 外出连回家：只有开着 WireGuard 服务器时才显示 */
 	if (hm_vpn_on()) h += U.card({ title: '外出连回家', extra: '<a href="tw_remote.asp#vpn">管理 VPN</a>', bodyId: 'hm-vpn', body: U.stateBox('loading') });
 	U.mount(h);
@@ -69,7 +68,9 @@ function hm_health(r) {
 			'<span class="tw-path-sum">' + U.esc(s.summary) + '</span></button></li>';
 	});
 	h += '</ol><div id="hm-detail" class="tw-path-detail" ' + (HM.open ? '' : 'hidden') + '>' + hm_detail() + '</div></details>';
+	h += '<div class="hm-dns-inline" id="hm-dns-inline"><span class="tw-chip info">DNS</span><span class="tw-small tw-muted">正在读取 DNS 状态…</span></div>';
 	U.set('hm-health', h);
+	if (HM.dns) hm_dns(HM.dns);
 
 	var n = r.notices || [];
 	U.set('hm-notices', n.length ? '<div class="tw-notices" aria-label="值得注意">' + n.slice(0, 3).map(function (x) {
@@ -294,7 +295,7 @@ function hm_dns(r) {
 	} else if (r.enabled) {
 		h += '<div class="tw-partial">' + U.icon('info', 14) + '<span>' + (r.running ? '智能 DNS 的统计暂时读不到（可能正在重新启动）' : '智能 DNS 没有运行，没有统计') + '</span></div>';
 	}
-	U.set('hm-dns', h);
+	U.set('hm-dns-inline', '<div class="hm-dns-embedded"><span class="hm-dns-inline-title">DNS</span>' + h + '</div>');
 }
 function hm_dns_test() {
 	var b = TW.$('hm-dns-test'); if (!b || b.disabled) return;
