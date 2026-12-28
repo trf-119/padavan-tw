@@ -7,6 +7,8 @@ CONF=$BASE/mihomo-config.yaml
 BACKUP=$BASE/mihomo-config.backup.yaml
 URLFILE=$BASE/mihomo-subscription.url
 STAMP=$BASE/mihomo-subscription.updated
+AUTOCONF=$BASE/mihomo-auto.conf
+MANUAL=$BASE/mihomo-config.manual.yaml
 INIT=$BASE/mihomo-init.sh
 
 say() { printf '%s\n' "$1"; }
@@ -14,11 +16,54 @@ fail() { say "{\"ok\":0,\"err\":\"$1\",\"msg\":\"$2\"}"; exit 1; }
 
 do_info() {
 	url=''; updated=''; running=0
+	auto=0; auto_interval=300
 	[ -r "$URLFILE" ] && IFS= read -r url < "$URLFILE"
 	[ -r "$STAMP" ] && IFS= read -r updated < "$STAMP"
 	pid=$(cat "$BASE/mihomo.pid" 2>/dev/null)
 	case "$pid" in ''|*[!0-9]*) ;; *) kill -0 "$pid" 2>/dev/null && running=1 ;; esac
-	say "{\"ok\":1,\"url\":\"$url\",\"updated\":\"$updated\",\"running\":$running}"
+	if [ -r "$AUTOCONF" ]; then
+		auto=$(sed -n 's/^enabled=//p' "$AUTOCONF" | head -1)
+		auto_interval=$(sed -n 's/^interval=//p' "$AUTOCONF" | head -1)
+		case "$auto" in 0|1) ;; *) auto=0 ;; esac
+		case "$auto_interval" in 60|180|300|600) ;; *) auto_interval=300 ;; esac
+	fi
+	say "{\"ok\":1,\"url\":\"$url\",\"updated\":\"$updated\",\"running\":$running,\"auto\":$auto,\"auto_interval\":$auto_interval}"
+}
+
+# Convert the first selector group (manual node selector) to Mihomo's native url-test group.
+auto_transform() {
+	interval="$2"
+	awk -v interval="$interval" '
+	BEGIN { in_groups=0; done=0 }
+	{
+		line=$0
+		if (line ~ /^proxy-groups:[[:space:]]*$/) { in_groups=1; print; next }
+		if (in_groups && !done && line ~ /^  type: select[[:space:]]*$/) {
+			print "  type: url-test"
+			print "  url: https://www.gstatic.com/generate_204"
+			print "  interval: " interval
+			print "  tolerance: 50"
+			print "  lazy: true"
+			done=1; next
+		}
+		print
+	}' "$1"
+}
+
+do_auto() {
+	enabled="$1"; interval="$2"
+	case "$enabled" in 0|1) ;; *) fail value "自动选择开关值无效" ;; esac
+	case "$interval" in 60|180|300|600) ;; *) interval=300 ;; esac
+	[ -s "$MANUAL" ] || { cp -f "$CONF" "$MANUAL" && chmod 600 "$MANUAL"; } || fail save "无法保存固定节点配置"
+	TMP=/tmp/mihomo-auto.$$; umask 077; mkdir -p "$TMP" || fail temp "无法创建临时目录"; trap 'rm -rf "$TMP"' 0
+	if [ "$enabled" = "1" ]; then auto_transform "$MANUAL" "$interval" > "$TMP/config.yaml"; else cp -f "$MANUAL" "$TMP/config.yaml"; fi
+	chmod 600 "$TMP/config.yaml"
+	if ! "$BIN" -t -d "$BASE" -f "$TMP/config.yaml" > "$TMP/test.log" 2>&1; then fail validate "自动选择配置校验失败，设置未改变"; fi
+	cp -f "$TMP/config.yaml" "$CONF.new" && chmod 600 "$CONF.new" && mv -f "$CONF.new" "$CONF" || fail save "写入配置失败"
+	printf 'enabled=%s\ninterval=%s\n' "$enabled" "$interval" > "$AUTOCONF.new" && chmod 600 "$AUTOCONF.new" && mv -f "$AUTOCONF.new" "$AUTOCONF"
+	sync
+	"$INIT" restart || fail restart "Mihomo 重启失败"
+	if [ "$enabled" = "1" ]; then say "{\"ok\":1,\"msg\":\"已开启自动选择最快可用节点\",\"auto\":1,\"interval\":$interval}"; else say "{\"ok\":1,\"msg\":\"已关闭自动选择，恢复固定节点\",\"auto\":0,\"interval\":$interval}"; fi
 }
 
 do_update() {
@@ -134,6 +179,13 @@ AWK
 	cp -f "$TMP/new-config.yaml" "$CONF.new" || fail save "写入新配置失败"
 	chmod 600 "$CONF.new"
 	mv -f "$CONF.new" "$CONF" || fail save "替换配置失败"
+	cp -f "$CONF" "$MANUAL" && chmod 600 "$MANUAL"
+	if [ -r "$AUTOCONF" ] && [ "$(sed -n 's/^enabled=//p' "$AUTOCONF" | head -1)" = "1" ]; then
+		ai=$(sed -n 's/^interval=//p' "$AUTOCONF" | head -1)
+		case "$ai" in 60|180|300|600) ;; *) ai=300 ;; esac
+		auto_transform "$MANUAL" "$ai" > "$TMP/auto-config.yaml" && chmod 600 "$TMP/auto-config.yaml"
+		if "$BIN" -t -d "$BASE" -f "$TMP/auto-config.yaml" > "$TMP/auto-test.log" 2>&1; then mv -f "$TMP/auto-config.yaml" "$CONF"; else [ -s "$TMP/old-config.yaml" ] && cp -f "$TMP/old-config.yaml" "$CONF"; fail validate "自动选择配置校验失败，旧配置保持不变"; fi
+	fi
 	cp -f "$TMP/old-config.yaml" "$BACKUP" 2>/dev/null || true
 	chmod 600 "$BACKUP" 2>/dev/null || true
 	printf '%s\n' "$url" > "$URLFILE.new" && chmod 600 "$URLFILE.new" && mv -f "$URLFILE.new" "$URLFILE"
@@ -153,5 +205,6 @@ case "$1" in
 		[ -n "$2" ] || fail temp "缺少订阅临时文件"
 		( flock 9 || fail busy "已有更新任务正在进行"; do_update "$2" ) 9>/tmp/mihomo-update.lock
 		;;
+	auto) do_auto "$2" "$3" ;;
 	*) fail op "未知操作" ;;
 esac

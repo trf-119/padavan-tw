@@ -1880,6 +1880,13 @@ body, body.body_iframe {
 .mh-mode-trends { border-top: 1px solid var(--line); padding-top: 9px; margin-top: 2px; min-height: 78px; }
 .mh-mode-trends .tw-chart { margin: 0; }
 .mh-mode-trends .tw-chart svg { width: 100%; }
+.mh-auto-box { border: 1px solid var(--card-border); border-radius: 14px; padding: 10px 12px; background: var(--surface); display: flex; flex-direction: column; gap: 7px; }
+.mh-auto-head b { display: block; font-size: 13.5px; }
+.mh-auto-head small { display: block; font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+.mh-auto-fields { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 7px; }
+.mh-auto-fields label { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--muted); }
+.mh-auto-fields select { min-width: 136px; height: 30px; margin: 0; padding: 0 24px 0 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--input-bg,var(--surface-2)); color: var(--text); }
+.mh-auto-fields .tw-btn { margin-left: auto; }
 .mh-scope { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .mh-scope > div { border: 1px solid var(--line); border-radius: 12px; padding: 9px 11px; background: var(--surface); display: flex; flex-direction: column; gap: 2px; }
 .mh-scope > div.on { border-color: color-mix(in srgb, var(--good) 30%, var(--line)); background: var(--good-soft); }

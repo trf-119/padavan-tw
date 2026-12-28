@@ -6,7 +6,9 @@ var MH = {
 	mode: 'rule',
 	timer: null,
 	rateHist: [],
-	lastConn: null
+	lastConn: null,
+	auto: false,
+	autoInterval: 300
 };
 
 function mh_request(method, path, body) {
@@ -72,6 +74,11 @@ function page_init() {
 		'<button type="button" class="tw-btn tw-btn-sm" onclick="mh_reload()">重载运行配置</button></div>' +
 		'<div class="tw-small tw-muted" id="mh-action"></div>' +
 		'<p class="tw-small tw-muted">当前连接数：<b id="mh-conn-count">--</b>　累计上传：<b id="mh-upload">--</b>　累计下载：<b id="mh-download">--</b></p>' +
+		'<div class="mh-auto-box"><div class="mh-auto-head"><div><b>节点选择方式</b><small>自动模式由 Mihomo 定期检查延迟，自动使用最快的可用节点。</small></div></div>' +
+		'<div class="mh-auto-fields"><label>选择方式<select id="mh-auto-enabled"><option value="1">自动选择最快可用</option><option value="0">固定节点（手动）</option></select></label>' +
+		'<label>检测间隔<select id="mh-auto-interval"><option value="60">每 1 分钟</option><option value="180">每 3 分钟</option><option value="300">每 5 分钟</option><option value="600">每 10 分钟</option></select></label>' +
+		'<button type="button" class="tw-btn tw-btn-primary tw-btn-sm" id="mh-auto-save" onclick="mh_auto_save()">应用</button></div>' +
+		'<div class="tw-small tw-muted" id="mh-auto-state">正在读取设置…</div></div>' +
 		'<div class="mh-mode-trends" id="mh-mode-trends"><span class="tw-chip info">采集中</span> 每 10 秒采样代理流量，采满 2 个点后显示趋势图。</div></div></section></div>' +
 		'<section class="tw-card" id="mh-sub-card"><div class="tw-card-head"><h2>订阅管理</h2></div><div class="tw-card-body">' +
 		'<p class="tw-small tw-muted">填写 Clash/Mihomo YAML 订阅地址。更新时由路由器下载并校验配置，成功后自动重启 Mihomo；下载或校验失败会保留旧配置。订阅地址只保存在这台路由器上，请勿把含令牌的地址分享给别人。</p>' +
@@ -89,9 +96,28 @@ function mh_sub_info() {
 	var st = TW.$('mh-sub-state');
 	mh_router('op=info').then(function (r) {
 		if (r.url) TW.$('mh-sub-url').value = r.url;
+		MH.auto = !!r.auto; MH.autoInterval = r.auto_interval || 300;
+		if (TW.$('mh-auto-enabled')) TW.$('mh-auto-enabled').value = MH.auto ? '1' : '0';
+		if (TW.$('mh-auto-interval')) TW.$('mh-auto-interval').value = String(MH.autoInterval);
+		if (TW.$('mh-auto-state')) TW.$('mh-auto-state').innerHTML = MH.auto ? '<span class="tw-chip ok">自动选择运行中</span> 每 ' + (MH.autoInterval / 60) + ' 分钟检查一次，自动切换不可用节点。' : '<span class="tw-chip muted">固定节点模式</span> 开启后自动排除超时节点并选择最低延迟。';
 		if (r.url) st.innerHTML = '<span class="tw-chip ' + (r.updated ? 'ok' : 'info') + '">' + (r.updated ? '已配置' : '使用初始订阅') + '</span>' + (r.updated ? ' 上次更新：' + TW.esc(mh_time(r.updated)) : ' 保存并更新后会显示更新时间');
 		else st.innerHTML = '<span class="tw-chip info">未配置</span> 请填写订阅地址，然后点击“保存并立即更新”';
 	}).catch(function (e) { st.innerHTML = '<span class="tw-chip warn">订阅后端未就绪</span> ' + TW.esc(e.message); });
+}
+
+function mh_auto_save() {
+	var en = TW.$('mh-auto-enabled'), iv = TW.$('mh-auto-interval'), btn = TW.$('mh-auto-save'), st = TW.$('mh-auto-state');
+	if (!en || !iv || !btn) return;
+	btn.disabled = true; btn.textContent = '应用中…';
+	st.innerHTML = '<span class="tw-chip info">正在应用</span> Mihomo 将安全重载配置…';
+	mh_router('op=auto', { op: 'auto', enabled: en.value, interval: iv.value }).then(function (r) {
+		MH.auto = en.value === '1'; MH.autoInterval = Number(iv.value);
+		st.innerHTML = '<span class="tw-chip ok">已应用</span> ' + TW.esc(r.msg || '设置已保存');
+		TW.set('mh-action', '<span class="tw-chip ok">已应用</span> ' + TW.esc(r.msg || ''));
+		setTimeout(function () { mh_refresh(false); }, 7000);
+	}).catch(function (e) {
+		st.innerHTML = '<span class="tw-chip bad">设置失败</span> ' + TW.esc(e.message || '');
+	}).then(function () { btn.disabled = false; btn.textContent = '应用'; });
 }
 
 function mh_sub_peek() {

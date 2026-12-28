@@ -4782,7 +4782,7 @@ static void
 tw_mihomo_api_out(const char *url, FILE *stream)
 {
 	char tmp[] = "/tmp/tw-mihomo-url-XXXXXX", cmd[96], buf[1024];
-	const char *op = get_cgi("op"), *sub = get_cgi("url");
+	const char *op = get_cgi("op"), *sub = get_cgi("url"), *en = get_cgi("enabled"), *iv = get_cgi("interval");
 	int is_post = tw_oc_api_is_post, fd;
 	size_t len, slen;
 	FILE *fp;
@@ -4794,7 +4794,7 @@ tw_mihomo_api_out(const char *url, FILE *stream)
 		fputs("{\"ok\":0,\"err\":\"origin\"}", stream);
 	else if (!get_login_safe())
 		fputs("{\"ok\":0,\"err\":\"safe\",\"msg\":\"请从局域网或 VPN 登录后再更新订阅\"}", stream);
-	else if (!strcmp(op, "info") || !strcmp(op, "update") || !strcmp(op, "status") || !strcmp(op, "run")) {
+	else if (!strcmp(op, "info") || !strcmp(op, "update") || !strcmp(op, "status") || !strcmp(op, "run") || !strcmp(op, "auto")) {
 		if (!strcmp(op, "info"))
 			snprintf(cmd, sizeof(cmd), "/usr/bin/tw-mihomo-api info");
 		else if (!strcmp(op, "status"))
@@ -4802,6 +4802,12 @@ tw_mihomo_api_out(const char *url, FILE *stream)
 		else if (!strcmp(op, "run")) {
 			if (is_post)
 				snprintf(cmd, sizeof(cmd), "/usr/bin/tw-speedtest run");
+			else
+				snprintf(cmd, sizeof(cmd), "");
+		}
+		else if (!strcmp(op, "auto")) {
+			if (is_post && en && iv && (!strcmp(en, "0") || !strcmp(en, "1")) && (!strcmp(iv, "60") || !strcmp(iv, "180") || !strcmp(iv, "300") || !strcmp(iv, "600")))
+				snprintf(cmd, sizeof(cmd), "/usr/bin/tw-mihomo-api auto %s %s", en, iv);
 			else
 				snprintf(cmd, sizeof(cmd), "");
 		}
