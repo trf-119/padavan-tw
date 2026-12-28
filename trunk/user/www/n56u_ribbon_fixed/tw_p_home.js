@@ -174,7 +174,7 @@ function hm_router(r) {
 	var cpuSeries = (r.cpu_series && r.cpu_series.values) ? r.cpu_series.values : HM.cpuHist.map(function (x) { return x.v; });
 	var memSeries = HM.routerHist.map(function (x) { return x.mem; }).filter(function (x) { return x != null; });
 	var usefulTrend = function (a) { var v = a.filter(function (x) { return x != null; }); return v.length > 1 && Math.max.apply(null, v) !== Math.min.apply(null, v) ? a : null; };
-	var cpuSpark = usefulTrend(cpuSeries), memSpark = usefulTrend(memSeries);
+	var cpuSpark = usefulTrend(cpuSeries), memSpark = memSeries.length > 1 ? memSeries : null;
 	var memSt = r.mem_used_pct > 90 ? 'bad' : (r.mem_used_pct > 80 ? 'warn' : '');
 	var ct = r.conntrack_count, cm = r.conntrack_max, ctp = ct && cm ? Math.round(ct / cm * 100) : null;
 	/* accel_conn＝[软件加速, 硬件加速] 的连接数，-1＝没开 */
