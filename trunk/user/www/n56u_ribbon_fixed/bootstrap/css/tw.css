@@ -1887,6 +1887,9 @@ body, body.body_iframe {
 .mh-scope > div.on span { color: var(--good); }
 .mh-scope b { font-size: 12.5px; font-weight: 600; }
 .mh-guide-card code { font-size: 12px; padding: 1px 5px; border-radius: 5px; background: var(--surface-2); color: var(--text); }
+.mh-guide-card > .tw-card-body { height: 100%; }
+.mh-guide-card .mh-flow > div { padding: 12px 9px; }
+.mh-guide-card .mh-tech { margin-top: auto; }
 @media (max-width: 1000px) {
   .mh-flow { flex-wrap: wrap; }
   .mh-flow > div { flex: 1 1 120px; }
