@@ -152,7 +152,7 @@ reset_wan_vars(void)
 	set_wan_unit_param(unit, "proto");
 	set_wan_unit_param(unit, "dnsenable_x");
 	set_wan_unit_param(unit, "vci");
-	if (*nvram_safe_get("tw_bk_if")) {	/* 斷線備援：走手機時一律自動取得 IP 與 DNS */
+	if (*nvram_safe_get("tw_bk_if")) {	/* 断线备用：走手机时一律自动获取 IP 与 DNS */
 		set_wan_unit_value(unit, "proto", "dhcp");
 		set_wan_unit_value(unit, "dnsenable_x", "1");
 		set_wan_unit_value(unit, "vci", "");
@@ -568,7 +568,7 @@ config_apcli_wisp(void)
 
 	man_ifname = get_man_ifname(unit);
 	if (strlen(man_ifname) > 0 && !is_man_wisp(man_ifname)) {
-		nvram_set_temp("tw_bk_wire", man_ifname);	/* 斷線備援：背景測網路線要用的介面 */
+		nvram_set_temp("tw_bk_wire", man_ifname);	/* 断线备用：背景测网线要用的接口 */
 		ifconfig(man_ifname, IFUP, "0.0.0.0", NULL);
 #if defined (USE_SINGLE_MAC)
 		if (!*nvram_safe_get("tw_bk_if"))
@@ -1274,7 +1274,7 @@ wan_up(char *wan_ifname, int unit, int is_static)
 	const char *script_postw = SCRIPT_POST_WAN;
 	int wan_proto, modem_unit_id;
 
-	logmessage(LOGNAME, "網際網路已連線（%s）", wan_ifname);
+	logmessage(LOGNAME, "互联网已连接（%s）", wan_ifname);
 
 	wan_proto = get_wan_proto(unit);
 	modem_unit_id = is_ifunit_modem(wan_ifname, unit);
@@ -1360,7 +1360,7 @@ wan_up(char *wan_ifname, int unit, int is_static)
 	notify_ddns_update();
 
 #if defined(APP_KUROSHIO)
-	/* padavan-tw：通知黑潮 DNS WAN 變了（立即更新 DDNS、重新偵測對外 IP）；背景執行，不擋 WAN 上線流程 */
+	/* padavan-tw：通知黑潮 DNS WAN 变了（立即更新 DDNS、重新检测对外 IP）；背景运行，不挡 WAN 上线流程 */
 	if (pids("kuroshio"))
 		doSystem("/usr/bin/kuroshio.sh notify wan-changed &");
 #endif
@@ -1399,7 +1399,7 @@ wan_down(char *wan_ifname, int unit, int is_static)
 	const char *script_postw = SCRIPT_POST_WAN;
 	int wan_proto, modem_unit_id;
 
-	logmessage(LOGNAME, "網際網路已中斷（%s）", wan_ifname);
+	logmessage(LOGNAME, "互联网已中断（%s）", wan_ifname);
 
 	notify_pause_detect_internet();
 
@@ -1564,7 +1564,7 @@ manual_wan_disconnect(void)
 	int wan_proto;
 
 	logmessage(LOGNAME, "Perform WAN %s %s", "manual", "disconnect");
-	nvram_set_temp("tw_bk_pause", "1");	/* 使用者自己中斷：斷線自動處理不要接手 */
+	nvram_set_temp("tw_bk_pause", "1");	/* 用户自己中断：断线自动处理不要接手 */
 
 	if (get_ap_mode())
 		return;
@@ -1653,7 +1653,7 @@ notify_on_internet_state_changed(int has_internet, long elapsed)
 {
 	const char *script_inet = SCRIPT_INTERNET_STATE;
 
-	if (!has_internet && !get_ap_mode() && !nvram_match("tw_bk_enable", "1")) {	/* 斷線自動處理開著時由它負責 */
+	if (!has_internet && !get_ap_mode() && !nvram_match("tw_bk_enable", "1")) {	/* 断线自动处理开着时由它负责 */
 		int fail_action = nvram_safe_get_int("di_lost_action", 0, 0, 3);
 		switch (fail_action)
 		{
@@ -2087,7 +2087,7 @@ udhcpc_deconfig(char *wan_ifname, int is_zcip)
 	char log_prefix[32], *udhcpc_state;
 
 #if defined (USE_USB_SUPPORT)
-	/* padavan-tw：手機 USB 線重接中，先不要當成斷線（udhcpc_bound 或 udhcpc_leasefail 再決定） */
+	/* padavan-tw：手机 USB 线重接中，先不要当成断线（udhcpc_bound 或 udhcpc_leasefail 再决定） */
 	if (is_usbnet_interface(wan_ifname) && nvram_match("usb_md_quick_t", "1")) {
 		ifconfig(wan_ifname, IFUP, "0.0.0.0", NULL);
 		return 0;
@@ -2135,7 +2135,7 @@ udhcpc_deconfig(char *wan_ifname, int is_zcip)
 }
 
 #if defined (USE_USB_SUPPORT)
-/* padavan-tw：手機 USB 線重接後 IP、遮罩、閘道都沒變，只要把位址和路由放回去，防火牆、DNS、其他服務都不用動 */
+/* padavan-tw：手机 USB 线重接后 IP、掩码、网关都没变，只要把地址和路由放回去，防火墙、DNS、其他服务都不用动 */
 static int
 usb_rejoin_bound(char *wan_ifname, int unit)
 {
@@ -2158,11 +2158,11 @@ usb_rejoin_bound(char *wan_ifname, int unit)
 	add_static_wan_routes(wan_ifname);
 	snprintf(prefix, sizeof(prefix), "wan%d_", unit);
 	add_dhcp_routes_by_prefix(prefix, wan_ifname, 0);
-	/* 群播代理綁在舊的網卡上，網卡換了要重開 */
+	/* 组播代理绑在旧的网卡上，网卡换了要重启 */
 	stop_igmpproxy(wan_ifname);
 	start_igmpproxy(wan_ifname);
 
-	logmessage("手機 USB 線", "重新接上，IP 不變（%s）", ip);
+	logmessage("手机 USB 线", "重新接上，IP 不变（%s）", ip);
 
 	return 1;
 }
@@ -2261,18 +2261,18 @@ udhcpc_bound(char *wan_ifname, int is_renew_mode)
 		
 		i_err = 1;
 		
-		/* padavan-tw：中文、說清楚影響與怎麼改（光世代數據機常發 192.168.1.x；區網改成 192.168.1.1 時就會撞到，出廠預設 192.168.2.1 不會） */
+		/* padavan-tw：中文、说清楚影响与怎么改（光纤宽带光猫常发 192.168.1.x；局域网改成 192.168.1.1 时就会撞到，出厂默认 192.168.2.1 不会） */
 		if (is_man)
 			logmessage(log_prefix,
-				"%s（%s）：數據機給的位址 %s/%s 跟區網 %s/%s 同一段，沒有套用。"
-				"撥號上網不受影響；連不到數據機的管理頁，MAN 上的 IGMP 代理也不會啟動。"
-				"要解決：把區網改成別的網段（例如 192.168.2.1），或把「PPPoE 與 MAN 存取」設為「否」",
-				is_renew_mode ? "續約" : "取得位址", wan_ifname, wan_ip, wan_nm, lan_ip, lan_nm);
+				"%s（%s）：光猫给的地址 %s/%s 跟局域网 %s/%s 同一段，没有应用。"
+				"拨号上网不受影响；连不到光猫的管理页，MAN 上的 IGMP 代理也不会启动。"
+				"要解决：把局域网改成别的网段（例如 192.168.2.1），或把「PPPoE 与 MAN 访问」设为「否」",
+				is_renew_mode ? "续约" : "获取地址", wan_ifname, wan_ip, wan_nm, lan_ip, lan_nm);
 		else
 			logmessage(log_prefix,
-				"%s（%s）：取得的位址 %s/%s 跟區網 %s/%s 同一段，沒有套用，無法上網。"
-				"請把區網改成別的網段（例如 192.168.2.1）",
-				is_renew_mode ? "續約" : "取得位址", wan_ifname, wan_ip, wan_nm, lan_ip, lan_nm);
+				"%s（%s）：获取的地址 %s/%s 跟局域网 %s/%s 同一段，没有应用，无法上网。"
+				"请把局域网改成别的网段（例如 192.168.2.1）",
+				is_renew_mode ? "续约" : "获取地址", wan_ifname, wan_ip, wan_nm, lan_ip, lan_nm);
 	} else {
 		if (is_changed)
 			ifconfig(wan_ifname, IFUP, "0.0.0.0", NULL);
@@ -2532,7 +2532,7 @@ udhcpc_leasefail(char *wan_ifname)
 {
 	/* DHCP failed for INET */
 #if defined (USE_USB_SUPPORT)
-	/* padavan-tw：手機重接了但一直拿不到 IP，這時才當成斷線 */
+	/* padavan-tw：手机重接了但一直拿不到 IP，这时才当成断线 */
 	if (is_usbnet_interface(wan_ifname) && nvram_match("usb_md_quick_t", "1")) {
 		nvram_set_int_temp("usb_md_quick_t", 0);
 		wan_down(wan_ifname, get_wan_unit(wan_ifname), 0);
@@ -2675,7 +2675,7 @@ int start_udhcpc_wan(char *wan_ifname, int unit, int wait_lease)
 		NULL,
 		NULL, NULL,	/* -x hostname:hostname */
 		NULL, NULL,	/* -V vendorclass	*/
-		NULL, NULL,	/* -r 原本的 IP（手機） */
+		NULL, NULL,	/* -r 原本的 IP（手机） */
 		NULL,		/* -O mtu		*/
 		NULL,		/* -O routes		*/
 		NULL,		/* -O staticroutes	*/
@@ -2712,7 +2712,7 @@ int start_udhcpc_wan(char *wan_ifname, int unit, int wait_lease)
 	}
 
 #if defined (USE_USB_SUPPORT)
-	/* padavan-tw：手機重接時要求原本的 IP（只是希望，手機可以給別的） */
+	/* padavan-tw：手机重接时要求原本的 IP（只是希望，手机可以给别的） */
 	if (is_usbnet_interface(wan_ifname) && is_valid_ipv4(nvram_safe_get("usb_md_ip_t"))) {
 		dhcp_argv[index++] = "-r";
 		dhcp_argv[index++] = nvram_safe_get("usb_md_ip_t");
@@ -2735,8 +2735,8 @@ int start_udhcpc_wan(char *wan_ifname, int unit, int wait_lease)
 #endif
 
 	is_man = is_ifunit_man(wan_ifname, unit);
-	snprintf(log_prefix, sizeof(log_prefix), "%s 用戶端（%s）", "DHCP", (is_man) ? "MAN" : "WAN");
-	logmessage(log_prefix, "在 %s 上啟動…", wan_ifname);
+	snprintf(log_prefix, sizeof(log_prefix), "%s 客户端（%s）", "DHCP", (is_man) ? "MAN" : "WAN");
+	logmessage(log_prefix, "在 %s 上启动…", wan_ifname);
 
 	return _eval(dhcp_argv, NULL, 0, NULL);
 }
@@ -2772,8 +2772,8 @@ int start_udhcpc_viptv(char *man_ifname)
 		dhcp_argv[index++] = "-O249";	/* "msstaticroutes" */
 	}
 
-	snprintf(log_prefix, sizeof(log_prefix), "%s 用戶端（%s）", "DHCP", "IPTV");
-	logmessage(log_prefix, "在 %s 上啟動…", man_ifname);
+	snprintf(log_prefix, sizeof(log_prefix), "%s 客户端（%s）", "DHCP", "IPTV");
+	logmessage(log_prefix, "在 %s 上启动…", man_ifname);
 
 	return _eval(dhcp_argv, NULL, 0, NULL);
 }
@@ -2787,8 +2787,8 @@ int start_zcip_viptv(char *man_ifname)
 {
 	char log_prefix[32];
 
-	snprintf(log_prefix, sizeof(log_prefix), "%s 用戶端（%s）", "ZeroConf", "IPTV");
-	logmessage(log_prefix, "在 %s 上啟動…", man_ifname);
+	snprintf(log_prefix, sizeof(log_prefix), "%s 客户端（%s）", "ZeroConf", "IPTV");
+	logmessage(log_prefix, "在 %s 上启动…", man_ifname);
 
 	return eval("/sbin/zcip", "-q", man_ifname, SCRIPT_ZCIP_VIPTV);
 }

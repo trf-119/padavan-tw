@@ -731,10 +731,10 @@ launch_wan_modem_ras(int unit)
 }
 
 /*
- * padavan-tw：手機 USB 網路共用的線接觸不良時，1 秒內就會斷了又接。原本每次都等 5 秒再把整個外網重新啟動，
- * 而且手機每次重接都換一個網卡位址（MAC），拿到的 IP 也跟著換，正在用的連線全部斷掉。
- * 這裡讓同一支手機重接後沿用原本的 MAC，並要求原本的 IP；IP 沒變就不動防火牆等其他服務（udhcpc 的 bound）。
- * 只處理手機用的 rndis_host／cdc_ether；要下撥號指令的 4G 網卡維持原本流程。
+ * padavan-tw：手机 USB 网络共享的线接触不良时，1 秒内就会断了又接。原本每次都等 5 秒再把整个外网重新启动，
+ * 而且手机每次重接都换一个网卡地址（MAC），拿到的 IP 也跟着换，正在用的连接全部断掉。
+ * 这里让同一支手机重接后沿用原本的 MAC，并要求原本的 IP；IP 没变就不动防火墙等其他服务（udhcpc 的 bound）。
+ * 只处理手机用的 rndis_host／cdc_ether；要下拨号指令的 4G 网卡维持原本流程。
  */
 #define USB_DROP_WINDOW		600	/* 秒 */
 #define USB_DROP_WARN		4
@@ -758,7 +758,7 @@ usbnet_read_id(const char *ifname, const char *name, char *buf, int len)
 	return buf[0] != 0;
 }
 
-/* 同一支手機（廠牌、型號、序號都一樣）沿用第一次看到的 MAC */
+/* 同一支手机（厂牌、型号、序号都一样）沿用第一次看到的 MAC */
 static void
 usbnet_keep_mac(const char *ifname)
 {
@@ -786,7 +786,7 @@ usbnet_keep_mac(const char *ifname)
 	}
 }
 
-/* 記錄斷線次數（介面會提醒換線），回傳要等幾秒才放棄手機、改回網路線 */
+/* 记录断线次数（接口会提醒换线），回程要等几秒才放弃手机、改回网线 */
 int
 usb_modem_note_drop(void)
 {
@@ -804,16 +804,16 @@ usb_modem_note_drop(void)
 	nvram_set_temp("usb_md_drop_t", buf);
 
 	if (n == USB_DROP_WARN)
-		logmessage("手機 USB 線", "%ld 秒內斷了 %d 次：線或接頭接觸不良，請換一條可以傳資料的短線", now - t0, n);
+		logmessage("手机 USB 线", "%ld 秒内断了 %d 次：线或接头接触不良，请换一条可以传数据的短线", now - t0, n);
 
-	/* 沒插網路線就沒有別的路可走，多等一下手機 */
+	/* 没插网线就没有别的路可走，多等一下手机 */
 	return (get_wan_ether_link_direct(0) > 0) ? 5 : 20;
 }
 
 /*
- * 接觸不良時核心連續辨識失敗會放棄（unable to enumerate），之後手機插著也不會再試，
- * 把 USB 孔斷電 2 秒再供電就會重新辨識。只在開著手機 USB 上網、而且孔上什麼都沒有時才做，
- * 不影響隨身碟；沒插手機時也一樣，間隔拉長到 5 分鐘。watchdog 每 10 秒叫一次。
+ * 接触不良时内核连续辨识失败会放弃（unable to enumerate），之后手机插着也不会再试，
+ * 把 USB 孔断电 2 秒再供电就会重新辨识。只在开着手机 USB 上网、而且孔上什么都没有时才做，
+ * 不影响U盘；没插手机时也一样，间隔拉长到 5 分钟。watchdog 每 10 秒叫一次。
  */
 void
 usb_modem_power_check(void)
@@ -832,7 +832,7 @@ usb_modem_power_check(void)
 	if (!(dir = opendir("/sys/bus/usb/devices")))
 		return;
 	while ((de = readdir(dir))) {
-		/* 1-1、2-1.3 是裝置；usb1 是控制器、1-1:1.0 是介面 */
+		/* 1-1、2-1.3 是设备；usb1 是控制器、1-1:1.0 是接口 */
 		if (strchr(de->d_name, '-') && !strchr(de->d_name, ':'))
 			found = 1;
 	}
@@ -850,7 +850,7 @@ usb_modem_power_check(void)
 		if (!check_if_file_exist(pwr[i]))
 			continue;
 		if (idle == 2 && seen)
-			logmessage("手機 USB 線", "USB 孔偵測不到手機，斷電重開 USB 孔再試");
+			logmessage("手机 USB 线", "USB 孔检测不到手机，断电重启 USB 孔再试");
 		snprintf(cmd, sizeof(cmd), "(echo 0 > %s; sleep 2; echo 1 > %s) >/dev/null 2>&1 &", pwr[i], pwr[i]);
 		system(cmd);
 	}
@@ -866,11 +866,11 @@ usb_modem_is_back(void)
 	if (!get_modem_ndis_ifname(ndis_ifname, NULL) || !is_interface_exist(ndis_ifname))
 		return 0;
 
-	/* 接回中（等 IP），或已經有 IP */
+	/* 接回中（等 IP），或已经有 IP */
 	return nvram_match("usb_md_quick_t", "1") || get_interface_addr4(ndis_ifname) != INADDR_ANY;
 }
 
-/* 手機重接：外網本來就是用這支手機，只重新拿 IP。回傳 1＝處理好了，0＝走原本流程 */
+/* 手机重接：外网本来就是用这支手机，只重新拿 IP。回程 1＝处理好了，0＝走原本流程 */
 int
 usb_modem_quick_rejoin(void)
 {
@@ -888,7 +888,7 @@ usb_modem_quick_rejoin(void)
 
 	snprintf(pidfile, sizeof(pidfile), "/var/run/udhcpc%d.pid", 0);
 	kill_pidfile(pidfile);
-	/* 舊的 udhcpc 結束時會刪掉 pidfile，等它刪完再開新的 */
+	/* 旧的 udhcpc 结束时会删掉 pidfile，等它删完再开新的 */
 	for (i = 0; i < 20 && check_if_file_exist(pidfile); i++)
 		usleep(25000);
 

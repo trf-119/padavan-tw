@@ -1,20 +1,20 @@
 #!/bin/sh
-# padavan-tw：只把中華電信 MOD 機上盒橋接到 WAN，同一個孔、同一台交換器上的其他裝置不受影響（由 rc 的 tw_mod.c 呼叫）
-#   tw-modbr ok                 這台支不支援（兩種網卡都可以，見下面 L、W）
-#   tw-modbr on <MAC> [MAC…]    MAC 是 12 個十六進位字元；重複執行會整組重設
-#   tw-modbr check              規則還在不在
+# padavan-tw：只把运营商 MOD 机顶盒桥接到 WAN，同一个孔、同一台交换机上的其他设备不受影响（由 rc 的 tw_mod.c 调用）
+#   tw-modbr ok                 这台支不支持（两种网卡都可以，见下面 L、W）
+#   tw-modbr on <MAC> [MAC…]    MAC 是 12 个十六进位字符；重复运行会整组重设
+#   tw-modbr check              规则还在不在
 #   tw-modbr off
-# 做法：在兩張網卡收封包的最前面（tc ingress，早於橋接、NAT、SFE）比對位址
-#   區網進來、來源是機上盒 → 直接從 WAN 送出（所以它的 DHCP 不會進區網）
-#   WAN 進來、目的是機上盒 → 直接送到區網；群播（電視節目）、廣播把目的位址改成機上盒再送，
-#   一般交換器與 Wi-Fi 才不會被電視流量灌滿。2026-12-25 CR6608 實測：同時下載 600 Mbps，電視 0 掉包
-# D3、CR6608：區網 eth2、外線 eth3。小米 Mini（MT7620）只有一張 eth2，用 VLAN 分開
+# 做法：在两张网卡收数据包的最前面（tc ingress，早于桥接、NAT、SFE）比对地址
+#   局域网进来、来源是机顶盒 → 直接从 WAN 送出（所以它的 DHCP 不会进局域网）
+#   WAN 进来、目的是机顶盒 → 直接送到局域网；组播（电视节目）、广播把目的地址改成机顶盒再送，
+#   一般交换机与 Wi-Fi 才不会被电视流量灌满。2026-12-25 CR6608 实测：同时下载 600 Mbps，电视 0 丢包
+# D3、CR6608：局域网 eth2、外线 eth3。小米 Mini（MT7620）只有一张 eth2，用 VLAN 分开
 L=eth2; W=eth3
 [ -d /sys/class/net/$W ] || { L=eth2.1; W=eth2.2; }
 cmd=$1; [ $# -gt 0 ] && shift
 macs() { for m in "$@"; do case "$m" in *[!0-9a-fA-F]*) continue ;; esac; [ ${#m} = 12 ] && echo $m; done; }
-# 機上盒聽得到區網的 IPv6 公告，會把這台當成 DNS 去問。它的 IPv6 不送去 WAN（那邊不認得，只會等到逾時），
-# 留在這台馬上拒絕，機上盒就立刻改用中華電信的 IPv4（跟設專用孔時一樣只有 IPv4）
+# 机顶盒听得到局域网的 IPv6 公告，会把这台当成 DNS 去问。它的 IPv6 不送去 WAN（那边不认得，只会等到逾时），
+# 留在这台马上拒绝，机顶盒就立刻改用运营商的 IPv4（跟设专用网口时一样只有 IPv4）
 v6off() {
 	for i in INPUT FORWARD; do ip6tables -D $i -i br0 -j twmod 2>/dev/null; done
 	ip6tables -F twmod 2>/dev/null; ip6tables -X twmod 2>/dev/null
@@ -41,7 +41,7 @@ ok)
 check)
 	tc filter show dev $W parent ffff: 2>/dev/null | grep -q mirred && tc filter show dev $L parent ffff: 2>/dev/null | grep -q mirred || exit 1
 	[ $(( $(cat /sys/class/net/$W/flags) & 0x100 )) != 0 ] || exit 1
-	# 防火牆重設會洗掉 IPv6 的規則，補回去就好，不用動轉送
+	# 防火墙重设会洗掉 IPv6 的规则，补回去就好，不用动转送
 	ip6tables -S 2>/dev/null | grep -c -- '-j twmod' | grep -q '^2$' || v6on $(nvram get tw_mod_mac)
 	exit 0 ;;
 off)
@@ -54,11 +54,11 @@ for m in sch_ingress cls_u32 act_mirred act_pedit; do modprobe -q $m 2>/dev/null
 off
 [ $# -gt 0 ] || exit 1
 tc qdisc add dev $L handle ffff: ingress && tc qdisc add dev $W handle ffff: ingress && ip link set $W promisc on || { off; exit 1; }
-# IGMP 代理或 udpxy 開著時，群播也要留一份給路由器自己
+# IGMP 代理或 udpxy 开着时，组播也要留一份给路由器自己
 keep=0; [ "$(nvram get mr_enable_x)" = 1 ] && keep=1; [ "$(nvram get udpxy_enable_x)" -gt 0 ] 2>/dev/null && keep=1
 rc=0; copy=; n=0
 add() { tc filter add dev "$@" || rc=1; }
-# 位移從 IP 標頭往前算：目的位址在 -14、來源位址在 -8（u32 要對齊 4，所以拆成 16＋32 位元）
+# 位移从 IP 标头往前算：目的地址在 -14、来源地址在 -8（u32 要对齐 4，所以拆成 16＋32 比特）
 for m in $(macs "$@"); do
 	n=$((n+1)); a=$(echo $m | cut -c1-8); b=$(echo $m | cut -c9-12); c=$(echo $m | cut -c1-4); d=$(echo $m | cut -c5-12)
 	add $L parent ffff: prio 1 protocol ip u32 match u32 0x$a 0xffffffff at -8 match u16 0x$b 0xffff at -4 action mirred egress redirect dev $W
@@ -73,7 +73,7 @@ mc="match u16 0x0100 0xffff at -14 match u32 0x5e000000 0xff800000 at -12"
 if [ $keep = 1 ]; then
 	add $W parent ffff: prio 2 protocol ip u32 $mc $copy action pedit munge offset -14 u16 set 0x0100 munge offset -12 u32 set 0x5e000001
 else
-	# 最後一份直接轉走，不再交給路由器
+	# 最后一份直接转走，不再交给路由器
 	add $W parent ffff: prio 2 protocol ip u32 $mc ${copy% action mirred egress mirror dev $L pipe} action mirred egress redirect dev $L
 fi
 add $W parent ffff: prio 3 protocol ip u32 $bc $copy $back

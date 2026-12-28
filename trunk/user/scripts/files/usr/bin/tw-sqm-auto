@@ -1,19 +1,19 @@
 #!/bin/sh
-# padavan-tw：SQM 自動介入控制器（tw-sqm 在模式 2 時啟動，不要直接執行）
+# padavan-tw：SQM 自动介入控制器（tw-sqm 在模式 2 时启动，不要直接运行）
 #
-# 平常沒有上限。量到「延遲比平常高＋這個方向流量大」連續幾秒，才暫時把那個方向的硬體上限
-# 設在實際速率下方一點，讓排隊點從業者那端移進路由器（優先通道才有東西可排）；
-# 延遲恢復就逐步放開，最後完全解除。不丟包：上限是 QDMA 的整形，不是丟包門檻。
+# 平常没有上限。量到「延迟比平常高＋这个方向流量大」连续几秒，才暂时把那个方向的硬件上限
+# 设在实际速率下方一点，让排队点从运营商那端移进路由器（优先信道才有东西可排）；
+# 延迟恢复就逐步放开，最后完全解除。不丢包：上限是 QDMA 的整形，不是丢包门槛。
 #
-# - 延遲：路由器自己 ping（走即時佇列，回程不經 QDMA），每輪同時 ping 所有目標取最小值
-# - 流量：交換器 WAN 埠的硬體計數（mtk_esw 30 0）。ppp0／eth2.2 的介面計數算不到硬體 NAT 的流量（12/8 實測）
-# - 任何失效（量不到、WAN 不見、hnat_qos 被關、程式結束）一律解除上限
-# 狀態：/tmp/twq/status.json（後台頁面讀）；紀錄：/tmp/twq/events.log（只在記憶體）
+# - 延迟：路由器自己 ping（走实时队列，回程不经 QDMA），每轮同时 ping 所有目标取最小值
+# - 流量：交换机 WAN 端口的硬件计数（mtk_esw 30 0）。ppp0／eth2.2 的接口计数算不到硬件 NAT 的流量（12/8 实测）
+# - 任何失效（量不到、WAN 不见、hnat_qos 被关、程序结束）一律解除上限
+# 状态：/tmp/twq/status.json（后台页面读）；纪录：/tmp/twq/events.log（只在内存）
 
 D=/tmp/twq
 P=/sys/module/hw_nat/parameters
 mkdir -p $D
-# 只留一個控制器：PID 檔已經是別的活著的控制器就退出（tw-sqm 啟動時會先用 $! 寫好 PID 檔）
+# 只留一个控制器：PID 档已经是别的活着的控制器就退出（tw-sqm 启动时会先用 $! 写好 PID 档）
 o=$(cat $D/auto.pid 2>/dev/null)
 if [ -n "$o" ] && [ "$o" != $$ ] && kill -0 "$o" 2>/dev/null; then exit 0; fi
 echo $$ > $D/auto.pid
@@ -40,7 +40,7 @@ REFS=$(echo $REFS | cut -d' ' -f1-4)
 IDLE=$(num twq_idle_interval 5 2 60)
 NS=$(num twq_rtt_samples 5 3 15)
 NB=$(( $(num twq_base_window 600 60 3600) / 60 ))
-HI=$(( $(num twq_rtt_high 20 5 200) * 10 ))	# 以 0.1 ms 為單位
+HI=$(( $(num twq_rtt_high 20 5 200) * 10 ))	# 以 0.1 ms 为单位
 LO=$(( $(num twq_rtt_low 8 2 100) * 10 ))
 [ $LO -lt $HI ] || LO=$((HI / 2))
 LOADP=$(num twq_load_pct 70 20 95)
@@ -69,7 +69,7 @@ uptime_s() { read u _ < /proc/uptime; NOW=${u%.*}; NOWCS=${u%.*}${u#*.}; }
 uptime_s
 EP0=$(( $(date +%s) - NOW ))
 
-# ---------- 硬體上限 ----------
+# ---------- 硬件上限 ----------
 CAP_DN=0; CAP_UP=0
 qround() { k=$1; [ $k -ge 127000 ] && k=$((k / 10000 * 10000)); echo $k; }
 set_cap() {	# set_cap dn|up <kbps>；0＝解除
@@ -92,10 +92,10 @@ uncap_all() { [ $CAP_DN -gt 0 ] && set_cap dn 0; [ $CAP_UP -gt 0 ] && set_cap up
 cleanup() { uncap_all; [ "$(cat $D/auto.pid 2>/dev/null)" = $$ ] && rm -f $D/auto.pid; exit 0; }
 trap cleanup TERM INT HUP
 
-# ---------- 紀錄 ----------
+# ---------- 纪录 ----------
 NEV=0
 [ -f $D/events.log ] && NEV=$(wc -l < $D/events.log)
-event() {	# event <方向> <動作> <說明> <上限kbps>
+event() {	# event <方向> <动作> <说明> <上限kbps>
 	echo "{\"t\":$((EP0 + NOW)),\"dir\":\"$1\",\"act\":\"$2\",\"why\":\"$3\",\"cap_kbps\":$4,\"rtt_ms\":$(ms $RTT),\"base_ms\":$(ms $BASE)}" >> $D/events.log
 	NEV=$((NEV + 1))
 	if [ $NEV -gt 60 ]; then tail -40 $D/events.log > $D/events.tmp && mv $D/events.tmp $D/events.log; NEV=40; fi
@@ -103,7 +103,7 @@ event() {	# event <方向> <動作> <說明> <上限kbps>
 }
 ms() { [ -n "$1" ] && [ "$1" -ge 0 ] 2>/dev/null && echo "$(($1 / 10)).$(($1 % 10))" || echo null; }
 
-# ---------- 量測 ----------
+# ---------- 量测 ----------
 PRX=""; PTX=""; PCS=0; RATE_DN=0; RATE_UP=0
 read_rate() {
 	set -- $(mtk_esw 30 0 2>/dev/null | awk -v pr="$PRX" -v pt="$PTX" -v el=$((NOWCS - PCS)) '
@@ -118,7 +118,7 @@ read_rate() {
 	[ "$1" = x ] || [ -z "$1" ] && { RATE_DN=0; RATE_UP=0; return 1; }
 	PRX=$1; PTX=$2; PCS=$NOWCS; RATE_DN=$3; RATE_UP=$4
 }
-# 業者閘道（REFS 裡的 gw）：預設路由的 via；PPPoE 這類點對點連線沒有 via，用介面的對端位址（跟 tw-stats 一樣）
+# 运营商网关（REFS 里的 gw）：默认路由的 via；PPPoE 这类点对点连接没有 via，用接口的对端地址（跟 tw-stats 一样）
 gw_ip() {
 	local r d
 	r=$(ip -4 route show default 2>/dev/null | head -n1)
@@ -127,13 +127,13 @@ gw_ip() {
 	[ -n "$d" ] && ip -4 addr show dev "$d" 2>/dev/null | sed -n 's/.* peer \([0-9.]*\).*/\1/p' | head -n1
 }
 RI=0
-ping_round() {	# ping_round all|one → RTT（0.1 ms），全部沒回應時空白
+ping_round() {	# ping_round all|one → RTT（0.1 ms），全部没响应时空白
 	if [ $1 = one ]; then
 		set -- $REFS; n=$#; RI=$(( (RI % n) + 1 )); eval t=\${$RI}
 	else t=$REFS; fi
 	tt=""
 	for h in $t; do [ "$h" = gw ] && h=$(gw_ip); [ -n "$h" ] && tt="$tt $h"; done
-	# 只輪到 gw 卻找不到閘道（例如剛斷線）：改 ping 其他目標，不當成沒回應
+	# 只轮到 gw 却找不到网关（例如刚断线）：改 ping 其他目标，不当成没响应
 	[ -n "$tt" ] || for h in $REFS; do [ "$h" = gw ] || tt="$tt $h"; done
 	t=$tt
 	RTT=$( (for h in $t; do ping -c1 -W1 -q $h 2>/dev/null & done; wait) |
@@ -141,7 +141,7 @@ ping_round() {	# ping_round all|one → RTT（0.1 ms），全部沒回應時空�
 			END { if (m != "") printf "%d\n", m + 0.5 }')
 }
 
-# 延遲基準：每 60 秒一格存最小值，基準＝最近 NB 格的最小值（只在平常、低負載時更新）
+# 延迟基准：每 60 秒一格存最小值，基准＝最近 NB 格的最小值（只在平常、低负载时更新）
 BUCKS=""; CB=""; CBT=$NOW; BASE=""
 base_add() {
 	[ -z "$CB" ] || [ $1 -lt $CB ] && CB=$1
@@ -158,7 +158,7 @@ delta_calc() {
 	DELTA=$((med - BASE))
 }
 
-# ---------- 狀態 ----------
+# ---------- 状态 ----------
 PEAK_DN=0; PEAK_UP=0; PEAKT=$NOW
 STATE=normal; NOTE=""; LOCKU=0; HIST=""
 thr() { p=$1; [ $p -ge $MINLOAD ] && echo $((p * LOADP / 100)) || echo $MINLOAD; }
@@ -167,7 +167,7 @@ loaded() {	# loaded dn|up
 	else [ $UP_ON = 1 ] && [ $RATE_UP -ge $(thr $PEAK_UP) ]; fi
 }
 floor() { f=$(($1 * FLP / 100)); [ $f -lt $FLMIN ] && f=$FLMIN; echo $f; }
-hour_count() {	# 最近一小時介入幾次
+hour_count() {	# 最近一小时介入几次
 	h=""; c=0
 	for x in $HIST; do [ $((NOW - x)) -lt 3600 ] && { h="$h $x"; c=$((c + 1)); }; done
 	HIST=$h; echo $c
@@ -191,14 +191,14 @@ T_ENTER=0; T_ADJ=0; OKN=0; FLOORT=0; LOWT_DN=0; LOWT_UP=0
 read_rate
 while :; do
 	uptime_s
-	# 每 5 秒：WAN 還在、hnat_qos 還開著
+	# 每 5 秒：WAN 还在、hnat_qos 还开着
 	if [ $((NOW - CHK)) -ge 5 ]; then
 		CHK=$NOW; NOTE=""
 		if ! awk '$2 == "00000000" {f = 1} END {exit !f}' /proc/net/route; then
-			[ $STATE = control ] && event all release "網際網路斷線" 0
+			[ $STATE = control ] && event all release "互联网断线" 0
 			uncap_all; STATE=normal; BUCKS=""; CB=""; BASE=""; RTTS=""; NOTE="nowan"
 		elif [ "$(cat $P/hnat_qos 2>/dev/null)" != 1 ]; then
-			[ $STATE = control ] && event all release "硬體排序被關閉" 0
+			[ $STATE = control ] && event all release "硬件排序被关闭" 0
 			uncap_all; STATE=normal; NOTE="inactive"
 		fi
 	fi
@@ -221,7 +221,7 @@ while :; do
 			[ $STATE = confirm ] && STATE=normal
 			if [ $STATE = control ]; then
 				[ $FAILT = 0 ] && FAILT=$NOW
-				if [ $((NOW - FAILT)) -ge $FAILH ]; then event all release "量不到延遲" 0; uncap_all; STATE=normal; fi
+				if [ $((NOW - FAILT)) -ge $FAILH ]; then event all release "量不到延迟" 0; uncap_all; STATE=normal; fi
 			fi
 		fi
 	else
@@ -249,7 +249,7 @@ while :; do
 				if [ $d = dn ]; then on=$DN_ON; avg=$((CF_SDN / CF_N)); pk=$PEAK_DN; else on=$UP_ON; avg=$((CF_SUP / CF_N)); pk=$PEAK_UP; fi
 				[ $on = 1 ] && [ $avg -ge $(thr $pk) ] || continue
 				c=$((avg * (100 - SDN) / 100)); f=$(floor $pk); [ $c -lt $f ] && c=$f
-				set_cap $d $c; event $d cap "延遲比平常高 $(ms $DELTA) ms" $c
+				set_cap $d $c; event $d cap "延迟比平常高 $(ms $DELTA) ms" $c
 			done
 			[ $CAP_DN = 0 ] && [ $CAP_UP = 0 ] && STATE=normal
 		elif [ $CF_N -ge $CN ]; then STATE=normal; fi ;;
@@ -264,14 +264,14 @@ while :; do
 						if [ $c -gt $f ]; then n=$((c * (100 - SDN) / 100)); [ $n -lt $f ] && n=$f; set_cap $d $n; chg=1; atf=0; fi
 					elif [ $l = 1 ]; then
 						n=$((r * (100 - SDN) / 100)); [ $n -lt $f ] && n=$f; set_cap $d $n; chg=1; atf=0
-						event $d cap "另一個方向也塞" $n
+						event $d cap "另一个方向也塞" $n
 					fi
 				done
 				[ $chg = 1 ] && T_ADJ=$NOW
 				if [ $atf = 1 ]; then
 					[ $FLOORT = 0 ] && FLOORT=$NOW
 					if [ $((NOW - FLOORT)) -ge $GIVE ]; then
-						event all giveup "降到下限延遲還是高，塞車不在這段" 0
+						event all giveup "降到下限延迟还是高，塞车不在这段" 0
 						uncap_all; STATE=normal; LOCKU=$((NOW + LOCK))
 					fi
 				fi
@@ -285,7 +285,7 @@ while :; do
 						[ $c -gt 0 ] || continue
 						n=$((c + pk * SUP / 100))
 						if [ $n -ge $pk ] && [ $((NOW - T_ENTER)) -ge $MINH ]; then
-							set_cap $d 0; event $d release "延遲恢復，上限放回到峰值" 0
+							set_cap $d 0; event $d release "延迟恢复，上限放回到峰值" 0
 						else
 							[ $n -ge $pk ] && n=$pk; set_cap $d $n
 						fi
@@ -294,13 +294,13 @@ while :; do
 				fi
 			fi
 		fi
-		# 需求消失：實際速率遠低於上限一段時間
+		# 需求消失：实际速率远低于上限一段时间
 		for d in dn up; do
 			if [ $d = dn ]; then c=$CAP_DN; r=$RATE_DN; lt=$LOWT_DN; else c=$CAP_UP; r=$RATE_UP; lt=$LOWT_UP; fi
 			[ $c -gt 0 ] || continue
 			if [ $r -lt $((c * RELP / 100)) ]; then
 				[ $lt = 0 ] && lt=$NOW
-				if [ $((NOW - lt)) -ge $RELS ] && [ $((NOW - T_ENTER)) -ge $MINH ]; then set_cap $d 0; event $d release "流量變小，不需要上限" 0; lt=0; fi
+				if [ $((NOW - lt)) -ge $RELS ] && [ $((NOW - T_ENTER)) -ge $MINH ]; then set_cap $d 0; event $d release "流量变小，不需要上限" 0; lt=0; fi
 			else lt=0; fi
 			if [ $d = dn ]; then LOWT_DN=$lt; else LOWT_UP=$lt; fi
 		done
@@ -308,7 +308,7 @@ while :; do
 	esac
 
 	write_status
-	# 背景 sleep＋wait：收到 TERM 時馬上處理（前景 sleep 要睡完才跑 trap）
+	# 背景 sleep＋wait：收到 TERM 时马上处理（前景 sleep 要睡完才跑 trap）
 	if [ $STATE = normal ] && [ $busy = 0 ]; then sleep $IDLE & else sleep 1 & fi
 	wait $!
 done

@@ -78,7 +78,7 @@ nvram_restore_defaults(void)
 	if (restore_defaults)
 		nvram_clear();
 
-	/* padavan-tw：升級前的 tw_defaults_ver（下面補預設值時會補上最新版，要先記下來；沒有＝0，回復出廠＝不遷移） */
+	/* padavan-tw：升级前的 tw_defaults_ver（下面补默认值时会补上最新版，要先记下来；没有＝0，回复出厂＝不迁移） */
 	int old_ver = restore_defaults ? 99 : (nvram_get("tw_defaults_ver") ? nvram_get_int("tw_defaults_ver") : 0);
 
 	/* Restore defaults */
@@ -95,10 +95,10 @@ nvram_restore_defaults(void)
 
 	klogctl(8, NULL, nvram_get_int("console_loglevel"));
 
-	/* padavan-tw：還是舊出廠預設值的穩定性設定換成新預設（tw_migrate.c） */
+	/* padavan-tw：还是旧出厂默认值的稳定性设置换成新默认（tw_migrate.c） */
 	if (tw_migrate_defaults(old_ver))
-		restore_defaults |= 2;	/* 只用來讓 init_router 存進 Flash */
-	/* padavan-tw：鎖定的穩定性設定，每次開機都套用（tw_migrate.c）；有改就一樣存進 Flash */
+		restore_defaults |= 2;	/* 只用来让 init_router 存进 Flash */
+	/* padavan-tw：锁定的稳定性设置，每次开机都应用（tw_migrate.c）；有改就一样存进 Flash */
 	if (tw_lock_apply())
 		restore_defaults |= 2;
 
@@ -171,7 +171,7 @@ load_usb_modules(void)
 #else
 	module_smart_load("ehci_hcd", NULL);
 	module_smart_load("ohci_hcd", NULL);
-	/* padavan-tw：4.4 核心的平台部分是獨立模組（小米 Mini），沒有這兩個 USB 控制器不會出現 */
+	/* padavan-tw：4.4 内核的平台部分是独立模块（小米 Mini），没有这两个 USB 控制器不会出现 */
 	module_smart_load("ehci_platform", NULL);
 	module_smart_load("ohci_platform", NULL);
 #endif
@@ -509,7 +509,7 @@ flash_firmware(void)
 
 	kill_services(svcs, 6, 1);
 
-	/* padavan-tw：寫入約 70 秒，比硬體看門狗最長逾時還久，寫到一半被重開會變磚；確定看門狗停了才寫 */
+	/* padavan-tw：写入约 70 秒，比硬件看门狗最长逾时还久，写到一半被重启会变砖；确定看门狗停了才写 */
 	if (tw_wdt_disarm_for_flash() != 0) {
 		start_watchdog();
 		start_watchdog_cpu();
@@ -523,10 +523,10 @@ flash_firmware(void)
 	sync();
 	sleep(1);
 
-	/* padavan-tw：mtd_write 只寫入，不讓它重開。寫完之後舊的 squashfs 已被覆蓋，任何「執行程式」的步驟
-	 * 都可能讀不到而卡死（D3 實測 2026-11-18：mtd_write 叫 /sbin/reboot、init 關機流程的 wireguard.sh→ip、
-	 * 核心自動載入模組的 modprobe 都卡過）。這裡就在 init 裡，服務已停、設定已存，
-	 * 寫完直接 sync＋reboot()：核心的關機流程會讓 SPI Flash 回到 3-byte 模式，Breed 讀得到新韌體 */
+	/* padavan-tw：mtd_write 只写入，不让它重启。写完之后旧的 squashfs 已被覆盖，任何「运行程序」的步骤
+	 * 都可能读不到而卡死（D3 实测 2026-11-18：mtd_write 叫 /sbin/reboot、init 关机流程的 wireguard.sh→ip、
+	 * 内核自动加载模块的 modprobe 都卡过）。这里就在 init 里，服务已停、设置已存，
+	 * 写完直接 sync＋reboot()：内核的关机流程会让 SPI Flash 回到 3-byte 模式，Breed 读得到新固件 */
 	if (eval("/tmp/mtd_write", "write", FW_IMG_NAME, FW_MTD_NAME) != 0) {
 		start_watchdog();
 		start_watchdog_cpu();
@@ -739,7 +739,7 @@ init_router(void)
 
 	get_eeprom_params();
 
-	/* padavan-tw：自動超頻（tw_oc.c）。需要換頻率會直接熱重開；回傳 1＝校準模式開機（精簡開機、不寫 Flash） */
+	/* padavan-tw：自动超频（tw_oc.c）。需要换频率会直接热重启；回程 1＝校准模式开机（精简开机、不写 Flash） */
 	oc_cal = tw_oc_boot_early();
 
 	nvram_convert_misc_values();
@@ -755,7 +755,7 @@ init_router(void)
 	gen_ralink_config_2g(0);
 	gen_ralink_config_5g(0);
 #if defined (USE_HW_NAT)
-	hwnat_prealloc_at_boot();	/* padavan-tw：無線驅動之前先配置硬體 NAT 表格（net.c） */
+	hwnat_prealloc_at_boot();	/* padavan-tw：无线驱动之前先配置硬件 NAT 表格（net.c） */
 #endif
 	load_wireless_modules();
 #if defined (USE_MMC_SUPPORT)
@@ -804,7 +804,7 @@ init_router(void)
 	if (log_remote)
 		start_logger(1);
 
-	/* padavan-tw：升級遷移的紀錄（遷移時 syslogd 還沒啟動） */
+	/* padavan-tw：升级迁移的纪录（迁移时 syslogd 还没启动） */
 	tw_migrate_log();
 	tw_oc_early_log();
 
@@ -828,7 +828,7 @@ init_router(void)
 	notify_leds_detect_link();
 
 	if (oc_cal) {
-		/* 校準模式：不跑 rwfs、自訂腳本與 autostart（黑潮不啟動），直接開始測這一級 */
+		/* 校准模式：不跑 rwfs、自定义脚本与 autostart（黑潮不启动），直接开始测这一级 */
 		nvram_set_int("ntp_ready", 0);
 		tw_oc_start_calrun();
 		return;
@@ -1064,7 +1064,7 @@ handle_notifications(void)
 		}
 		else if (!strcmp(entry->d_name, "on_hotplug_usb_modem"))
 		{
-			/* padavan-tw：手機的線斷了又接，外網本來就是它：直接接回，不重新啟動外網 */
+			/* padavan-tw：手机的线断了又接，外网本来就是它：直接接回，不重新启动外网 */
 			if (usb_modem_quick_rejoin()) {
 				nvram_set_int_temp("usb_unplug_md", 0);
 			} else {
@@ -1426,7 +1426,7 @@ handle_notifications(void)
 			int radio_on = get_enabled_radio_wl();
 			if (radio_on)
 				radio_on = is_radio_allowed_wl();
-			tw_sync_before_wifi();	/* padavan-tw：先把新的名稱、密碼送給其他 AP */
+			tw_sync_before_wifi();	/* padavan-tw：先把新的名称、密码送给其他 AP */
 			restart_wifi_wl(radio_on, 1);
 		}
 		else if (!strcmp(entry->d_name, RCN_RESTART_WIFI2))

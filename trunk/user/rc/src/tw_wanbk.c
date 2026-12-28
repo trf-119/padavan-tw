@@ -1,15 +1,15 @@
 /*
- * padavan-tw：斷線自動處理（docs/WAN-BACKUP.md）
+ * padavan-tw：断线自动处理（docs/WAN-BACKUP.md）
  *
- *   tw-wanbk               背景程式（watchdog 依 nvram tw_bk_enable 啟動；關掉時自己收尾並結束）
- *   tw-wanbk status-json   頁面的狀態（/tw_api.asp?q=wanbk）
- *   tw-wanbk api-set 檔案  頁面的設定（httpd 把 POST 的欄位寫成 名稱=內容，一行一個）
+ *   tw-wanbk               背景程序（watchdog 依 nvram tw_bk_enable 启动；关掉时自己收尾并结束）
+ *   tw-wanbk status-json   页面的状态（/tw_api.asp?q=wanbk）
+ *   tw-wanbk api-set 文件  页面的设置（httpd 把 POST 的字段写成 名称=内容，一行一个）
  *
- * 何時做什麼由 tw_wanbk_core.h 決定，這裡負責真的去做。要花時間的動作都放子行程：修網路線一個、找手機一個，
- * 兩邊不會互相等。改 WAN 一律用 notify_rc 交給 PID 1，跟使用者改設定排同一隊。
+ * 何时做什么由 tw_wanbk_core.h 决定，这里负责真的去做。要花时间的动作都放子行程：修网线一个、找手机一个，
+ * 两边不会互相等。改 WAN 一律用 notify_rc 交给 PID 1，跟用户改设置排同一队。
  *
- * 上網改走手機：暫存變數 tw_bk_if＝中繼介面，get_apcli_wisp_ifname() 與 reset_wan_vars() 看到它就把 WAN 當成
- * 「Wi-Fi 上網、自動取得 IP」。使用者存的上網方式、mode_x、sta_ssid 都不改，停電重開就回到原本的設定。
+ * 上网改走手机：暂存变量 tw_bk_if＝中继接口，get_apcli_wisp_ifname() 与 reset_wan_vars() 看到它就把 WAN 当成
+ * 「Wi-Fi 上网、自动获取 IP」。用户存的上网方式、mode_x、sta_ssid 都不改，停电重启就回到原本的设置。
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -37,7 +37,7 @@
 #include "switch.h"
 #include "tw_wanbk_core.h"
 
-#define LOG		"斷線處理"
+#define LOG		"断线处理"
 #define PID_FILE	"/var/run/tw-wanbk.pid"
 #define F_STATE		"/tmp/tw-wanbk.st"
 #define F_REQ		"/tmp/tw-wanbk.req"
@@ -49,7 +49,7 @@
 #define F_DHCP		"/tmp/tw-wanbk.dhcp"
 #define F_IPUP		"/tmp/tw-wanbk.ipup"
 #define F_DHCPS		"/tmp/tw-wanbk.dhcps"
-#define F_PPPD		"/tmp/tw-bk-pppd"	/* 用別的名字執行，killall pppd 才不會殺到測試用的這個 */
+#define F_PPPD		"/tmp/tw-bk-pppd"	/* 用别的名字运行，killall pppd 才不会杀到测试用的这个 */
 #define PPP_UNIT	8
 #define PPP_IF		"ppp8"
 #define MAXP		8
@@ -60,19 +60,19 @@
 enum { K_NONE, K_FIND, K_TEST, K_PORT, K_PROBE, K_ONU, K_ONUTEST };
 enum { J_OK, J_NONE = 10, J_JOIN, J_FAIL, J_SKIP, J_NET, J_SUBNET };
 
-/* 給頁面看的即時狀態：背景程式每秒寫一次 F_STATE，status-json 讀 */
+/* 给页面看的实时状态：背景程序每秒写一次 F_STATE，status-json 读 */
 struct rt {
 	int ver;
 	pid_t pid;
 	long now;
 	struct wb wb;
 	int kind_wire, kind_phone;
-	int cur, band, rssi;		/* 用哪一支手機 */
-	int testing;			/* 正在試連第幾支（從 1 起算） */
+	int cur, band, rssi;		/* 用哪一支手机 */
+	int testing;			/* 正在试连第几支（从 1 起算） */
 	int onu_testing;
-	int onu_skip;			/* 1＝電信端有回應，2＝插座控制不到 */
+	int onu_skip;			/* 1＝电信端有响应，2＝插座控制不到 */
 	int link, has_ip;
-	int na;				/* 1＝目前的上網方式用不到（Wi-Fi 上網、USB 數據機） */
+	int na;				/* 1＝目前的上网方式用不到（Wi-Fi 上网、USB 光猫） */
 	char ssid[36];
 	char probe[96];
 };
@@ -138,7 +138,7 @@ get_file(const char *path, char *b, int cap)
 	return n;
 }
 
-/* 執行程式、餵輸入、收輸出，最多等 sec 秒；回傳結束碼，逾時 -1 */
+/* 运行程序、喂输入、收输出，最多等 sec 秒；回程结束码，逾时 -1 */
 static int
 run_io(char *const argv[], const char *in, char *out, int cap, int sec)
 {
@@ -202,7 +202,7 @@ run_io(char *const argv[], const char *in, char *out, int cap, int sec)
 	return -1;
 }
 
-/* 連一個外部位址（TCP），成功 1；ifname 有給就只從那個介面出去 */
+/* 连一个外部地址（TCP），成功 1；ifname 有给就只从那个接口出去 */
 static int
 host_ok(int i, const char *ifname)
 {
@@ -242,7 +242,7 @@ host_ok(int i, const char *ifname)
 	return ok;
 }
 
-/* 從這個介面真的能上網：連兩次、隔 5 秒都要通（每次換三個位址試） */
+/* 从这个接口真的能上网：连两次、隔 5 秒都要通（每次换三个地址试） */
 static int
 if_inet_ok(const char *ifname)
 {
@@ -269,8 +269,8 @@ probe_if_clean(const char *ifn, int metric)
 
 enum { T_OK, T_NOIP, T_SUBNET, T_NOINET };
 
-/* 在背景要一個 IP（固定 IP 就用設定的），只從這個介面試能不能上網，再把位址拿掉。目前的上網與 DNS 不受影響。
- * 網路線與手機可能同時在試，暫存檔依 metric 分開 */
+/* 在背景要一个 IP（固定 IP 就用设置的），只从这个接口试能不能上网，再把地址拿掉。目前的上网与 DNS 不受影响。
+ * 网线与手机可能同时在试，暂存盘依 metric 分开 */
 static int
 ipoe_try(const char *ifn, const char *proto, int metric)
 {
@@ -298,7 +298,7 @@ ipoe_try(const char *ifn, const char *proto, int metric)
 	if (is_same_subnet2(ip, nvram_safe_get("lan_ipaddr"), nm, nvram_safe_get("lan_netmask")))
 		return T_SUBNET;
 	if (strcmp(proto, "dhcp") != 0 && strcmp(proto, "static") != 0)
-		return T_OK;	/* PPTP、L2TP：線路通了，切回去才撥 */
+		return T_OK;	/* PPTP、L2TP：线路通了，切回去才拨 */
 	set_interface_conf_int("ipv4", ifn, "rp_filter", 0);
 	ifconfig(ifn, IFUP, ip, nm);
 	doSystem("ip route add default via %s dev %s metric %d", gw, ifn, metric);
@@ -307,7 +307,7 @@ ipoe_try(const char *ifn, const char *proto, int metric)
 	return ok ? T_OK : T_NOINET;
 }
 
-/* 網路孔的介面名稱（上網走手機時 wan0_ifname 是中繼介面，原本的名稱由 config_apcli_wisp() 另外記著） */
+/* 网口的接口名称（上网走手机时 wan0_ifname 是中继接口，原本的名称由 config_apcli_wisp() 另外记着） */
 static const char *
 wire_if(void)
 {
@@ -324,7 +324,7 @@ wire_link(void)
 	return get_wan_ether_link_direct(0) > 0;
 }
 
-/* ---------- 手機熱點 ---------- */
+/* ---------- 手机热点 ---------- */
 static const char *
 apcli_if(int band)
 {
@@ -335,7 +335,7 @@ apcli_if(int band)
 	return IFNAME_2G_APCLI;
 }
 
-/* 這個頻段能不能拿來接手機：Wi-Fi 開著，而且沒有在當中繼 */
+/* 这个频段能不能拿来接手机：Wi-Fi 开着，而且没有在当中继 */
 static int
 band_usable(int band)
 {
@@ -367,7 +367,7 @@ priv_ioctl(const char *ifname, int cmd, char *data, int len)
 
 struct seen { int rssi, band; };
 
-/* 掃一個頻段，把看到的登記手機記進 v[] */
+/* 扫一个频段，把看到的登记手机记进 v[] */
 static void
 scan_band(int band, struct seen *v)
 {
@@ -432,7 +432,7 @@ scan_band(int band, struct seen *v)
 	free(d);
 }
 
-/* 找手機並接上（還沒改 WAN）。only＝只試這一支（試連），否則照名單順序；skip＝暫時跳過的 */
+/* 找手机并接上（还没改 WAN）。only＝只试这一支（试连），否则照名单顺序；skip＝暂时跳过的 */
 static int
 do_find(int only, unsigned int skip, int with5)
 {
@@ -463,8 +463,8 @@ retry:
 		}
 		snprintf(b, sizeof(b), "%d %d %d", i, v[i].band, v[i].rssi);
 		put_file(F_PHONE, b, 0600);
-		/* 驅動在密碼驗證完之前就說已連線（CR6608 實測：密碼錯時每 6 秒斷一次又重連），所以要真的拿到 IP、
-		 * 真的能上網才算數，這時才去改上網的介面 */
+		/* 驱动在密码验证完之前就说已连接（CR6608 实测：密码错时每 6 秒断一次又重连），所以要真的拿到 IP、
+		 * 真的能上网才算数，这时才去改上网的接口 */
 		res = J_JOIN;
 		if (ok >= 3) {
 			switch (ipoe_try(apcli_if(v[i].band), "dhcp", PHONE_METRIC)) {
@@ -479,7 +479,7 @@ retry:
 			}
 		}
 		tw_apcli_stop(v[i].band == 5);
-		if (res == J_JOIN && !again) {	/* 密碼對時驅動的驗證握手也會偶爾失敗（CR6608 實測），整個重來一次 */
+		if (res == J_JOIN && !again) {	/* 密码对时驱动的验证握手也会偶尔失败（CR6608 实测），整个重来一次 */
 			again = 1;
 			ok = 0;
 			sleep(2);
@@ -489,7 +489,7 @@ retry:
 	return res;
 }
 
-/* ---------- 網路孔 ---------- */
+/* ---------- 网口 ---------- */
 static int
 do_port(void)
 {
@@ -503,7 +503,7 @@ do_port(void)
 	return J_OK;
 }
 
-/* 電信端有沒有回應 PPPoE 探詢（不登入） */
+/* 电信端有无响应 PPPoE 探询（不登录） */
 static int
 pado(const char *ifn)
 {
@@ -530,7 +530,7 @@ probe_pppoe(const char *ifn, int force)
 	FILE *fp;
 
 	if (!force && !pado(ifn)) {
-		probe_say("電信端還沒有回應");
+		probe_say("电信端还无响应");
 		return J_FAIL;
 	}
 	mkdir("/tmp/ppp", 0777);
@@ -588,16 +588,16 @@ probe_pppoe(const char *ifn, int force)
 			break;
 	}
 	if (!pid)
-		probe_say(WIFEXITED(st) && WEXITSTATUS(st) == 19 ? "電信端有回應，但帳號或密碼被拒絕" : "電信端有回應，但撥號沒有成功");
+		probe_say(WIFEXITED(st) && WEXITSTATUS(st) == 19 ? "电信端有响应，但账号或密码被拒绝" : "电信端有响应，但拨号没有成功");
 	else if (i == 30)
-		probe_say("電信端有回應，但撥號沒有完成");
+		probe_say("电信端有响应，但拨号没有完成");
 	else {
 		set_interface_conf_int("ipv4", PPP_IF, "rp_filter", 0);
 		up = 1;
 		ok = if_inet_ok(PPP_IF);
-		probe_say(ok ? "撥號成功，可以上網" : "撥號成功，但還不能上網");
+		probe_say(ok ? "拨号成功，可以上网" : "拨号成功，但还不能上网");
 	}
-	/* 正常掛斷，不然電信端會留著這條，正式撥號時被擋 */
+	/* 正常挂断，不然电信端会留着这条，正式拨号时被挡 */
 	if (pid) {
 		kill(pid, SIGTERM);
 		for (i = 0; i < 8 && waitpid(pid, &st, WNOHANG) != pid; i++)
@@ -608,7 +608,7 @@ probe_pppoe(const char *ifn, int force)
 		}
 	}
 	unlink("/tmp/ppp/options.bk");
-	/* 撥不通（多半是帳號）下次隔久一點，不要一直撥；撥得通只是還不能上網就照常檢查 */
+	/* 拨不通（多半是账号）下次隔久一点，不要一直拨；拨得通只是还不能上网就照常检查 */
 	return ok ? J_OK : up ? J_FAIL : J_SKIP;
 }
 
@@ -617,16 +617,16 @@ probe_ipoe(const char *ifn, const char *proto)
 {
 	switch (ipoe_try(ifn, proto, PROBE_METRIC)) {
 	case T_OK:
-		probe_say(strcmp(proto, "dhcp") && strcmp(proto, "static") ? "拿到 IP" : "拿到 IP，可以上網");
+		probe_say(strcmp(proto, "dhcp") && strcmp(proto, "static") ? "拿到 IP" : "拿到 IP，可以上网");
 		return J_OK;
 	case T_NOIP:
-		probe_say("還要不到 IP");
+		probe_say("还要不到 IP");
 		break;
 	case T_SUBNET:
-		probe_say("拿到的 IP 跟區網同一段，不能用");
+		probe_say("拿到的 IP 跟局域网同一段，不能用");
 		break;
 	default:
-		probe_say("拿到 IP，但還不能上網");
+		probe_say("拿到 IP，但还不能上网");
 	}
 	return J_FAIL;
 }
@@ -637,7 +637,7 @@ do_probe(int force)
 	const char *ifn = wire_if(), *proto = nvram_safe_get("wan_proto");
 
 	if (!wire_link()) {
-		probe_say("網路孔沒有訊號");
+		probe_say("网口没有信号");
 		return J_FAIL;
 	}
 	if (strcmp(proto, "pppoe") == 0)
@@ -661,7 +661,7 @@ cfg_line(char *b, int cap, const char *k, const char *v)
 	snprintf(b + n, cap - n, "\"\n");
 }
 
-/* 密碼與權杖從標準輸入給 curl，不會出現在行程列表。回傳 HTTP 狀態碼，連不上 0 */
+/* 密码与权杖从标准输入给 curl，不会出现在行程列表。回程 HTTP 状态码，连不上 0 */
 static int
 http(const char *cfg, char *body, int cap)
 {
@@ -692,7 +692,7 @@ url_enc(const char *s, char *o, int cap)
 	o[n] = 0;
 }
 
-/* 關掉、off 秒後由插座或 HA 自己打開（不靠路由器再送一次，中途離線也不會一直關著）。成功 0 */
+/* 关掉、off 秒后由插座或 HA 自己打开（不靠路由器再送一次，中途脱机也不会一直关着）。成功 0 */
 static int
 plug_cycle(int off)
 {
@@ -760,12 +760,12 @@ do_onu(int test)
 {
 	int i, was = wire_link();
 
-	/* 電信端有回應代表 ONU 沒壞，問題在帳號或電信端，重開沒有用 */
+	/* 电信端有响应代表 ONU 没坏，问题在账号或电信端，重启没有用 */
 	if (!test && was && nvram_match("wan_proto", "pppoe") && pado(wire_if()))
 		return J_SKIP;
 	if (plug_cycle(nvram_safe_get_int("tw_bk_onu_off", 30, 10, 120)) != 0)
 		return J_FAIL;
-	for (i = 0; was && i < 15; i++) {	/* 網路孔的訊號有沒有跟著斷：確認插座後面真的是 ONU */
+	for (i = 0; was && i < 15; i++) {	/* 网口的信号有没有跟着断：确认插座后面真的是 ONU */
 		sleep(1);
 		if (!wire_link())
 			break;
@@ -814,7 +814,7 @@ job_kill(struct job *j)
 
 	if (j->pid <= 0)
 		return;
-	if (j->kind == K_PROBE && if_nametoindex(PPP_IF)) {	/* 先正常掛斷，電信端才不會留著這條 */
+	if (j->kind == K_PROBE && if_nametoindex(PPP_IF)) {	/* 先正常挂断，电信端才不会留着这条 */
 		doSystem("killall -q %s", "tw-bk-pppd");
 		for (i = 0; i < 4 && waitpid(j->pid, NULL, WNOHANG) == 0; i++)
 			sleep(1);
@@ -830,7 +830,7 @@ job_kill(struct job *j)
 	j->kind = K_NONE;
 }
 
-/* 做完回傳種類並填結束碼；還在做回傳 0 */
+/* 做完回程种类并填结束码；还在做回程 0 */
 static int
 job_poll(struct job *j, int *code)
 {
@@ -852,7 +852,7 @@ job_poll(struct job *j, int *code)
 	return 0;
 }
 
-/* ---------- 切換上網的介面（由 PID 1 執行） ---------- */
+/* ---------- 切换上网的接口（由 PID 1 运行） ---------- */
 static void
 use_phone(int band)
 {
@@ -883,7 +883,7 @@ load_cfg(void)
 	C.onu_max = nvram_safe_get_int("tw_bk_onu_max", 3, 1, 3);
 }
 
-/* 用不到的情況：平常就用 Wi-Fi 上網或 USB 數據機 */
+/* 用不到的情况：平常就用 Wi-Fi 上网或 USB 光猫 */
 static int
 not_applicable(void)
 {
@@ -919,7 +919,7 @@ on_term(int sig)
 	g_quit = 1;
 }
 
-/* 放掉手機。0＝找到一半，不知道停在哪個頻段，兩個都放掉 */
+/* 放掉手机。0＝找到一半，不知道停在哪个频段，两个都放掉 */
 static void
 phone_off(int band)
 {
@@ -965,7 +965,7 @@ main_loop(void)
 	R.pid = getpid();
 	wb_init(&R.wb, uptime());
 	R.wb.booted = nvram_match("tw_bk_booted", "1");
-	if (*nvram_safe_get("tw_bk_if")) {	/* 上一個行程當掉時正在用手機：先切回，再重新判斷 */
+	if (*nvram_safe_get("tw_bk_if")) {	/* 上一个行程当掉时正在用手机：先切回，再重新判断 */
 		R.band = strcmp(nvram_safe_get("tw_bk_if"), apcli_if(2)) ? 5 : 2;
 		use_wire();
 		tw_apcli_stop(R.band == 5);
@@ -1014,8 +1014,8 @@ main_loop(void)
 					snprintf(b, sizeof(b), "%ld", (long)time(NULL));
 					nvram_set("tw_bk_onu_ts", b);
 				}
-				logmessage(LOG, "%s", code == J_OK ? "已關掉 ONU，稍後由插座自己打開" :
-					code == J_SKIP ? "電信端有回應，ONU 沒有壞，不重開（請檢查帳號或費用）" : "控制不到 ONU 的插座，稍後再試");
+				logmessage(LOG, "%s", code == J_OK ? "已关掉 ONU，稍后由插座自己打开" :
+					code == J_SKIP ? "电信端有响应，ONU 没有坏，不重启（请检查账号或费用）" : "控制不到 ONU 的插座，稍后再试");
 			} else if (k == K_ONUTEST) {
 				get_file(F_ONU, b, sizeof(b));
 				R.onu_testing = 0;
@@ -1033,7 +1033,7 @@ main_loop(void)
 		if ((k = job_poll(&JP, &code)) != 0) {
 			int idx = -1, band = 0, rssi = 0;
 
-			if (code == J_FAIL)	/* 逾時被停掉 */
+			if (code == J_FAIL)	/* 逾时被停掉 */
 				phone_off(0);
 			get_file(F_PHONE, b, sizeof(b));
 			sscanf(b, "%d %d %d", &idx, &band, &rssi);
@@ -1052,8 +1052,8 @@ main_loop(void)
 				R.rssi = rssi;
 				snprintf(R.ssid, sizeof(R.ssid), "%s", nv_i("tw_bk_ssid", idx));
 			} else if ((code == J_JOIN || code == J_NET || code == J_SUBNET) && idx >= 0 && idx < MAXP) {
-				logmessage(LOG, "找到「%s」但不能用：%s", nv_i("tw_bk_ssid", idx), code == J_JOIN ? "接不上，密碼不對或訊號太弱" :
-					code == J_NET ? "接得上，但手機沒有網路" : "手機的網段跟區網一樣");
+				logmessage(LOG, "找到「%s」但不能用：%s", nv_i("tw_bk_ssid", idx), code == J_JOIN ? "接不上，密码不对或信号太弱" :
+					code == J_NET ? "接得上，但手机没有网络" : "手机的网段跟局域网一样");
 				nv_set_i("tw_bk_test", idx, find_res(code));
 				skip_until[idx] = in.now + 120;
 			}
@@ -1063,7 +1063,7 @@ main_loop(void)
 			if (in.now < skip_until[i])
 				skip |= 1u << i;
 
-		/* 目前走的這條能不能連外。切換中（WAN 還沒換過去）不算 */
+		/* 目前走的这条能不能连外。切换中（WAN 还没换过去）不算 */
 		if (in.now >= next_chk) {
 			int right = !!is_man_wisp(get_man_ifname(0)) == !!on_phone;
 			int ok = right && R.has_ip && host_ok(host, NULL);
@@ -1084,7 +1084,7 @@ main_loop(void)
 			if (ok && quiet_until && in.now > quiet_until - C.onu_len + 45)
 				quiet_until = 0;
 		}
-		in.main_ok = main_ok && oks >= 2;	/* 連續兩次都通才算恢復：斷斷續續時不要白切 */
+		in.main_ok = main_ok && oks >= 2;	/* 连续两次都通才算恢复：断断续续时不要白切 */
 		if (in.link || st0 != WB_READY)
 			nolink_at = 0;
 		else if (!nolink_at)
@@ -1093,24 +1093,24 @@ main_loop(void)
 			main_ok = in.main_ok = 0;
 		in.down = (fails >= NHOST || (nolink_at && in.now - nolink_at >= 5)) &&
 			(seen_ok || in.now >= 120) && in.now - ready_at >= 20 && in.now >= quiet_until &&
-			!nvram_match("tw_bk_pause", "1");	/* 使用者自己按中斷 */
+			!nvram_match("tw_bk_pause", "1");	/* 用户自己按中断 */
 
 		if (on_phone) {
 			if (get_apcli_connected(apcli_if(R.band)))
 				assoc_at = in.now;
 			if (in.now - assoc_at >= 12) {
 				in.phone_lost = 1;
-				logmessage(LOG, "「%s」離開了，繼續找", R.ssid);
+				logmessage(LOG, "「%s」离开了，继续找", R.ssid);
 			} else if ((!ph_good && in.now >= ph_end) || (ph_good && fails >= NHOST)) {
 				in.phone_lost = 1;
 				skip_until[R.cur] = in.now + 300;
-				logmessage(LOG, "「%s」接上了但不能上網%s，先換別支", R.ssid,
-					get_wan_unit_value_int(0, "err") == 1 ? "（手機的網段跟區網一樣）" : "");
+				logmessage(LOG, "「%s」接上了但不能上网%s，先换别支", R.ssid,
+					get_wan_unit_value_int(0, "err") == 1 ? "（手机的网段跟局域网一样）" : "");
 			}
 		}
 
-		/* 頁面的要求 */
-		if (get_file(F_REQ, b, sizeof(b)) > 0 || get_file(F_REQ2, b, sizeof(b)) > 0) {	/* 一次處理一個，另一個下一秒做 */
+		/* 页面的要求 */
+		if (get_file(F_REQ, b, sizeof(b)) > 0 || get_file(F_REQ2, b, sizeof(b)) > 0) {	/* 一次处理一个，另一个下一秒做 */
 			unlink(strncmp(b, "onutest", 7) ? F_REQ : F_REQ2);
 			if (strncmp(b, "back", 4) == 0)
 				in.go_back = 1;
@@ -1130,13 +1130,13 @@ main_loop(void)
 		act = wb_step(&R.wb, &C, &in);
 
 		if (st0 == WB_READY && R.wb.state == WB_SEARCH) {
-			logmessage(LOG, "確認斷線（%s），開始處理", in.link ? R.has_ip ? "有 IP 但連不出去" : "沒有拿到 IP" : "網路孔沒有訊號");
+			logmessage(LOG, "确认断线（%s），开始处理", in.link ? R.has_ip ? "有 IP 但连不出去" : "没有拿到 IP" : "网口没有信号");
 			R.probe[0] = 0;
 			R.onu_skip = 0;
 			oks = 0;
 			next_chk = in.now + 5;
 		}
-		if (in.phone_ready && !(act & (WB_DO_PHONE | WB_DO_CLEAN))) {	/* 剛接上就被關掉 */
+		if (in.phone_ready && !(act & (WB_DO_PHONE | WB_DO_CLEAN))) {	/* 刚接上就被关掉 */
 			phone_off(R.band);
 			R.band = 0;
 		}
@@ -1151,7 +1151,7 @@ main_loop(void)
 		if (act & WB_DO_PHONE) {
 			assoc_at = in.now;
 			ph_end = in.now + 75;
-			logmessage(LOG, "改用「%s」上網（%s，%d dBm）", R.ssid, R.band == 5 ? "5G" : "2.4G", R.rssi);
+			logmessage(LOG, "改用「%s」上网（%s，%d dBm）", R.ssid, R.band == 5 ? "5G" : "2.4G", R.rssi);
 			snprintf(b, sizeof(b), "%ld", (long)time(NULL));
 			nv_set_i("tw_bk_ts", R.cur, b);
 			nv_set_i("tw_bk_test", R.cur, "ok");
@@ -1160,7 +1160,7 @@ main_loop(void)
 		if (act & WB_DO_WIRE) {
 			use_wire();
 			if (R.wb.state == WB_VERIFY)
-				logmessage(LOG, "網路線恢復，切回網路線");
+				logmessage(LOG, "网线恢复，切回网线");
 			else {
 				tw_apcli_stop(R.band == 5);
 				R.band = 0;
@@ -1178,8 +1178,8 @@ main_loop(void)
 				tw_apcli_stop(band == 5);
 			R.band = 0;
 			ready_at = in.now;
-			logmessage(LOG, "網路線已恢復上網（斷線 %ld 分鐘）", (in.now - R.wb.down_at + 30) / 60);
-			nvram_commit();		/* 上次備援、上次重開 ONU 的時間 */
+			logmessage(LOG, "网线已恢复上网（断线 %ld 分钟）", (in.now - R.wb.down_at + 30) / 60);
+			nvram_commit();		/* 上次备用、上次重启 ONU 的时间 */
 		}
 		if (act & WB_DO_REDIAL) {
 			if (on_phone)
@@ -1200,7 +1200,7 @@ main_loop(void)
 			job_start(&JP, K_FIND, !!(act & WB_DO_SCAN5), skip, 220);
 		}
 		if (act & WB_DO_BOOT) {
-			logmessage(LOG, "其他方法都沒有用，重開路由器（這次斷線只做一次）");
+			logmessage(LOG, "其他方法都没有用，重启路由器（这次断线只做一次）");
 			nvram_set("tw_bk_booted", "1");
 			nvram_commit();
 			notify_rc(RCN_RESTART_REBOOT);
@@ -1217,7 +1217,7 @@ main_loop(void)
 	unlink(F_STATE);
 }
 
-/* 不用 pids()：status-json、api-set 也是同一個名字 */
+/* 不用 pids()：status-json、api-set 也是同一个名字 */
 static int
 bk_running(void)
 {
@@ -1227,7 +1227,7 @@ bk_running(void)
 	return pid > 1 && kill(pid, 0) == 0 ? pid : 0;
 }
 
-/* watchdog 每 10 秒呼叫一次；關掉時背景程式自己收尾結束 */
+/* watchdog 每 10 秒调用一次；关掉时背景程序自己收尾结束 */
 void
 tw_wanbk_check(void)
 {
@@ -1235,7 +1235,7 @@ tw_wanbk_check(void)
 		eval("/sbin/tw-wanbk");
 }
 
-/* ---------- 頁面 ---------- */
+/* ---------- 页面 ---------- */
 static void
 js(const char *k, const char *v)
 {
@@ -1259,10 +1259,10 @@ mins(char *b, int cap, long s)
 	if (s < 60)
 		snprintf(b, cap, "%ld 秒", s < 1 ? 1 : s);
 	else
-		snprintf(b, cap, "%ld 分鐘", (s + 30) / 60);
+		snprintf(b, cap, "%ld 分钟", (s + 30) / 60);
 }
 
-/* 修網路線這一行：現在在做什麼、下一步是什麼 */
+/* 修网线这一行：现在在做什么、下一步是什么 */
 static void
 wire_text(char *w, int cap)
 {
@@ -1272,7 +1272,7 @@ wire_text(char *w, int cap)
 	char m[32];
 
 	if (R.kind_wire == K_PORT) {
-		snprintf(w, cap, "正在重開網路孔");
+		snprintf(w, cap, "正在重启网口");
 		return;
 	}
 	if (s->st[WB_ONU] == WB_S_RUN) {
@@ -1280,34 +1280,34 @@ wire_text(char *w, int cap)
 		int off = nvram_safe_get_int("tw_bk_onu_off", 30, 10, 120);
 
 		if (t < off + 5)
-			snprintf(w, cap, "ONU 斷電中，%d 秒後自己打開", off);
+			snprintf(w, cap, "ONU 断电中，%d 秒后自己打开", off);
 		else
-			snprintf(w, cap, "等 ONU 開機，已等 %ld 分鐘（最多 %d 分鐘）", (t - off) / 60, (C.onu_len - off) / 60);
+			snprintf(w, cap, "等 ONU 开机，已等 %ld 分钟（最多 %d 分钟）", (t - off) / 60, (C.onu_len - off) / 60);
 		return;
 	}
 	if (s->st[WB_REDIAL] == WB_S_RUN) {
-		snprintf(w, cap, "正在重新連線");
+		snprintf(w, cap, "正在重新连接");
 		return;
 	}
 	mins(m, sizeof(m), left);
 	if (s->cur == WB_ONU && C.sw_onu && s->onu_n < C.onu_max)
-		next = "重開 ONU";
+		next = "重启 ONU";
 	else if (s->cur == WB_BOOT && C.sw_boot && !s->booted && s->state == WB_SEARCH)
-		next = "重開路由器";
+		next = "重启路由器";
 	else if (s->cur == WB_IDLE || s->cur == WB_ONU || s->cur == WB_BOOT)
 		next = C.sw_wire || C.sw_onu ? "再修一次" : NULL;
 	if (R.onu_skip == 1)
-		snprintf(w, cap, "電信端有回應，沒有重開 ONU，請檢查帳號或費用");
+		snprintf(w, cap, "电信端有响应，没有重启 ONU，请检查账号或费用");
 	else if (R.onu_skip == 2)
-		snprintf(w, cap, "控制不到 ONU 的插座，請檢查插座");
+		snprintf(w, cap, "控制不到 ONU 的插座，请检查插座");
 	else if (next && s->cur == WB_IDLE)
-		snprintf(w, cap, "%s後%s", m, next);
+		snprintf(w, cap, "%s后%s", m, next);
 	else if (next && left > 0 && strcmp(next, "再修一次"))
-		snprintf(w, cap, "%s後%s", m, next);
+		snprintf(w, cap, "%s后%s", m, next);
 	else if (s->cur == WB_END)
-		snprintf(w, cap, "能做的都試過了，繼續監控");
+		snprintf(w, cap, "能做的都试过了，继续监控");
 	else
-		snprintf(w, cap, "還沒恢復，繼續監控");
+		snprintf(w, cap, "还没恢复，继续监控");
 }
 
 static int
@@ -1365,10 +1365,10 @@ status_json(void)
 		js("why", w);
 		putchar(',');
 		if (R.wb.state == WB_SEARCH)
-			js("probe", !R.link ? "網路孔沒有訊號" : R.has_ip ? "有 IP，但還不能上網" :
-				nvram_match("wan_proto", "pppoe") ? "正在撥號，還沒有成功" : "還要不到 IP");
+			js("probe", !R.link ? "网口没有信号" : R.has_ip ? "有 IP，但还不能上网" :
+				nvram_match("wan_proto", "pppoe") ? "正在拨号，还没有成功" : "还要不到 IP");
 		else
-			js("probe", R.kind_wire == K_PROBE ? "正在測網路線" : *R.probe ? R.probe : "等下一次檢查");
+			js("probe", R.kind_wire == K_PROBE ? "正在测网线" : *R.probe ? R.probe : "等下一次检查");
 		f = R.wb.state == WB_SEARCH || R.kind_wire == K_PROBE ? 0 : (int)(R.wb.next_probe - R.now);
 		printf(",\"next_s\":%d,\"down_s\":%ld,\"steps\":[", f > 0 ? f : 0, R.now - R.wb.down_at);
 		for (i = f = 0; i < WB_NSTEP; i++)
@@ -1465,7 +1465,7 @@ api_set(const char *file)
 	i = get_file(file, buf, sizeof(buf));
 	unlink(file);
 	if (i <= 0)
-		return api_err("沒有收到設定");
+		return api_err("没有收到设置");
 	for (q = strtok(buf, "\n"); q && n < 24; q = strtok(NULL, "\n")) {
 		char *e = strchr(q, '=');
 
@@ -1490,11 +1490,11 @@ api_set(const char *file)
 	if (strcmp(act, "test") && strcmp(act, "wire") && strcmp(act, "onutest") && strcmp(act, "hold") && strcmp(act, "sw") &&
 	    strcmp(act, "on") && strcmp(act, "off") && strcmp(act, "add") && strcmp(act, "edit") && strcmp(act, "del") &&
 	    strcmp(act, "up") && strcmp(act, "onu"))
-		return api_err("不認得的動作");
+		return api_err("不认得的动作");
 
 	if (strcmp(act, "on") == 0 || strcmp(act, "off") == 0) {
 		nvram_set("tw_bk_enable", act[1] == 'n' ? "1" : "0");
-		nvram_commit();		/* watchdog 每 10 秒看一次，會把背景程式帶起來 */
+		nvram_commit();		/* watchdog 每 10 秒看一次，会把背景程序带起来 */
 	} else if (strcmp(act, "sw") == 0) {
 		static const char *kk[] = { "wire", "phone", "onu", "reboot" }, *nn[] = { "tw_bk_sw_wire", "tw_bk_sw_phone", "tw_bk_sw_onu", "tw_bk_sw_boot" };
 		int on = arg(a, n, "on")[0] == '1';
@@ -1503,11 +1503,11 @@ api_set(const char *file)
 		for (i = 0; i < 4 && strcmp(v, kk[i]); i++)
 			;
 		if (i == 4)
-			return api_err("不認得的開關");
+			return api_err("不认得的开关");
 		if (on && i == 1 && !cnt)
-			return api_err("請先登記一支手機");
+			return api_err("请先登记一支手机");
 		if (on && i == 2 && !nvram_match("tw_bk_onu_ok", "1"))
-			return api_err("請先設定插座並測試成功");
+			return api_err("请先设置插座并测试成功");
 		nvram_set(nn[i], on ? "1" : "0");
 		nvram_commit();
 	} else if (strcmp(act, "hold") == 0) {
@@ -1520,18 +1520,18 @@ api_set(const char *file)
 		v = arg(a, n, "ssid");
 		p = arg(a, n, "psk");
 		if (edit ? i < 0 || i >= cnt : cnt >= MAXP)
-			return api_err(edit ? "找不到這支手機" : "最多登記 8 支手機");
+			return api_err(edit ? "找不到这支手机" : "最多登记 8 支手机");
 		if (edit && busy)
-			return api_err("正在使用或尋找手機，等網路線恢復再改");
+			return api_err("正在使用或寻找手机，等网线恢复再改");
 		if (!*v || strlen(v) > 32 || !printable(v, 0))
-			return api_err("熱點名稱不對（最多 32 個英文字，中文約 10 個字）");
+			return api_err("热点名称不对（最多 32 个英文本，中文约 10 个字）");
 		if ((*p || !edit) && (strlen(p) < 8 || strlen(p) > 63 || !printable(p, 1)))
-			return api_err("密碼要 8 到 63 個英文字母、數字或符號");
+			return api_err("密码要 8 到 63 个英文本母、数字或符号");
 		if (!edit)
 			i = cnt;
 		for (n = 0; n < cnt; n++)
 			if (n != i && strcmp(nv_i("tw_bk_ssid", n), v) == 0)
-				return api_err("這個名稱已經登記過了");
+				return api_err("这个名称已经登记过了");
 		nv_set_i("tw_bk_ssid", i, v);
 		if (*p)
 			nv_set_i("tw_bk_psk", i, p);
@@ -1544,9 +1544,9 @@ api_set(const char *file)
 		nvram_commit();
 	} else if (strcmp(act, "del") == 0 || strcmp(act, "up") == 0) {
 		if (i < 0 || i >= cnt || (act[0] == 'u' && i == 0))
-			return api_err("找不到這支手機");
+			return api_err("找不到这支手机");
 		if (busy)
-			return api_err("正在使用或尋找手機，等網路線恢復再改");
+			return api_err("正在使用或寻找手机，等网线恢复再改");
 		if (act[0] == 'u')
 			phone_move(i, i - 1);
 		else {
@@ -1564,17 +1564,17 @@ api_set(const char *file)
 		v = arg(a, n, "kind");
 		ha = strcmp(v, "ha") == 0;
 		if (!ha && strcmp(v, "shelly") && strcmp(v, "tasmota"))
-			return api_err("請選插座的種類");
+			return api_err("请选插座的种类");
 		if (!host_valid(arg(a, n, "host"), ha))
-			return api_err(ha ? "網址要像 http://192.168.2.60:8123" : "請輸入插座的 IP");
+			return api_err(ha ? "网址要像 http://192.168.2.60:8123" : "请输入插座的 IP");
 		p = arg(a, n, "script");
 		if (ha && (strncmp(p, "script.", 7) || !p[7] || strspn(p + 7, "abcdefghijklmnopqrstuvwxyz0123456789_") != strlen(p + 7)))
-			return api_err("腳本名稱要像 script.reboot_onu");
+			return api_err("脚本名称要像 script.reboot_onu");
 		p = arg(a, n, "key");
 		if (strlen(p) > 255 || !printable(p, 1))
-			return api_err("密碼或權杖不對");
+			return api_err("密码或权杖不对");
 		if (ha && !*p && !(nvram_match("tw_bk_onu_kind", "ha") && *nvram_safe_get("tw_bk_onu_key")))
-			return api_err("請貼上存取權杖");
+			return api_err("请粘贴访问权杖");
 		if (*p || !nvram_match("tw_bk_onu_kind", (char *)v))
 			nvram_set("tw_bk_onu_key", p);
 		nvram_set("tw_bk_onu_kind", v);
@@ -1588,14 +1588,14 @@ api_set(const char *file)
 		nvram_set("tw_bk_onu_test", "");
 		nvram_set("tw_bk_sw_onu", "0");
 		nvram_commit();
-	} else {	/* 交給背景程式做 */
+	} else {	/* 交给背景程序做 */
 		if (!nvram_match("tw_bk_enable", "1") || !bk_running())
-			return api_err("背景程式還沒啟動，10 秒後再試");
+			return api_err("背景程序还没启动，10 秒后再试");
 		if (act[0] == 't') {
 			if (i < 0 || i >= cnt)
-				return api_err("找不到這支手機");
+				return api_err("找不到这支手机");
 			if (busy)
-				return api_err("正在找手機，等一下再試");
+				return api_err("正在找手机，等一下再试");
 			snprintf(b, sizeof(b), "test %d", i);
 			put_file(F_REQ, b, 0600);
 		} else

@@ -144,8 +144,8 @@ static const struct cc_t {
 	{ "TN",  1,  2,  0 },
 	{ "TR",  1,  2,  0 },
 	{ "TT",  1,  2,  0 },
-	/* padavan-tw：台灣不在驅動層鎖頻道。2.4G 用 1-13、5G 用 36-64,100-140,149-173 的超集合，
-	 * 是否符合 NCC 規定由網頁標示；自動選頻的範圍見下方 CountryRegionABand 與 AutoChannelSkipList */
+	/* padavan-tw：台湾不在驱动层锁频道。2.4G 用 1-13、5G 用 36-64,100-140,149-173 的超集合，
+	 * 是否符合 NCC 规定由网页标示；自动选频的范围见下方 CountryRegionABand 与 AutoChannelSkipList */
 	{ "TW",  1,  7,  6 }, // NCC
 	{ "UA",  1,  0,  0 },
 	{ "US",  0,  0,  5 }, // FCC
@@ -642,13 +642,13 @@ gen_ralink_config(int is_soc_ap, int is_aband, int disable_autoscan)
 	//CountryRegion for A band
 	p_str = nvram_wlan_get(1, "country_code");
 	i_val = get_country_region(p_str, 1);
-	/* padavan-tw：台灣 5G 自動選頻時改用 Region 0（36-64,149-165），再由 AutoChannelSkipList 跳過 52-64，
-	 * 自動只會選到台灣免雷達偵測的 36-48、149-165；手動指定頻道時才用完整頻道表 */
+	/* padavan-tw：台湾 5G 自动选频时改用 Region 0（36-64,149-165），再由 AutoChannelSkipList 跳过 52-64，
+	 * 自动只会选到台湾免雷达检测的 36-48、149-165；手动指定频道时才用完整频道表 */
 	if (strcasecmp(p_str, "TW") == 0) {
 		int m = nvram_wlan_get_int(1, "mode_x");
 
-		/* 接上層 Wi-Fi（中繼）時頻道跟著上層：上層可能用 100-144，表裡沒有就掃不到、也跟不過去。
-		 * Region 13＝36-64,100-144,149-165；自己選頻時由下面的 AutoChannelSkipList 跳過雷達頻道 */
+		/* 接上层 Wi-Fi（中继）时频道跟着上层：上层可能用 100-144，表里没有就扫不到、也跟不过去。
+		 * Region 13＝36-64,100-144,149-165；自己选频时由下面的 AutoChannelSkipList 跳过雷达频道 */
 		if (m == 3 || m == 4)
 			i_val = 13;
 		else if (nvram_wlan_get_int(1, "channel") == 0)
@@ -706,7 +706,7 @@ gen_ralink_config(int is_soc_ap, int is_aband, int disable_autoscan)
 	fprintf(fp, "CalCacheApply=%d\n", 0);
 	fprintf(fp, "LoadCodeMethod=%d\n", 0);
 	fprintf(fp, "VHT_Sec80_Channel=%d\n", 0);
-	/* WNMEnable 由下方 802.11k/v 設定寫入；驅動只讀第一個同名鍵，這裡不可先寫 0 */
+	/* WNMEnable 由下方 802.11k/v 设置写入；驱动只读第一个同名键，这里不可先写 0 */
 	fprintf(fp, "SKUenable=%d\n", 0);
 	fprintf(fp, "PowerUpenable=%d\n", 0);
 	fprintf(fp, "VOW_Airtime_Fairness_En=%d\n", 0);
@@ -728,7 +728,7 @@ gen_ralink_config(int is_soc_ap, int is_aband, int disable_autoscan)
 	fprintf(fp, "DfsDedicatedZeroWait=%d\n", 0);
 	fprintf(fp, "DfsZeroWaitDefault=%d\n", 0);
 //	fprintf(fp, "KernelRps=%d\n", 0);
-	/* RRMEnable 由下方 802.11k/v 設定寫入；驅動只讀第一個同名鍵，這裡不可先寫 0 */
+	/* RRMEnable 由下方 802.11k/v 设置写入；驱动只读第一个同名键，这里不可先写 0 */
 	fprintf(fp, "MboSupport=%d\n", 0);
 
 #if defined (USE_MT7615_AP) || defined (USE_MT7915_AP)
@@ -835,23 +835,23 @@ gen_ralink_config(int is_soc_ap, int is_aband, int disable_autoscan)
 	//AutoChannelSkipList
 	if (!is_aband) {
 		if (nvram_wlan_get_int(0, "HT_BW") >= 1)
-			/* padavan-tw：2.4G 40 MHz 只選頻段中間的 3＋7、4＋8、5＋9（主頻道 3～5，延伸頻道在上面），
-			 * 不選靠近頻段邊緣的組合（1＋5、2＋6 貼著 2400 MHz 下緣，6＋10 以上靠近上緣），
-			 * 邊緣的組合比較容易被頻譜遮罩限制、有些晶片會降功率（2026-12-01 使用者決定）。
-			 * 主頻道 1～4 驅動一定往上延伸，5～7 照 HT_EXTCHA（出廠 1＝往上） */
+			/* padavan-tw：2.4G 40 MHz 只选频段中间的 3＋7、4＋8、5＋9（主频道 3～5，延伸频道在上面），
+			 * 不选靠近频段边缘的组合（1＋5、2＋6 贴着 2400 MHz 下缘，6＋10 以上靠近上缘），
+			 * 边缘的组合比较容易被频谱掩码限制、有些芯片会降功率（2026-12-01 用户决定）。
+			 * 主频道 1～4 驱动一定往上延伸，5～7 照 HT_EXTCHA（出厂 1＝往上） */
 			sprintf(list, "%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d", 1, 2, 6, 7, 8, 9, 10, 11, 12, 13, 14);
-		/* padavan-tw：台灣 2.4G 開放 1-13，但 12、13 有些裝置（美規）掃不到，自動選頻不選 */
+		/* padavan-tw：台湾 2.4G 开放 1-13，但 12、13 有些设备（美规）扫不到，自动选频不选 */
 		else if (strcasecmp(nvram_wlan_get(0, "country_code"), "TW") == 0)
 			sprintf(list, "%d;%d;%d", 12, 13, 14);
 		else
 			sprintf(list, "%d", 14);
 	} else if (nvram_wlan_get_int(1, "HT_BW") >= 1)
-		/* padavan-tw：165 沒有可以組 40／80 MHz 的相鄰頻道，選到它頻寬會掉成 20 MHz；
-		 * 頻寬設 40 以上時自動選頻不選（36-48、149-161 剛好是完整的 80 MHz 區塊） */
+		/* padavan-tw：165 没有可以组 40／80 MHz 的相邻频道，选到它带宽会掉成 20 MHz；
+		 * 带宽设 40 以上时自动选频不选（36-48、149-161 刚好是完整的 80 MHz 区块） */
 		sprintf(list, "%d;%d;%d;%d;%d", 52, 56, 60, 64, 165);
 	else
 		sprintf(list, "%d;%d;%d;%d", 52, 56, 60, 64);
-	/* padavan-tw：中繼（Region 13）與搜尋 Wi-Fi 時（httpd 暫時換成 Region 13）頻道表會有 100-144，自動選頻一律不選 */
+	/* padavan-tw：中继（Region 13）与搜索 Wi-Fi 时（httpd 暂时换成 Region 13）频道表会有 100-144，自动选频一律不选 */
 	if (is_aband && strcasecmp(nvram_wlan_get(1, "country_code"), "TW") == 0)
 		strcat(list, ";100;104;108;112;116;120;124;128;132;136;140;144");
 	fprintf(fp, "AutoChannelSkipList=%s\n", list);
@@ -1235,7 +1235,7 @@ gen_ralink_config(int is_soc_ap, int is_aband, int disable_autoscan)
 	fprintf(fp, "HT_LinkAdapt=%d\n", 0);
 
 	//HT_OpMode
-	/* padavan-tw：Greenfield 鎖定關閉（D3 實測開著會斷線；tw_migrate.c 的鎖定表），不看 nvram */
+	/* padavan-tw：Greenfield 锁定关闭（D3 实测开着会断线；tw_migrate.c 的锁定表），不看 nvram */
 	i_gfe = 0;
 	fprintf(fp, "HT_OpMode=%d;%d\n", i_gfe, i_gfe);
 
@@ -1335,8 +1335,8 @@ gen_ralink_config(int is_soc_ap, int is_aband, int disable_autoscan)
 	fprintf(fp, "HT_BAWinSize=%d\n", i_val);
 
 	//802.11KVR
-	/* padavan-tw：第二個 SSID 是 IoT 網路（原訪客網路），固定不宣告 11k／v／r，
-	 * 舊的 IoT、印表機、出單機看不懂這些能力時也連得上（docs/ROAM-COOP.md 第 13 節） */
+	/* padavan-tw：第二个 SSID 是 IoT 网络（原访客网络），固定不声明 11k／v／r，
+	 * 旧的 IoT、打印机、出单机看不懂这些能力时也连得上（docs/ROAM-COOP.md 第 13 节） */
 	i_val = nvram_wlan_get_int(is_aband, "HT_80211KV");
 	fprintf(fp, "RRMEnable=%d;0\n", i_val);
 	fprintf(fp, "WNMEnable=%d;0\n", i_val);
@@ -1344,8 +1344,8 @@ gen_ralink_config(int is_soc_ap, int is_aband, int disable_autoscan)
 	fprintf(fp, "FtSupport=%d;0\n", i_val);
 	fprintf(fp, "FtOtd=0;0\n");
 	fprintf(fp, "FtRic=1;1\n");
-	/* padavan-tw：802.11r 的 Mobility Domain 用 SSID 算，家裡每台 padavan-tw（以及同名的兩個頻段）自動一樣，
-	 * 手機才能在它們之間快速漫遊；不用驅動預設的 "RT"（附近別家聯發科的 AP 也是 RT） */
+	/* padavan-tw：802.11r 的 Mobility Domain 用 SSID 算，家里每台 padavan-tw（以及同名的两个频段）自动一样，
+	 * 手机才能在它们之间快速漫游；不用驱动默认的 "RT"（附近别家联发科的 AP 也是 RT） */
 	{
 		static const char md_tbl[] = "ABCDEFGHJKLMNPQSUVWXYZ23456789KM";
 		const char *md_ssid = nvram_wlan_get(is_aband, "ssid");
@@ -1620,7 +1620,7 @@ gen_ralink_config(int is_soc_ap, int is_aband, int disable_autoscan)
 
 	fprintf(fp, "ApCliEnable=%d\n", i_val);
 	fprintf(fp, "ApCliSsid=%s\n", p_str);
-	/* padavan-tw：同名的 AP 有好幾台時可以指定只接哪一台（空白＝接訊號最好的） */
+	/* padavan-tw：同名的 AP 有好几台时可以指定只接哪一台（空白＝接信号最好的） */
 	{
 		const char *b = nvram_wlan_get(is_aband, "sta_bssid");
 		fprintf(fp, "ApCliBssid=%s\n", strlen(b) == 17 ? b : "");

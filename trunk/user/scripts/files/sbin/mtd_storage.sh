@@ -77,7 +77,7 @@ func_save()
 {
 	local fsz
 
-	logger -t "設定存檔" "寫入 Flash 分區 \"$mtd_part_dev\""
+	logger -t "设置存盘" "写入 Flash 分区 \"$mtd_part_dev\""
 	echo "Save storage files to MTD partition \"$mtd_part_dev\""
 	rm -f $tbz
 	md5sum -c -s $hsh 2>/dev/null
@@ -86,8 +86,8 @@ func_save()
 		rm -f $tmp
 		return 0
 	fi
-	# padavan-tw：雜湊等寫進 Flash 成功才更新。原本先寫，寫入失敗或檔案太大時，之後每次存檔都判定「沒變」而跳過，
-	# 設定永遠沒進 Flash，也不會再報錯
+	# padavan-tw：哈希等写进 Flash 成功才更新。原本先写，写入失败或文件太大时，之后每次存盘都判定「没变」而跳过，
+	# 设置永远没进 Flash，也不会再报错
 	newhash=`md5sum $tmp`
 	bzip2 -9 $tmp 2>/dev/null
 	fsz=`stat -c %s $tbz 2>/dev/null`
@@ -96,18 +96,18 @@ func_save()
 		if [ $? -eq 0 ] ; then
 			echo "$newhash" > $hsh
 			echo "Done."
-			logger -t "設定存檔" "完成"
+			logger -t "设置存盘" "完成"
 		else
 			result=1
 			rm -f $hsh
 			echo "Error! MTD write FAILED"
-			logger -t "設定存檔" "寫入 Flash 分區失敗：$mtd_part_dev"
+			logger -t "设置存盘" "写入 Flash 分区失败：$mtd_part_dev"
 		fi
 	else
 		result=1
 		rm -f $hsh
 		echo "Error! Invalid storage final data size: $fsz"
-		logger -t "設定存檔" "存檔大小不對：$fsz"
+		logger -t "设置存盘" "存盘大小不对：$fsz"
 	fi
 	rm -f $tmp
 	rm -f $tbz
@@ -711,8 +711,8 @@ load)
 	func_mdir
 	func_load
 	;;
-# padavan-tw：save、backup 共用 /tmp/storage.tar(.bz2)，兩個同時跑（後台存檔、黑潮、tw-bpdu-snap、rc 關機存檔）
-# 會一個在 rm、一個在 tar／bzip2，可能把截斷的壓縮檔寫進 Flash。用同一把鎖排隊
+# padavan-tw：save、backup 共用 /tmp/storage.tar(.bz2)，两个同时跑（后台存盘、黑潮、tw-bpdu-snap、rc 关机存盘）
+# 会一个在 rm、一个在 tar／bzip2，可能把截断的压缩档写进 Flash。用同一把锁排队
 save)
 	[ -f "$slk" ] && exit 1
 	(

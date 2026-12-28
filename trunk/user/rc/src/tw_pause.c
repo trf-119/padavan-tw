@@ -1,13 +1,13 @@
 /*
- * padavan-tw：裝置「暫停上網」的定時恢復
+ * padavan-tw：设备「暂停上网」的定时恢复
  *
- * 暫停上網沿用 MAC 過濾的封鎖清單（MFList：macfilter_list_x／time_x／date_x、macfilter_num_x）。
- * 清單本身的時段是「每週重複」的排程，不能拿來做「暫停 1 小時」這種一次性的事，所以另外記：
- *   nvram tw_pause_until＝「MAC=到期時間（Unix 秒）」以空白分隔；MAC 跟 macfilter_list_x 一樣是 12 位十六進位
- * watchdog 每 30 秒看一次，到期的就從封鎖清單拿掉（後面的往前移）、存進 Flash、重新載入防火牆。
- * - 時鐘還沒對時（剛開機、D3 沒有 RTC）不動作，對時後再處理（重開機期間到期的會在對時後恢復）
- * - 使用者已經手動恢復（清單裡找不到）的，只把紀錄拿掉
- * - 寫 Flash 只在真的有到期時（一次暫停只寫一次）
+ * 暂停上网沿用 MAC 过滤的封锁清单（MFList：macfilter_list_x／time_x／date_x、macfilter_num_x）。
+ * 清单本身的时段是「每周重复」的调度，不能拿来做「暂停 1 小时」这种一次性的事，所以另外记：
+ *   nvram tw_pause_until＝「MAC=到期时间（Unix 秒）」以空白分隔；MAC 跟 macfilter_list_x 一样是 12 位十六进位
+ * watchdog 每 30 秒看一次，到期的就从封锁清单拿掉（后面的往前移）、存进 Flash、重新加载防火墙。
+ * - 时钟还没对时（刚开机、D3 没有 RTC）不动作，对时后再处理（重启期间到期的会在对时后恢复）
+ * - 用户已经手动恢复（清单里找不到）的，只把纪录拿掉
+ * - 写 Flash 只在真的有到期时（一次暂停只写一次）
  */
 
 #include <stdio.h>
@@ -18,10 +18,10 @@
 
 #include "rc.h"
 
-#define TW_PAUSE_TIME_OK	1700000000L	/* 時鐘大於這個（2023-11）才算對時 */
+#define TW_PAUSE_TIME_OK	1700000000L	/* 时钟大于这个（2023-11）才算对时 */
 #define TW_PAUSE_TICKS		3		/* watchdog 每 10 秒一次 → 30 秒看一次 */
 
-/* 只比較十六進位字元（不分大小寫、忽略冒號） */
+/* 只比较十六进位字符（不分大小写、忽略冒号） */
 static int
 mac_same(const char *a, const char *b)
 {
@@ -39,7 +39,7 @@ mac_same(const char *a, const char *b)
 	}
 }
 
-/* 從封鎖清單拿掉這個 MAC（後面的往前移），有拿掉回傳 1 */
+/* 从封锁清单拿掉这个 MAC（后面的往前移），有拿掉回程 1 */
 static int
 mflist_remove(const char *mac)
 {
@@ -96,7 +96,7 @@ tw_pause_check(void)
 		long ts;
 
 		if (!eq) {
-			changed = 1;	/* 格式不對的丟掉 */
+			changed = 1;	/* 格式不对的丢掉 */
 			continue;
 		}
 		*eq = 0;
@@ -110,7 +110,7 @@ tw_pause_check(void)
 		changed = 1;
 		if (mflist_remove(p)) {
 			removed++;
-			logmessage("暫停上網", "時間到，恢復 %s 上網", p);
+			logmessage("暂停上网", "时间到，恢复 %s 上网", p);
 		}
 	}
 	if (!changed)

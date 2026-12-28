@@ -1,19 +1,19 @@
 /*
- * padavan-tw：漫遊中控的驅動介面（11k Beacon Request、11v BTM、鄰居清單、事件）
+ * padavan-tw：漫游中控的驱动接口（11k Beacon Request、11v BTM、邻居清单、事件）
  *
- * 決定層（tw_roamd.c）只透過 tw_roam.h 的函式呼叫這裡，各晶片的細節都在這個檔。
- * 查證紀錄：docs/ROAM-COOP.md 第 8 節（2026-11-20 讀驅動原始碼）。
+ * 决定层（tw_roamd.c）只通过 tw_roam.h 的函数调用这里，各芯片的细节都在这个档。
+ * 查证纪录：docs/ROAM-COOP.md 第 8 节（2026-11-20 读驱动原代码）。
  *
- * | 機型／頻段          | 晶片    | Beacon Request        | 回報                     | BTM                         | 裝置能力          | 鄰居清單      |
+ * | 机型／频段          | 芯片    | Beacon Request        | 回报                     | BTM                         | 设备能力          | 邻居清单      |
  * |---------------------|---------|-----------------------|--------------------------|-----------------------------|-------------------|---------------|
- * | CR6608 2.4G／5G     | MT7915  | OID 0x894C 子命令 5   | 事件 0x094D              | OID 0x894A 子命令 6（參數） | 0x5102（KVRH）    | 程式回答      |
- * | D3 2.4G（ra0）      | MT7603E | OID 0x894C 子命令 5   | 事件 0x094D              | OID 0x894A 子命令 5（原始） | 0x494A／0x494C    | 程式回答      |
- * | D3 5G（rai0）       | MT7612E | iwpriv BcnReq（字串） | 事件 0x0950（padavan-tw）| OID 0x8928（padavan-tw）    | 不知道（看回報）  | 驅動用掃描表  |
- * | 小米 Mini 兩個頻段 | MT7620／MT7612E（同一個驅動） | 同 D3 5G  | 同 D3 5G                 | 同 D3 5G                    | 不知道（看回報）  | 驅動用掃描表  |
+ * | CR6608 2.4G／5G     | MT7915  | OID 0x894C 子命令 5   | 事件 0x094D              | OID 0x894A 子命令 6（参数） | 0x5102（KVRH）    | 程序回答      |
+ * | D3 2.4G（ra0）      | MT7603E | OID 0x894C 子命令 5   | 事件 0x094D              | OID 0x894A 子命令 5（原始） | 0x494A／0x494C    | 程序回答      |
+ * | D3 5G（rai0）       | MT7612E | iwpriv BcnReq（字符串） | 事件 0x0950（padavan-tw）| OID 0x8928（padavan-tw）    | 不知道（看回报）  | 驱动用扫描表  |
+ * | 小米 Mini 两个频段 | MT7620／MT7612E（同一个驱动） | 同 D3 5G  | 同 D3 5G                 | 同 D3 5G                    | 不知道（看回报）  | 驱动用扫描表  |
  *
- * 不踢人的保證：所有 BTM 的 Disassociation Timer 都是 0、Request Mode 不設 Disassociation Imminent
- * （MT7915／MT7603 的參數版在 timer 為 0 時自己清掉該位元、不設斷線倒數；原始版只有我們設了 0x04 才會倒數）。
- * 這裡也不送任何 Deauth／Disassoc。
+ * 不踢人的保证：所有 BTM 的 Disassociation Timer 都是 0、Request Mode 不设 Disassociation Imminent
+ * （MT7915／MT7603 的参数版在 timer 为 0 时自己清掉该比特、不设断线倒数；原始版只有我们设了 0x04 才会倒数）。
+ * 这里也不送任何 Deauth／Disassoc。
  */
 
 #include <stdio.h>
@@ -42,10 +42,10 @@
 #define TWR_DRV_MINI
 #endif
 #if defined (TWR_DRV_D3) || defined (TWR_DRV_MINI)
-#define TWR_HAS_MT7612		/* mt76x2 驅動：D3 的 5G、小米 Mini 的兩個頻段 */
+#define TWR_HAS_MT7612		/* mt76x2 驱动：D3 的 5G、小米 Mini 的两个频段 */
 #endif
 
-/* rtnetlink 的幾個常數與結構（ABI 固定；自己定義，避免 <linux/rtnetlink.h> 跟 iwlib 的標頭打架） */
+/* rtnetlink 的几个常数与结构（ABI 固定；自己定义，避免 <linux/rtnetlink.h> 跟 iwlib 的标头打架） */
 #define TWR_RTMGRP_LINK		1
 #define TWR_RTM_NEWLINK		16
 #define TWR_IFLA_WIRELESS	11
@@ -64,9 +64,9 @@ struct twr_rtattr {
 #define TWR_ALIGN4(x)		(((x) + 3) & ~3)
 #define TWR_UNUSED		__attribute__((unused))
 
-/* 驅動共用的 ioctl 與 OID */
+/* 驱动共用的 ioctl 与 OID */
 #define MT_RT_PRIV_IOCTL	(SIOCIWFIRSTPRIV + 0x01)
-#define MT_RTPRIV_IOCTL_SET	(SIOCIWFIRSTPRIV + 0x02)	/* iwpriv set 字串 */
+#define MT_RTPRIV_IOCTL_SET	(SIOCIWFIRSTPRIV + 0x02)	/* iwpriv set 字符串 */
 #define MT_GET_MAC_TABLE	(SIOCIWFIRSTPRIV + 0x1F)
 #define MT_OID_RRM_SET		0x894C	/* OID_802_11_RRM_COMMAND | 0x8000 */
 #define MT_OID_WNM_SET		0x894A	/* OID_802_11_WNM_COMMAND | 0x8000 */
@@ -76,7 +76,7 @@ struct twr_rtattr {
 #define MT_OID_BTM_REQ_7612	0x8928	/* OID_802_11_WNM_BTM_REQ | 0x8000（padavan-tw 加的不需 Hotspot 版） */
 #define MT_EV_RRM		0x094D
 #define MT_EV_WNM		0x094B
-#define MT_EV_BCN_7612		0x0950	/* TW_BCN_REPORT_EVENT（padavan-tw 補的 MT7612 事件） */
+#define MT_EV_BCN_7612		0x0950	/* TW_BCN_REPORT_EVENT（padavan-tw 补的 MT7612 事件） */
 #define MT_RRM_SET_BCN_REQ	5
 #define MT_RRM_SET_NR_RSP	7
 #define MT_RRM_NR_BY_DAEMON	8
@@ -84,18 +84,18 @@ struct twr_rtattr {
 #define MT_WNM_SEND_BTM_IE	5
 #define MT_WNM_SET_BTM_REQ	6
 #define MT_WNM_QUERY_CAP	4
-#define MT_BCN_REQ_LEN		141	/* sizeof(bcn_req_info)，驅動要求剛好相等 */
-#define MT_BTM_REQ_LEN		67	/* sizeof(btm_reqinfo_t)，不含候選 */
+#define MT_BCN_REQ_LEN		141	/* sizeof(bcn_req_info)，驱动要求刚好相等 */
+#define MT_BTM_REQ_LEN		67	/* sizeof(btm_reqinfo_t)，不含候选 */
 #define MT_BTM_IE_HDR		19	/* sizeof(btm_req_ie_data_t) */
 #define MT_NR_INFO_LEN		18	/* sizeof(struct nr_info) */
 #define MT_MAX_CAND		5
 
 static int g_nl = -1;
-static int g_ifidx[2];			/* [0]＝2.4G、[1]＝5G 的 ifindex（判斷事件是哪個頻段） */
+static int g_ifidx[2];			/* [0]＝2.4G、[1]＝5G 的 ifindex（判断事件是哪个频段） */
 static const char *g_ifname[2];
 static unsigned char g_mybssid[2][6];
 
-/* MT7603／MT7915：由程式回答鄰居詢問時用的清單 */
+/* MT7603／MT7915：由程序回答邻居询问时用的清单 */
 static int g_nr_daemon;
 static struct twr_nbr g_nr_list[2][MT_MAX_CAND];	/* [0]＝2.4G、[1]＝5G */
 static int g_nr_n[2];
@@ -167,7 +167,7 @@ is_mine(const unsigned char *bssid)
 	return memcmp(bssid, g_mybssid[0], 6) == 0 || memcmp(bssid, g_mybssid[1], 6) == 0;
 }
 
-/* 私有 ioctl：flags 放 OID，pointer／length 放資料；驅動有時回傳正數的錯誤碼，非 0 都算失敗 */
+/* 私有 ioctl：flags 放 OID，pointer／length 放数据；驱动有时回程正数的错误码，非 0 都算失败 */
 static TWR_UNUSED int
 priv_ioctl(const char *ifname, int cmd, unsigned int oid, void *buf, int len)
 {
@@ -189,7 +189,7 @@ priv_ioctl(const char *ifname, int cmd, unsigned int oid, void *buf, int len)
 	return ret ? -1 : 0;
 }
 
-/* 全球 Operating Class（20 MHz）：Beacon Request、鄰居清單都要填 */
+/* 全球 Operating Class（20 MHz）：Beacon Request、邻居清单都要填 */
 static TWR_UNUSED int
 op_class(int band, int ch)
 {
@@ -206,7 +206,7 @@ op_class(int band, int ch)
 	return 125;	/* 165～177 */
 }
 
-/* Beacon Report 的 RCPI（0～220，每 0.5 dB）→ dBm；量不到回傳 0 */
+/* Beacon Report 的 RCPI（0～220，每 0.5 dB）→ dBm；量不到回程 0 */
 static TWR_UNUSED int
 rcpi_dbm(int rcpi)
 {
@@ -215,11 +215,11 @@ rcpi_dbm(int rcpi)
 	return rcpi / 2 - 110;
 }
 
-/* BTM Request 本體（Category／Action／Dialog Token 之後）：給「原始」版 ioctl（MT7603、MT7612）
- * Request Mode＝候選清單＋Abridged（0x03，不含 0x04 Disassociation Imminent）、Disassociation Timer 0、
- * Validity 200 TBTT，每個候選一個 Neighbor Report 元素（ID 52）＋偏好值子元素（ID 3）放在元素裡面。 */
-/* 每日選頻移轉裝置時（tw-roamd evacuate）：加上 Disassociation Imminent（0x04）與 2 秒左右的倒數，
- * 告訴裝置這個 AP 馬上要斷了。2026-11-23 D3 實測：一般建議（0x03）手機不理會、也不肯從 5G 換到 2.4G */
+/* BTM Request 本体（Category／Action／Dialog Token 之后）：给「原始」版 ioctl（MT7603、MT7612）
+ * Request Mode＝候选清单＋Abridged（0x03，不含 0x04 Disassociation Imminent）、Disassociation Timer 0、
+ * Validity 200 TBTT，每个候选一个 Neighbor Report 元素（ID 52）＋偏好值子元素（ID 3）放在元素里面。 */
+/* 每日选频移转设备时（tw-roamd evacuate）：加上 Disassociation Imminent（0x04）与 2 秒左右的倒数，
+ * 告诉设备这个 AP 马上要断了。2026-11-23 D3 实测：一般建议（0x03）手机不理会、也不肯从 5G 换到 2.4G */
 static int g_imminent;
 
 void
@@ -236,17 +236,17 @@ btm_body(unsigned char *p, int max, const struct twr_nbr *c, int n)
 	if (max < 4)
 		return -1;
 	p[0] = g_imminent ? 0x07 : 0x03;
-	put16(p + 1, g_imminent ? 20 : 0);	/* Disassociation Timer（TBTT，約 2 秒） */
+	put16(p + 1, g_imminent ? 20 : 0);	/* Disassociation Timer（TBTT，约 2 秒） */
 	p[3] = 200;
 	for (i = 0; i < n && len + 18 <= max; i++) {
-		unsigned int info = 0x3;		/* AP 可達 */
+		unsigned int info = 0x3;		/* AP 可达 */
 		unsigned char *e = p + len;
 		info |= 1 << 2;				/* 加密方式相同 */
 		if (is_mine(c[i].bssid))
 			info |= 1 << 3;			/* 同一台（Key Scope） */
 		info |= (1 << 5) | (1 << 7) | (1 << 9);	/* QoS、RRM、Immediate BA */
 		if (c[i].ft)
-			info |= 1 << 10;		/* Mobility Domain：同一個，可以用 802.11r 快速漫遊 */
+			info |= 1 << 10;		/* Mobility Domain：同一个，可以用 802.11r 快速漫游 */
 		info |= 1 << 11;			/* HT */
 		if (c[i].band == 5)
 			info |= 1 << 12;		/* VHT */
@@ -265,9 +265,9 @@ btm_body(unsigned char *p, int max, const struct twr_nbr *c, int n)
 	return len;
 }
 
-/* struct nr_info（18 位元組，packed）：MT7915／MT7603 的參數版用。
- * phytype、regclass、capinfo、is_ht、is_vht、mobility 六個欄位驅動要全部非 0，不然改去掃描表找、
- * 找不到就丟掉候選（compose_btm_req_ie／compose_rrm_nrrsp_ie）。1 位元的欄位填 2＝存成 0（不宣告但通過檢查）。 */
+/* struct nr_info（18 字节，packed）：MT7915／MT7603 的参数版用。
+ * phytype、regclass、capinfo、is_ht、is_vht、mobility 六个字段驱动要全部非 0，不然改去扫描表找、
+ * 找不到就丢掉候选（compose_btm_req_ie／compose_rrm_nrrsp_ie）。1 比特的字段填 2＝存成 0（不声明但通过检查）。 */
 static TWR_UNUSED void
 nr_info(unsigned char *p, const struct twr_nbr *c)
 {
@@ -275,18 +275,18 @@ nr_info(unsigned char *p, const struct twr_nbr *c)
 	p[0] = c->ch;					/* channum */
 	p[1] = c->band == 5 ? 9 : 7;			/* phytype：VHT／HT */
 	p[2] = op_class(c->band, c->ch);		/* regclass */
-	put16(p + 3, 0x0001);				/* capinfo：只有 ESS 位元（不宣告其他能力） */
+	put16(p + 3, 0x0001);				/* capinfo：只有 ESS 比特（不声明其他能力） */
 	memcpy(p + 5, c->bssid, 6);			/* bssid */
 	p[11] = c->pref;				/* preference */
 	p[12] = 1;					/* is_ht */
 	p[13] = c->band == 5 ? 1 : 2;			/* is_vht（2.4G 填 2＝0） */
-	p[14] = 3;					/* ap_reachability：可達 */
+	p[14] = 3;					/* ap_reachability：可达 */
 	p[15] = 1;					/* security：加密方式相同 */
 	p[16] = is_mine(c->bssid) ? 1 : 2;		/* key_scope：同一台才是 1 */
-	p[17] = c->ft ? 1 : 2;				/* mobility：有開 11r＝1（同一個 Mobility Domain），沒開填 2＝0 */
+	p[17] = c->ft ? 1 : 2;				/* mobility：有开 11r＝1（同一个 Mobility Domain），没开填 2＝0 */
 }
 
-/* 開 rtnetlink（收驅動的 IWEVCUSTOM 事件） */
+/* 开 rtnetlink（收驱动的 IWEVCUSTOM 事件） */
 static TWR_UNUSED void
 open_netlink(void)
 {
@@ -306,7 +306,7 @@ open_netlink(void)
 
 typedef int (*custom_cb)(int band, unsigned int flags, const unsigned char *data, int len, struct twr_drv_ev *ev);
 
-/* 讀一批 rtnetlink 訊息，把 IFLA_WIRELESS 裡的 IWEVCUSTOM 交給 cb 解析 */
+/* 读一批 rtnetlink 消息，把 IFLA_WIRELESS 里的 IWEVCUSTOM 交给 cb 解析 */
 static TWR_UNUSED int
 read_netlink(custom_cb cb, struct twr_drv_ev *ev, int max)
 {
@@ -335,7 +335,7 @@ read_netlink(custom_cb cb, struct twr_drv_ev *ev, int max)
 			if (ra->rta_len < sizeof(*ra) || a + ra->rta_len > end)
 				break;
 			if (ra->rta_type == TWR_IFLA_WIRELESS) {
-				/* iw_event（網路上省略指標）：len(2) cmd(2) length(2) flags(2) data */
+				/* iw_event（网络上省略指针）：len(2) cmd(2) length(2) flags(2) data */
 				unsigned char *e = a + sizeof(*ra), *eend = a + ra->rta_len;
 				while (e + 8 <= eend && cnt < max) {
 					unsigned int elen = e[0] | (e[1] << 8), cmd = e[2] | (e[3] << 8);
@@ -373,26 +373,26 @@ oid_bcn_req(int band, const unsigned char *sta, int ch, const unsigned char *bss
 	put32(b + 1, MT_BCN_REQ_LEN);
 	memcpy(p, sta, 6);				/* peer_address */
 	put16(p + 6, 0);				/* num_rpt */
-	p[8] = op_class(ch > 14 ? 5 : 2, ch);		/* regclass（一定要自己填：HT40 時驅動會選錯） */
+	p[8] = op_class(ch > 14 ? 5 : 2, ch);		/* regclass（一定要自己填：HT40 时驱动会选错） */
 	p[9] = ch;					/* channum */
 	put16(p + 10, 0);				/* random_ivl */
 	put16(p + 12, 50);				/* duration（TU） */
 	if (bssid)
-		memcpy(p + 14, bssid, 6);		/* bssid（全 0＝驅動改成廣播） */
-	p[20] = 0;					/* mode：0＝自動（裝置能主動就主動） */
+		memcpy(p + 14, bssid, 6);		/* bssid（全 0＝驱动改成广播） */
+	p[20] = 0;					/* mode：0＝自动（设备能主动就主动） */
 	if (sl > 32)
 		sl = 32;
 	p[21] = sl;					/* req_ssid_len：只量同 SSID */
 	memcpy(p + 22, ssid, sl);			/* req_ssid[33] */
-	put32(p + 55, 5);				/* timeout（秒）：一定要填，0 會變成十幾小時、佔住量測表 */
+	put32(p + 55, 5);				/* timeout（秒）：一定要填，0 会变成十几小时、占住量测表 */
 	p[59] = 0;					/* rep_conditon */
 	p[60] = 0;					/* ref_value */
-	p[61] = 1;					/* detail：1＝送出 detail 0（只要固定欄位） */
+	p[61] = 1;					/* detail：1＝送出 detail 0（只要固定字段） */
 	/* op_class_len、ch_list_len、request_len＝0 */
 	return priv_ioctl(ifname_of(band), MT_RT_PRIV_IOCTL, MT_OID_RRM_SET, b, sizeof(b));
 }
 
-/* MT7603／MT7915：程式回答裝置的鄰居詢問（RRM 子命令 7，dialog token 要對上） */
+/* MT7603／MT7915：程序回答设备的邻居询问（RRM 子命令 7，dialog token 要对上） */
 static void
 oid_nr_answer(int band, const unsigned char *sta, int token)
 {
@@ -413,8 +413,8 @@ oid_nr_answer(int band, const unsigned char *sta, int token)
 	priv_ioctl(ifname_of(band), MT_RT_PRIV_IOCTL, MT_OID_RRM_SET, b, 5 + len);
 }
 
-/* 鄰居詢問交給程式（1）或驅動（0）回答：RRM 子命令 8。這個旗標在驅動是整張卡共用的
- * （MT7915 DBDC 兩個頻段一起；MT7603 只有 2.4G） */
+/* 邻居询问交给程序（1）或驱动（0）回答：RRM 子命令 8。这个旗标在驱动是整张卡共用的
+ * （MT7915 DBDC 两个频段一起；MT7603 只有 2.4G） */
 static int
 oid_nr_daemon(int on)
 {
@@ -425,7 +425,7 @@ oid_nr_daemon(int on)
 	return priv_ioctl(ifname_of(2), MT_RT_PRIV_IOCTL, MT_OID_RRM_SET, b, sizeof(b));
 }
 
-/* 事件：0x094D＝rrm_event_t(5)＋bcn_rsp_data(15)／nr_req_data(14)＋內容；0x094B＝wnm_event(2)＋btm_rsp_data(14)＋回覆 */
+/* 事件：0x094D＝rrm_event_t(5)＋bcn_rsp_data(15)／nr_req_data(14)＋内容；0x094B＝wnm_event(2)＋btm_rsp_data(14)＋回复 */
 static int
 oid_custom(int band, unsigned int flags, const unsigned char *d, int len, struct twr_drv_ev *ev)
 {
@@ -434,7 +434,7 @@ oid_custom(int band, unsigned int flags, const unsigned char *d, int len, struct
 		unsigned int rlen = get32(body + 11);
 		int dbm, b;
 		if (rlen != 26 || len < 5 + 15 + 26)
-			return 0;	/* 3＝裝置拒絕或沒東西報、0＝逾時 */
+			return 0;	/* 3＝设备拒绝或没东西报、0＝逾时 */
 		r = body + 15;
 		if (r[13] == 255)
 			return 0;	/* 255＝量不到 */
@@ -450,7 +450,7 @@ oid_custom(int band, unsigned int flags, const unsigned char *d, int len, struct
 		return 1;
 	}
 	if (flags == MT_EV_RRM && len >= 5 + 14 + 1 && d[0] == 2) {
-		/* 鄰居詢問（交給程式回答時才有）：nr_req[0]＝dialog token */
+		/* 邻居询问（交给程序回答时才有）：nr_req[0]＝dialog token */
 		const unsigned char *body = d + 5;
 		int b = band_of_ifindex(get32(body));
 		if (g_nr_daemon && get32(body + 10) >= 1)
@@ -462,7 +462,7 @@ oid_custom(int band, unsigned int flags, const unsigned char *d, int len, struct
 		unsigned int rlen = get32(body + 10);
 		int b;
 		if (rlen < 2 || len < 2 + 14 + 2)
-			return 0;	/* 1＝等不到回覆 */
+			return 0;	/* 1＝等不到回复 */
 		ev->type = TWR_EV_BTM_RESP;
 		b = band_of_ifindex(get32(body));
 		ev->band = b ? b : band;
@@ -481,7 +481,7 @@ oid_custom(int band, unsigned int flags, const unsigned char *d, int len, struct
  * CR6608：MT7915（mt7915 7.3.0.1）
  * ====================================================================== */
 
-/* BTM：參數版（子命令 6）。disassoc_timer 0 時驅動自己清掉 Disassociation Imminent、不設斷線倒數 */
+/* BTM：参数版（子命令 6）。disassoc_timer 0 时驱动自己清掉 Disassociation Imminent、不设断线倒数 */
 static int
 mt7915_btm(int band, const unsigned char *sta, const struct twr_nbr *cand, int n, int token)
 {
@@ -496,9 +496,9 @@ mt7915_btm(int band, const unsigned char *sta, const struct twr_nbr *cand, int n
 	b[1] = len;
 	memcpy(p, sta, 6);				/* sta_mac */
 	p[6] = token;					/* dialogtoken */
-	p[7] = 0x03;					/* reqmode：候選清單＋Abridged（驅動依欄位重算） */
-	put16(p + 8, 0);				/* disassoc_timer：0＝不斷線（不能改） */
-	p[10] = 200;					/* valint（TBTT，約 20 秒；0 是保留值） */
+	p[7] = 0x03;					/* reqmode：候选清单＋Abridged（驱动依字段重算） */
+	put16(p + 8, 0);				/* disassoc_timer：0＝不断线（不能改） */
+	p[10] = 200;					/* valint（TBTT，约 20 秒；0 是保留值） */
 	put32(p + 11, 10);				/* timeout（秒）：等 BTM Response */
 	/* TSF(8)＝0、duration(2)＝0、url_len＝0、url[40] */
 	p[66] = n;					/* num_candidates */
@@ -525,9 +525,9 @@ mt7915_caps(int band, const unsigned char *sta, int *k, int *v)
  * Newifi D3：MT7603E（ra0，2.4G）＋ MT7612E（rai0，5G）
  * ====================================================================== */
 
-/* MT7603 BTM：原始版（子命令 5），本體自己組。參數版會把偏好值子元素放在鄰居元素外面（格式錯誤），不用。
+/* MT7603 BTM：原始版（子命令 5），本体自己组。参数版会把偏好值子元素放在邻居元素外面（格式错误），不用。
  * btm_req_ie_data_t：ifindex(4) peer(6) dialog_token(1) timeout(4) btm_req_len(4) btm_req[]；
- * 驅動用 command_len（u8）配置緩衝區，所以 19＋本體要 ≤ 255。 */
+ * 驱动用 command_len（u8）配置缓冲区，所以 19＋本体要 ≤ 255。 */
 static int
 mt7603_btm(const unsigned char *sta, const struct twr_nbr *cand, int n, int token)
 {
@@ -555,14 +555,14 @@ mt7603_caps(const unsigned char *sta, int *k, int *v)
 {
 	unsigned char w[9], r[19];
 
-	/* 11v：wnm_command(2)＋MAC＋1 位元組，回傳 body[6]＝1 表示支援 BSS Transition */
+	/* 11v：wnm_command(2)＋MAC＋1 字节，回程 body[6]＝1 表示支持 BSS Transition */
 	memset(w, 0, sizeof(w));
 	w[0] = MT_WNM_QUERY_CAP;
 	w[1] = 7;
 	memcpy(w + 2, sta, 6);
 	if (priv_ioctl(ifname_of(2), MT_RT_PRIV_IOCTL, MT_OID_WNM_CAP, w, sizeof(w)) == 0)
 		*v = w[8] == 1 ? 1 : 0;
-	/* 11k：rrm_command(5)＋MAC＋RrmEnCap(8)，第 0 位元組 bit4／bit5＝Beacon 被動／主動量測 */
+	/* 11k：rrm_command(5)＋MAC＋RrmEnCap(8)，第 0 字节 bit4／bit5＝Beacon 被动／主动量测 */
 	memset(r, 0, sizeof(r));
 	r[0] = MT_RRM_QUERY_CAP;
 	put32(r + 1, 14);
@@ -576,10 +576,10 @@ mt7603_caps(const unsigned char *sta, int *k, int *v)
 
 #ifdef TWR_HAS_MT7612
 /* ======================================================================
- * mt76x2 驅動：MT7612E（D3、小米 Mini 的 5G）與 MT7620（小米 Mini 的 2.4G）
+ * mt76x2 驱动：MT7612E（D3、小米 Mini 的 5G）与 MT7620（小米 Mini 的 2.4G）
  * ====================================================================== */
 
-/* MT7612 的 BcnReq 第一個欄位是 WCID（MAC table 的 Aid，十六進位） */
+/* MT7612 的 BcnReq 第一个字段是 WCID（MAC table 的 Aid，十六进位） */
 static int
 mt7612_aid(int band, const unsigned char *sta)
 {
@@ -612,16 +612,16 @@ mt7612_aid(int band, const unsigned char *sta)
 	return aid;
 }
 
-/* MT7612 Beacon Request：iwpriv set 字串
- * BcnReq=<WCID 十六進位>-<量測時間 TU>-<Operating Class>-<BSSID>-<SSID>-<頻道>-<模式>-<頻道報告的 Class>
- * 欄位用「-」分隔，SSID 有「-」就不帶（量所有 SSID）；給滿 8 個欄位，避開解析器沒有 break 的地方 */
+/* MT7612 Beacon Request：iwpriv set 字符串
+ * BcnReq=<WCID 十六进位>-<量测时间 TU>-<Operating Class>-<BSSID>-<SSID>-<频道>-<模式>-<频道报告的 Class>
+ * 字段用「-」分隔，SSID 有「-」就不带（量所有 SSID）；给满 8 个字段，避开解析器没有 break 的地方 */
 static int
 mt7612_bcn_req(int band, const unsigned char *sta, int ch, const unsigned char *bssid)
 {
 	char cmd[160], ssid[40];
 	const char *s = nvram_wlan_get(band == 5, "ssid");
-	/* 要量的頻道可能是 2.4G（從 5G 問「回 2.4G 好不好」）：Class 要依頻道算。2026-11-22 以前一律用 5G 的算法，
-	 * 量 2.4G 頻道 2 時送出「Class 125＋頻道 2」這種不存在的組合，手機、電腦都不回（ROAM-COOP「從 D3 的 5G 問，手機都沒回」） */
+	/* 要量的频道可能是 2.4G（从 5G 问「回 2.4G 好不好」）：Class 要依频道算。2026-11-22 以前一律用 5G 的算法，
+	 * 量 2.4G 频道 2 时送出「Class 125＋频道 2」这种不存在的组合，手机、电脑都不回（ROAM-COOP「从 D3 的 5G 问，手机都没回」） */
 	int aid = mt7612_aid(band, sta), oc = op_class(ch > 14 ? 5 : 2, ch);
 	unsigned char bc[6] = { 0xff, 0xff, 0xff, 0xff, 0xff, 0xff };
 	const unsigned char *b = bssid ? bssid : bc;
@@ -634,7 +634,7 @@ mt7612_bcn_req(int band, const unsigned char *sta, int ch, const unsigned char *
 	return priv_ioctl(ifname_of(band), MT_RTPRIV_IOCTL_SET, 0, cmd, strlen(cmd) + 1);
 }
 
-/* MT7612 BTM：OID 0x8928，struct btm_req_data（沒有 packed）：ifindex@0、peer_mac@4、btm_req_len@12、本體@16 */
+/* MT7612 BTM：OID 0x8928，struct btm_req_data（没有 packed）：ifindex@0、peer_mac@4、btm_req_len@12、本体@16 */
 static int
 mt7612_btm(int band, const unsigned char *sta, const struct twr_nbr *cand, int n)
 {
@@ -653,7 +653,7 @@ mt7612_btm(int band, const unsigned char *sta, const struct twr_nbr *cand, int n
 	return priv_ioctl(ifname_of(band), MT_RT_PRIV_IOCTL, MT_OID_BTM_REQ_7612, b, 16 + blen);
 }
 
-/* 事件：MT7603 走共用格式；MT7612 是 padavan-tw 補的 0x0950：裝置 MAC 6、BSSID 6、Class、頻道、RCPI、RSNI */
+/* 事件：MT7603 走共用格式；MT7612 是 padavan-tw 补的 0x0950：设备 MAC 6、BSSID 6、Class、频道、RCPI、RSNI */
 static int
 mt7612_custom(int band, unsigned int flags, const unsigned char *d, int len, struct twr_drv_ev *ev)
 {
@@ -679,14 +679,14 @@ mt7612_custom(int band, unsigned int flags, const unsigned char *d, int len, str
 #endif /* TWR_HAS_MT7612 */
 
 /* ======================================================================
- * 對外的函式（tw_roam.h）
+ * 对外的函数（tw_roam.h）
  * ====================================================================== */
 
 int
 twr_drv_init(struct twr_drv_caps *caps)
 {
 	memset(caps, 0, sizeof(*caps));
-	caps->name = "沒有支援（只能觀察）";
+	caps->name = "没有支持（只能观察）";
 	g_ifname[0] = IFNAME_2G_MAIN;
 #if BOARD_HAS_5G_RADIO
 	g_ifname[1] = IFNAME_5G_MAIN;
@@ -709,21 +709,21 @@ twr_drv_init(struct twr_drv_caps *caps)
 	caps->bcn_rep[0] = caps->bcn_rep[1] = 1;
 	caps->btm[0] = caps->btm[1] = 1;
 	caps->nbr[0] = 1;
-	caps->sta_caps = 1;	/* 只有 2.4G；5G 從回報推斷 */
+	caps->sta_caps = 1;	/* 只有 2.4G；5G 从回报推断 */
 	open_netlink();
 #elif defined (TWR_DRV_MINI)
 	caps->name = "MT7620＋MT7612E";
 	caps->bcn_req[0] = caps->bcn_req[1] = 1;
 	caps->bcn_rep[0] = caps->bcn_rep[1] = 1;
-	caps->btm[0] = caps->btm[1] = 1;	/* 鄰居清單由驅動用掃描表回答；裝置能力從回報推斷 */
+	caps->btm[0] = caps->btm[1] = 1;	/* 邻居清单由驱动用扫描表回答；设备能力从回报推断 */
 	open_netlink();
 #endif
 #if defined (TWR_DRV_MT7915) || defined (TWR_DRV_D3)
-	/* 上次 tw-roamd 沒有正常結束時，驅動可能還在等程式回答鄰居詢問：先交回驅動，建議模式需要時再接手 */
+	/* 上次 tw-roamd 没有正常结束时，驱动可能还在等程序回答邻居询问：先交回驱动，建议模式需要时再接手 */
 	oid_nr_daemon(0);
 #endif
 	if (g_nl < 0) {
-		/* 收不到事件就不能「問」，只留備案規則（回 5G 用 AP 聽到的訊號） */
+		/* 收不到事件就不能「问」，只留备案规则（回 5G 用 AP 听到的信号） */
 		caps->bcn_rep[0] = caps->bcn_rep[1] = 0;
 	}
 	return 0;
@@ -734,7 +734,7 @@ twr_drv_close(void)
 {
 #if defined (TWR_DRV_MT7915) || defined (TWR_DRV_D3)
 	if (g_nr_daemon)
-		oid_nr_daemon(0);	/* 交回給驅動自己回答 */
+		oid_nr_daemon(0);	/* 交回给驱动自己回答 */
 #endif
 	g_nr_daemon = 0;
 	if (g_nl >= 0)
@@ -745,7 +745,7 @@ twr_drv_close(void)
 int
 twr_drv_bcn_req(int band, const unsigned char *sta, int ch, const unsigned char *bssid, int token)
 {
-	(void)token;	/* 三顆驅動都自己選 token；回報用裝置 MAC 對應 */
+	(void)token;	/* 三颗驱动都自己选 token；回报用设备 MAC 对应 */
 #if defined (TWR_DRV_MT7915)
 	return oid_bcn_req(band, sta, ch, bssid);
 #elif defined (TWR_DRV_D3)
@@ -781,7 +781,7 @@ twr_drv_set_nbr(int band, const struct twr_nbr *list, int n)
 	int bi = band == 5 ? 1 : 0;
 #if defined (TWR_DRV_D3)
 	if (band != 2)
-		return -1;	/* MT7612 沒有交給程式回答的功能，用掃描表 */
+		return -1;	/* MT7612 没有交给程序回答的功能，用扫描表 */
 #endif
 	if (n > MT_MAX_CAND)
 		n = MT_MAX_CAND;

@@ -212,7 +212,7 @@ void tw_ap_try_check(void);
 void tw_zram_check(void);
 void tw_zram_apply(void);
 
-/* net_lan.c：交換器群播過濾 */
+/* net_lan.c：交换机组播过滤 */
 void tw_igmp_hw_apply(void);
 void tw_igmp_hw_check(void);
 
@@ -223,7 +223,7 @@ int tw_migrate_defaults(int old_ver);
 int tw_lock_apply(void);
 void tw_migrate_log(void);
 
-/* padavan-tw：連線追蹤上限的下限（鎖定；跟 defaults.c 的 nf_max_conn 出廠值一致，只能調高不能調低） */
+/* padavan-tw：连接追踪上限的下限（锁定；跟 defaults.c 的 nf_max_conn 出厂值一致，只能调高不能调低） */
 #if (BOARD_RAM_SIZE >= 256)
 #define TW_NF_CONN_MIN		65536
 #elif (BOARD_RAM_SIZE > 128)
@@ -245,11 +245,11 @@ void stop_tw_wdt(void);
 void tw_wdt_check(void);
 int tw_wdt_disarm_for_flash(void);
 
-/* tw_wanbk.c（斷線自動處理） */
+/* tw_wanbk.c（断线自动处理） */
 int tw_wanbk_main(int argc, char **argv);
 void tw_wanbk_check(void);
 
-/* tw_oc.c（自動超頻） */
+/* tw_oc.c（自动超频） */
 int tw_oc_main(int argc, char **argv);
 int tw_oc_boot_early(void);
 void tw_oc_early_log(void);

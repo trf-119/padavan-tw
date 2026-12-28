@@ -1,14 +1,14 @@
 /*
- * padavan-tw：測量 WAN 能通過的最大封包（MTU）
+ * padavan-tw：测量 WAN 能通过的最大数据包（MTU）
  *
- *   tw-mtu-probe [-i 介面] [目標 IP ...]
+ *   tw-mtu-probe [-i 接口] [目标 IP ...]
  *
- * 做法：從 WAN 介面送出「不可分片」（DF）的 ICMP echo，用二分搜尋找出
- * 每個目標都回應得到的最大 IP 封包大小，就是建議的 MTU。
+ * 做法：从 WAN 接口送出「不可分片」（DF）的 ICMP echo，用二分搜索找出
+ * 每个目标都响应得到的最大 IP 数据包大小，就是建议的 MTU。
  * - 默认接口＝默认路由的接口；默认目标＝阿里 DNS、腾讯 DNS、百度 DNS（适用于中国大陆宽带）
- * - PPPoE 的上限是 1492（乙太網路 1500 減 8 位元組 PPPoE 標頭）；
- *   介面目前的 MTU 比上限小時會暫時調高來測，結束（或中斷）時一定改回原值
- * - 最後一行輸出「MTU=數字」給網頁讀取；測不到時輸出「MTU=0」並回傳 1
+ * - PPPoE 的上限是 1492（以太网络 1500 减 8 字节 PPPoE 标头）；
+ *   接口目前的 MTU 比上限小时会暂时调高来测，结束（或中断）时一定改回原值
+ * - 最后一行输出「MTU=数字」给网页读取；测不到时输出「MTU=0」并回程 1
  */
 
 #include <stdio.h>
@@ -79,7 +79,7 @@ on_signal(int sig)
 	_exit(1);
 }
 
-/* 預設路由的介面（/proc/net/route 第一個目的地 00000000 的項目） */
+/* 默认路由的接口（/proc/net/route 第一个目的地 00000000 的项目） */
 static int
 default_route_if(char *out, size_t len)
 {
@@ -122,7 +122,7 @@ icmp_cksum(const void *data, int len)
 	return (unsigned short)~sum;
 }
 
-static long long	/* padavan-tw：同 tw_stats.c，避免開機 24.86 天後溢位 */
+static long long	/* padavan-tw：同 tw_stats.c，避免开机 24.86 天后溢出 */
 now_ms(void)
 {
 	struct timespec ts;
@@ -131,8 +131,8 @@ now_ms(void)
 }
 
 /*
- * 送一個 IP 總長度為 size 的 DF echo，等回應。
- * 回傳 1＝通過、0＝沒有回應或太大；*hint 收到「需要分片」時填入對方告知的 MTU
+ * 送一个 IP 总长度为 size 的 DF echo，等响应。
+ * 回程 1＝通过、0＝无响应或太大；*hint 收到「需要分片」时填入对方告知的 MTU
  */
 static int
 probe_once(int fd, struct in_addr dst, int size, unsigned short id, unsigned short seq, int *hint)
@@ -140,7 +140,7 @@ probe_once(int fd, struct in_addr dst, int size, unsigned short id, unsigned sho
 	static unsigned char buf[2048], rbuf[2048];
 	struct sockaddr_in to, from;
 	struct icmphdr *icmp = (struct icmphdr *)buf;
-	int plen = size - 20;	/* ICMP 部分（IP 標頭 20 位元組） */
+	int plen = size - 20;	/* ICMP 部分（IP 标头 20 字节） */
 	long long deadline;
 
 	if (plen < (int)sizeof(struct icmphdr) || plen > (int)sizeof(buf))
@@ -158,7 +158,7 @@ probe_once(int fd, struct in_addr dst, int size, unsigned short id, unsigned sho
 	to.sin_family = AF_INET;
 	to.sin_addr = dst;
 	if (sendto(fd, buf, plen, 0, (struct sockaddr *)&to, sizeof(to)) < 0)
-		return 0;	/* EMSGSIZE：比介面 MTU 大 */
+		return 0;	/* EMSGSIZE：比接口 MTU 大 */
 
 	deadline = now_ms() + WAIT_MS;
 	for (;;) {
@@ -186,7 +186,7 @@ probe_once(int fd, struct in_addr dst, int size, unsigned short id, unsigned sho
 		    ntohs(r->un.echo.id) == id && ntohs(r->un.echo.sequence) == seq)
 			return 1;
 
-		/* 路上有設備回報「需要分片」：內含原始封包標頭，確認是我們送的 */
+		/* 路上有设备回报「需要分片」：内含原始数据包标头，确认是我们送的 */
 		if (r->type == ICMP_DEST_UNREACH && r->code == ICMP_FRAG_NEEDED &&
 		    n >= hl + 8 + 20 + 8) {
 			struct iphdr *oip = (struct iphdr *)(rbuf + hl + 8);
@@ -213,7 +213,7 @@ probe_size(int fd, struct in_addr dst, int size, unsigned short id, unsigned sho
 	return 0;
 }
 
-/* 回傳目標可通過的最大大小；目標不回應時回傳 0 */
+/* 回程目标可通过的最大大小；目标不响应时回程 0 */
 static int
 probe_target(int fd, const char *target, int upper, unsigned short id)
 {
@@ -222,11 +222,11 @@ probe_target(int fd, const char *target, int upper, unsigned short id)
 	int lo, hi, mid, hint = 0;
 
 	if (inet_aton(target, &dst) == 0) {
-		printf("  %s：不是 IPv4 位址，略過\n", target);
+		printf("  %s：不是 IPv4 地址，略过\n", target);
 		return 0;
 	}
 	if (!probe_size(fd, dst, MTU_MIN, id, &seq, NULL)) {
-		printf("  %s：沒有回應，略過\n", target);
+		printf("  %s：无响应，略过\n", target);
 		return 0;
 	}
 	if (probe_size(fd, dst, upper, id, &seq, &hint)) {
@@ -235,7 +235,7 @@ probe_target(int fd, const char *target, int upper, unsigned short id)
 	}
 	lo = MTU_MIN;
 	hi = upper;
-	/* 有設備回報 MTU 時先驗證那個值，通常一次就找到 */
+	/* 有设备回报 MTU 时先验证那个值，通常一次就找到 */
 	if (hint > lo && hint < hi) {
 		if (probe_size(fd, dst, hint, id, &seq, NULL))
 			lo = hint;
@@ -267,7 +267,7 @@ tw_mtu_probe_main(int argc, char **argv)
 		if (opt == 'i')
 			snprintf(g_ifname, sizeof(g_ifname), "%s", optarg);
 		else {
-			printf("用法：tw-mtu-probe [-i 介面] [目標 IP ...]\n");
+			printf("用法：tw-mtu-probe [-i 接口] [目标 IP ...]\n");
 			return 2;
 		}
 	}
@@ -276,20 +276,20 @@ tw_mtu_probe_main(int argc, char **argv)
 		ntargets = argc - optind;
 	}
 	if (!g_ifname[0] && default_route_if(g_ifname, sizeof(g_ifname)) != 0) {
-		printf("找不到預設路由（WAN 沒有連線？）\nMTU=0\n");
+		printf("找不到默认路由（WAN 没有连接？）\nMTU=0\n");
 		return 1;
 	}
 
 	g_old_mtu = if_mtu(g_ifname, 0);
 	if (g_old_mtu <= 0) {
-		printf("讀不到 %s 的 MTU\nMTU=0\n", g_ifname);
+		printf("读不到 %s 的 MTU\nMTU=0\n", g_ifname);
 		return 1;
 	}
 	upper = (strncmp(g_ifname, "ppp", 3) == 0) ? 1492 : 1500;
 
 	fd = socket(AF_INET, SOCK_RAW, IPPROTO_ICMP);
 	if (fd < 0) {
-		printf("無法建立 ICMP socket：%s\nMTU=0\n", strerror(errno));
+		printf("无法创建 ICMP socket：%s\nMTU=0\n", strerror(errno));
 		return 1;
 	}
 	setsockopt(fd, IPPROTO_IP, IP_MTU_DISCOVER, &pmtu, sizeof(pmtu));
@@ -308,7 +308,7 @@ tw_mtu_probe_main(int argc, char **argv)
 			upper = g_old_mtu;
 	}
 
-	printf("介面 %s（目前 MTU %d），測試範圍 %d～%d：\n", g_ifname, g_old_mtu, MTU_MIN, upper);
+	printf("接口 %s（目前 MTU %d），测试范围 %d～%d：\n", g_ifname, g_old_mtu, MTU_MIN, upper);
 	fflush(stdout);
 
 	id = (unsigned short)(getpid() & 0xffff);
@@ -327,9 +327,9 @@ tw_mtu_probe_main(int argc, char **argv)
 	close(fd);
 
 	if (!ok) {
-		printf("所有目標都沒有回應，無法判斷\nMTU=0\n");
+		printf("所有目标都无响应，无法判断\nMTU=0\n");
 		return 1;
 	}
-	printf("建議 MTU：%d\nMTU=%d\n", best, best);
+	printf("建议 MTU：%d\nMTU=%d\n", best, best);
 	return 0;
 }

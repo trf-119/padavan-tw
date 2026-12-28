@@ -187,7 +187,7 @@ refresh_ntp(void)
 
 	result = eval("/usr/sbin/ntpd", "-qt", "-S", NTPC_DONE_SCRIPT, "-p", ntp_server);
 
-	logmessage("NTP 校時", "正在向 %s 校正時間", ntp_server);
+	logmessage("NTP 校时", "正在向 %s 校正时间", ntp_server);
 	return result;
 }
 
@@ -197,11 +197,11 @@ is_ntpc_updated(void)
 	return (nvram_get_int("ntpc_counter") > 0) ? 1 : 0;
 }
 
-/* padavan-tw：每天自動重選 Wi-Fi 頻道
- * 驅動內建的 ACSCheckTime 只在「沒有任何裝置連線」時才重選，家裡有手機、IoT 一直連著就永遠不會執行。
- * 這裡改成每天在設定的時間（預設 4 點）起的 3 小時內，每 10 分鐘試一次；
- * 實際檢查（頻道是否為自動、Wi-Fi 是否閒置）與重啟 Wi-Fi 由 /usr/bin/tw-wifi-acs 處理，
- * 完成後它會寫入 tw_acs_day（暫存，不寫 Flash），當天就不再執行。 */
+/* padavan-tw：每天自动重选 Wi-Fi 频道
+ * 驱动内置的 ACSCheckTime 只在「没有任何设备连接」时才重选，家里有手机、IoT 一直连着就永远不会运行。
+ * 这里改成每天在设置的时间（默认 4 点）起的 3 小时内，每 10 分钟试一次；
+ * 实际检查（频道是否为自动、Wi-Fi 是否闲置）与重启 Wi-Fi 由 /usr/bin/tw-wifi-acs 处理，
+ * 完成后它会写入 tw_acs_day（暂存，不写 Flash），当天就不再运行。 */
 static void
 tw_acs_daily_check(void)
 {
@@ -216,7 +216,7 @@ tw_acs_daily_check(void)
 		return;
 
 	up = uptime();
-	if (up < 3600)		/* 剛開機時已經選過頻道 */
+	if (up < 3600)		/* 刚开机时已经选过频道 */
 		return;
 	if (last_try && (up - last_try) < 600)
 		return;
@@ -248,7 +248,7 @@ tw_acs_daily_check(void)
 	doSystem("/usr/bin/tw-wifi-acs %s %s %s %d >/dev/null 2>&1 &", today, IFNAME_2G_MAIN, TW_ACS_IF5, TW_ACS_DBDC);
 }
 
-/* padavan-tw：依 nvram tw_roam_enable 啟停漫遊中控（程式結束也會自動重新啟動） */
+/* padavan-tw：依 nvram tw_roam_enable 启停漫游中控（程序结束也会自动重新启动） */
 static void
 tw_roamd_check(void)
 {
@@ -256,7 +256,7 @@ tw_roamd_check(void)
 	int on = nvram_get_int("tw_roam_enable");
 	int running = pids("tw-roamd");
 
-	/* 觀察（1）↔ 建議（2）：tw-roamd 只在啟動時讀模式，改了就重新啟動 */
+	/* 观察（1）↔ 建议（2）：tw-roamd 只在启动时读模式，改了就重新启动 */
 	if (on && running && last_on > 0 && on != last_on) {
 		doSystem("killall %s", "tw-roamd");
 		running = 0;
@@ -269,7 +269,7 @@ tw_roamd_check(void)
 	last_on = on;
 }
 
-/* padavan-tw：igmpproxy 0.3 會當掉（D3 實測開機約 1 分鐘 SIGSEGV），應該在跑卻不在時重新啟動 */
+/* padavan-tw：igmpproxy 0.3 会当掉（D3 实测开机约 1 分钟 SIGSEGV），应该在跑却不在时重新启动 */
 static void
 tw_igmpproxy_check(void)
 {
@@ -278,11 +278,11 @@ tw_igmpproxy_check(void)
 	if (!check_if_file_exist(IGMPPROXY_WANT) || pids("igmpproxy"))
 		return;
 	if (++restarts <= 5)
-		logmessage("igmpproxy", "沒有在執行（可能當掉了），重新啟動");
+		logmessage("igmpproxy", "没有在运行（可能当掉了），重新启动");
 	eval("/bin/igmpproxy", "/etc/igmpproxy.conf");
 }
 
-/* padavan-tw：監測取樣器（延遲與掉包）；nvram tw_stats_enable 預設開，設 0 才關（程式結束也會自動重新啟動） */
+/* padavan-tw：监测采样器（延迟与丢包）；nvram tw_stats_enable 默认开，设 0 才关（程序结束也会自动重新启动） */
 static void
 tw_stats_check(void)
 {
@@ -475,7 +475,7 @@ svc_timecheck(void)
 	}
 	
 	char reboot_schedule[PATH_MAX];
-	/* padavan-tw：自動超頻校準中不做定時重開（tw_oc.c） */
+	/* padavan-tw：自动超频校准中不做定时重启（tw_oc.c） */
 	if (nvram_match("reboot_schedule_enable", "1") && !tw_oc_cal_mode())
 	{
 		if (nvram_match("ntp_ready", "1"))
@@ -608,7 +608,7 @@ ntpc_updated_main(int argc, char *argv[])
 		/* update current system time to RTC chip */
 		system("hwclock -w");
 #endif
-		logmessage("NTP 校時", "系統時間已校正，差 %s 秒", offset);
+		logmessage("NTP 校时", "系统时间已校正，差 %s 秒", offset);
 		sleep(5);
 		nvram_set_int("ntp_ready", 1);
 	}

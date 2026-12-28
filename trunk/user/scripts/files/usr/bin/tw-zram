@@ -1,25 +1,25 @@
 #!/bin/sh
-# padavan-tw：壓縮記憶體（zram）。什麼時候開關由 rc 的 tw_zram.c 決定（網頁：系統 → 記憶體）
+# padavan-tw：压缩内存（zram）。什么时候开关由 rc 的 tw_zram.c 决定（网页：系统 → 内存）
 #   tw-zram on|off|status
-# 做法：拿四分之一的記憶體額度當交換區，很久沒用到的資料壓縮後留在記憶體裡；不寫 Flash
+# 做法：拿四分之一的内存额度当交换区，很久没用到的数据压缩后留在内存里；不写 Flash
 D=/dev/zram0
 used() { grep -q "^$D " /proc/swaps; }
 case "$1" in
 on)
 	used && exit 0
 	modprobe zram 2>/dev/null
-	[ -d /sys/block/zram0 ] || { logger -t tw-zram "這版核心沒有 zram"; exit 1; }
+	[ -d /sys/block/zram0 ] || { logger -t tw-zram "这版内核没有 zram"; exit 1; }
 	kb=$(awk '/^MemTotal/{print int($2/4)}' /proc/meminfo)
 	echo 1 > /sys/block/zram0/reset
 	echo "${kb}K" > /sys/block/zram0/disksize && mkswap $D >/dev/null 2>&1 && swapon $D 2>/dev/null && exit 0
-	logger -t tw-zram "壓縮記憶體打不開"; rmmod zram 2>/dev/null; exit 1 ;;
+	logger -t tw-zram "压缩内存打不开"; rmmod zram 2>/dev/null; exit 1 ;;
 off)
-	# 換出去的要先搬回來；放不下時 swapoff 會失敗，維持開著
-	if used; then swapoff $D 2>/dev/null || { logger -t tw-zram "記憶體不夠把資料搬回來，先不關"; exit 1; }; fi
+	# 换出去的要先搬回来；放不下时 swapoff 会失败，维持开着
+	if used; then swapoff $D 2>/dev/null || { logger -t tw-zram "内存不够把数据搬回来，先不关"; exit 1; }; fi
 	rmmod zram 2>/dev/null
 	exit 0 ;;
 status)
-	used && awk '{printf "原始 %.1f MB，壓縮後佔 %.1f MB\n", $1/1048576, $3/1048576}' /sys/block/zram0/mm_stat || echo 關 ;;
+	used && awk '{printf "原始 %.1f MB，压缩后占 %.1f MB\n", $1/1048576, $3/1048576}' /sys/block/zram0/mm_stat || echo 关 ;;
 *)
 	echo "用法：tw-zram on|off|status" >&2; exit 1 ;;
 esac

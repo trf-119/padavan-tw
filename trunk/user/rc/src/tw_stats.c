@@ -1,30 +1,30 @@
 /*
- * padavan-tw：監測取樣器 twstats（第一版：延遲與掉包，ROADMAP D1）
+ * padavan-tw：监测采样器 twstats（第一版：延迟与丢包，ROADMAP D1）
  *
- *   tw-stats           以背景程式執行（由 watchdog 依 nvram tw_stats_enable 啟停，預設開；程式結束會自動重新啟動）
- *   tw-stats status    印出目前的延遲資料（JSON）
+ *   tw-stats           以背景程序运行（由 watchdog 依 nvram tw_stats_enable 启停，默认开；程序结束会自动重新启动）
+ *   tw-stats status    印出目前的延迟数据（JSON）
  *
- * 每 10 秒同時對 4 個目標送一個 ICMP echo，最多等 1 秒：
- *   gw     業者閘道：預設路由的閘道；PPPoE 等點對點連線用介面的對端位址
+ * 每 10 秒同时对 4 个目标送一个 ICMP echo，最多等 1 秒：
+ *   gw     运营商网关：默认路由的网关；PPPoE 等点对点连接用接口的对端地址
  *   国内公共 DNS 三个目标：阿里 223.5.5.5、腾讯 119.29.29.29、百度 180.76.76.76
  *
- * - current_ms：最近 6 次（1 分鐘）有回應的中位數；loss_pct：最近 30 次（5 分鐘）沒回應的比例
- * - 序列：15 分鐘一格、96 格（24 小時），每格存平均延遲與掉包率；時鐘還沒對時之前不記序列
- * - baseline_ms：序列裡有資料的格子取第 25 百分位（平常、閒置時的水準）；不到 4 格時用 current_ms
- * - 整體的 current_ms／baseline_ms：gw 以外三個目標的中位數；loss_pct：三個目標的平均
- * - 資料只放記憶體（/tmp/twstats/latency.json，每 10 秒覆寫），不寫 Flash
+ * - current_ms：最近 6 次（1 分钟）有响应的中位数；loss_pct：最近 30 次（5 分钟）没响应的比例
+ * - 串行：15 分钟一格、96 格（24 小时），每格存平均延迟与丢包率；时钟还没对时之前不记串行
+ * - baseline_ms：串行里有数据的格子取第 25 百分位（平常、闲置时的水准）；不到 4 格时用 current_ms
+ * - 整体的 current_ms／baseline_ms：gw 以外三个目标的中位数；loss_pct：三个目标的平均
+ * - 数据只放内存（/tmp/twstats/latency.json，每 10 秒覆写），不写 Flash
  *
- * 格式見 docs/HANDOFF-UI.md 第 6 節（latency）與 tools/ui-preview/mock/latency.json
+ * 格式见 docs/HANDOFF-UI.md 第 6 节（latency）与 tools/ui-preview/mock/latency.json
  *
- * 連外中斷自動重新連線（nvram tw_wan_watch，預設開；tw_wan_watch_sec 預設 30 秒，30～600）：
- *   業者機房維護時常見「拿著 IP 卻連不出去」，或剛維護完撥號拿到不能上網的 IP、撥號沒拿到 IP，重撥才會好。
- *   - 判斷：三个国内公共 DNS 都没回 ping 持续设定的秒数（用上面同一份 ping，不另外送）
+ * 连外中断自动重新连接（nvram tw_wan_watch，默认开；tw_wan_watch_sec 默认 30 秒，30～600）：
+ *   运营商机房维护时常见「拿着 IP 却连不出去」，或刚维护完拨号拿到不能上网的 IP、拨号没拿到 IP，重拨才会好。
+ *   - 判断：三个国内公共 DNS 都没回 ping 持续设置的秒数（用上面同一份 ping，不另外送）
  *   - 有 IPv4 时，动手前再用 TCP 连 223.5.5.5:53、119.29.29.29:53、180.76.76.76:53 确认，任何一个连得上就不重拨（只是 ping 被挡），
- *     之後每 60 秒再確認一次
- *   - 沒有 IPv4（撥號沒拿到位址）至少等 90 秒，先讓 pppd、udhcpc 自己重試；WAN 網路線沒接、固定 IP、AP 模式都不動作
- *   - 動作：rc 的 auto_wan_reconnect（跟後台「重新連線」同一條路），寫系統記錄
- *   - 退避：重撥後至少隔 2、5、10、30 分鐘（之後都是 30 分鐘）才會再重撥，連外恢復 10 分鐘後歸零，不會一直撥號
- *   - 狀態放在 latency.json 的 wan_watch（診斷頁顯示）
+ *     之后每 60 秒再确认一次
+ *   - 没有 IPv4（拨号没拿到地址）至少等 90 秒，先让 pppd、udhcpc 自己重试；WAN 网线没接、固定 IP、AP 模式都不动作
+ *   - 动作：rc 的 auto_wan_reconnect（跟后台「重新连接」同一条路），写系统记录
+ *   - 退避：重拨后至少隔 2、5、10、30 分钟（之后都是 30 分钟）才会再重拨，连外恢复 10 分钟后归零，不会一直拨号
+ *   - 状态放在 latency.json 的 wan_watch（诊断页显示）
  */
 
 #include <stdio.h>
@@ -52,11 +52,11 @@
 
 #define TWS_INTERVAL	10	/* 秒 */
 #define TWS_WAIT_MS	1000
-#define TWS_CUR_N	6	/* current：最近 6 次（1 分鐘） */
-#define TWS_LOSS_N	30	/* loss：最近 30 次（5 分鐘） */
-#define TWS_STEP	900	/* 序列一格 15 分鐘 */
-#define TWS_SLOTS	96	/* 24 小時 */
-#define TWS_TIME_OK	1700000000L	/* 時鐘大於這個（2023-11）才算對時 */
+#define TWS_CUR_N	6	/* current：最近 6 次（1 分钟） */
+#define TWS_LOSS_N	30	/* loss：最近 30 次（5 分钟） */
+#define TWS_STEP	900	/* 串行一格 15 分钟 */
+#define TWS_SLOTS	96	/* 24 小时 */
+#define TWS_TIME_OK	1700000000L	/* 时钟大于这个（2023-11）才算对时 */
 
 #define NTARGETS	4
 
@@ -65,50 +65,50 @@ struct target {
 	const char *label;
 	char host[INET_ADDRSTRLEN];
 	struct in_addr addr;
-	int valid;			/* host 有位址 */
-	int rtt[TWS_LOSS_N];		/* 最近的結果：毫秒×10，-1＝沒回應 */
+	int valid;			/* host 有地址 */
+	int rtt[TWS_LOSS_N];		/* 最近的结果：毫秒×10，-1＝没响应 */
 	int nres, pos;
-	long slot_id[TWS_SLOTS];	/* 這一格是哪一個 15 分鐘（now / TWS_STEP） */
-	long slot_sum[TWS_SLOTS];	/* 毫秒×10 的總和 */
+	long slot_id[TWS_SLOTS];	/* 这一格是哪一个 15 分钟（now / TWS_STEP） */
+	long slot_sum[TWS_SLOTS];	/* 毫秒×10 的总和 */
 	int slot_ok[TWS_SLOTS], slot_n[TWS_SLOTS];
 	unsigned short seq;
-	long long sent_us;		/* 這一輪送出的時間（單調時鐘，微秒） */
-	int got;			/* 這一輪收到了（毫秒×10），-1＝還沒 */
+	long long sent_us;		/* 这一轮送出的时间（单调时钟，微秒） */
+	int got;			/* 这一轮收到了（毫秒×10），-1＝还没 */
 };
 
 static struct target g_t[NTARGETS] = {
-	{ "gw",    "業者閘道",  "" },
-	{ "google", "阿里 DNS",   "223.5.5.5" },
-	{ "twnic", "腾讯 DNS",   "119.29.29.29" },
-	{ "cf",    "百度 DNS",   "180.76.76.76" },
+	{ "gw",    "运营商网关",  "" },
+	{ "ali",     "阿里 DNS", "223.5.5.5" },
+	{ "tencent", "腾讯 DNS", "119.29.29.29" },
+	{ "baidu",   "百度 DNS", "180.76.76.76" },
 };
 
 static unsigned short g_id;
 static int g_rounds = 0;
 static volatile sig_atomic_t g_stop = 0;
 
-/* 連外中斷自動重新連線 */
+/* 连外中断自动重新连接 */
 enum { WW_OFF, WW_OK, WW_BAD, WW_WAIT, WW_NOLINK, WW_ICMP };
 #define WW_MAX_EV	5
-#define WW_NOIP_MIN	90	/* 沒有 IPv4 時至少等幾秒 */
-#define WW_RESET_OK	600	/* 連外恢復多久之後退避歸零 */
-#define WW_ICMP_HOLD	60	/* ping 不通但 TCP 通：多久之後再用 TCP 確認（ping 一恢復就清掉） */
+#define WW_NOIP_MIN	90	/* 没有 IPv4 时至少等几秒 */
+#define WW_RESET_OK	600	/* 连外恢复多久之后退避归零 */
+#define WW_ICMP_HOLD	60	/* ping 不通但 TCP 通：多久之后再用 TCP 确认（ping 一恢复就清掉） */
 static const int ww_gap[] = { 120, 300, 600, 1800 };
 
 static struct {
 	int state, sec, has_ip;
-	long bad_since;			/* 單調時鐘秒；0＝目前連得出去 */
+	long bad_since;			/* 单调时钟秒；0＝目前连得出去 */
 	long ok_since;
-	long next_ok;			/* 這之前不再重撥（退避） */
-	long icmp_until;		/* ping 不通但 TCP 通：這之前不再用 TCP 確認 */
-	long icmp_log_at;		/* 上次寫「只是 ping 被擋」的系統記錄 */
-	int n;				/* 連續重撥次數（退避用） */
-	int total;			/* 開機以來 */
+	long next_ok;			/* 这之前不再重拨（退避） */
+	long icmp_until;		/* ping 不通但 TCP 通：这之前不再用 TCP 确认 */
+	long icmp_log_at;		/* 上次写「只是 ping 被挡」的系统记录 */
+	int n;				/* 连续重拨次数（退避用） */
+	int total;			/* 开机以来 */
 	struct { long ts; int secs; int has_ip; } ev[WW_MAX_EV];
 	int nev;
 } g_ww;
 
-static long long	/* padavan-tw：原本 long（MIPS32 是 32 位元），開機 24.86 天後毫秒數溢位變負，自動重撥在第 25～50 天失效 */
+static long long	/* padavan-tw：原本 long（MIPS32 是 32 比特），开机 24.86 天后毫秒数溢出变负，自动重拨在第 25～50 天失效 */
 mono_ms(void)
 {
 	struct timespec ts;
@@ -116,7 +116,7 @@ mono_ms(void)
 	return ts.tv_sec * 1000L + ts.tv_nsec / 1000000L;
 }
 
-/* 延遲用微秒算（毫秒×10 的精度要 0.1 ms） */
+/* 延迟用微秒算（毫秒×10 的精度要 0.1 ms） */
 static long long
 mono_us(void)
 {
@@ -142,7 +142,7 @@ cksum(const void *data, int len)
 	return (unsigned short)~sum;
 }
 
-/* 業者閘道：預設路由的閘道；閘道是 0（PPPoE 等點對點）時用介面的對端位址 */
+/* 运营商网关：默认路由的网关；网关是 0（PPPoE 等点对点）时用接口的对端地址 */
 static int
 find_gateway(struct in_addr *gw)
 {
@@ -166,7 +166,7 @@ find_gateway(struct in_addr *gw)
 	if (!found)
 		return 0;
 	if (gate) {
-		gw->s_addr = (in_addr_t)gate;	/* /proc/net/route 是網路位元組順序的十六進位 */
+		gw->s_addr = (in_addr_t)gate;	/* /proc/net/route 是网络字节顺序的十六进位 */
 		return 1;
 	} else {
 		struct ifreq ifr;
@@ -207,7 +207,7 @@ update_targets(void)
 		g_t[i].valid = inet_aton(g_t[i].host, &g_t[i].addr) != 0;
 }
 
-/* 同時送出，1 秒內收回；沒有回應的記 -1 */
+/* 同时送出，1 秒内收回；无响应的记 -1 */
 static void
 probe_round(int fd)
 {
@@ -266,7 +266,7 @@ probe_round(int fd)
 				long long d = mono_us() - t->sent_us;
 				t->got = (int)((d + 50) / 100);
 				if (t->got < 1)
-					t->got = 1;	/* 0.1 ms 以內記成 0.1 */
+					t->got = 1;	/* 0.1 ms 以内记成 0.1 */
 				pending--;
 				break;
 			}
@@ -314,7 +314,7 @@ cmp_int(const void *a, const void *b)
 	return (x > y) - (x < y);
 }
 
-/* 最近 n 次有回應的中位數（毫秒×10），沒有回傳 -1 */
+/* 最近 n 次有响应的中位数（毫秒×10），没有回程 -1 */
 static int
 recent_median(const struct target *t, int n)
 {
@@ -333,7 +333,7 @@ recent_median(const struct target *t, int n)
 	return (c % 2) ? v[c / 2] : (v[c / 2 - 1] + v[c / 2]) / 2;
 }
 
-/* 最近 n 次的掉包率（%×10），沒有結果回傳 -1 */
+/* 最近 n 次的丢包率（%×10），没有结果回程 -1 */
 static int
 recent_loss(const struct target *t)
 {
@@ -347,7 +347,7 @@ recent_loss(const struct target *t)
 	return lost * 1000 / t->nres;
 }
 
-/* 序列裡有資料的格子（最近 24 小時）的第 25 百分位；不到 4 格回傳 -1 */
+/* 串行里有数据的格子（最近 24 小时）的第 25 百分位；不到 4 格回程 -1 */
 static int
 slot_baseline(const struct target *t, long now)
 {
@@ -364,7 +364,7 @@ slot_baseline(const struct target *t, long now)
 	return v[c / 4];
 }
 
-/* TCP 確認：三個目標同時連，3 秒內任何一個連上就算連得出去 */
+/* TCP 确认：三个目标同时连，3 秒内任何一个连上就算连得出去 */
 static int
 ww_tcp_any(void)
 {
@@ -426,14 +426,14 @@ ww_tcp_any(void)
 	return ok;
 }
 
-/* 每一輪 ping 之後呼叫：ext_ok＝Google DNS、TWNIC、Cloudflare 至少一個有回 */
+/* 每一轮 ping 之后调用：ext_ok＝阿里 DNS、腾讯 DNS、百度 DNS 至少一个有响应 */
 static void
 ww_check(int ext_ok)
 {
 	long now = mono_ms() / 1000;
 	int sec, gap;
 
-	/* 斷線自動處理（tw_wanbk.c）開著時由它負責，兩邊不要同時重連 */
+	/* 断线自动处理（tw_wanbk.c）开着时由它负责，两边不要同时重连 */
 	if (nvram_match("tw_wan_watch", "0") || nvram_match("tw_bk_enable", "1") || get_ap_mode() || get_wan_proto(0) == IPV4_WAN_PROTO_IPOE_STATIC) {
 		g_ww.state = WW_OFF;
 		g_ww.bad_since = 0;
@@ -445,7 +445,7 @@ ww_check(int ext_ok)
 		if (!g_ww.ok_since || g_ww.bad_since)
 			g_ww.ok_since = now;
 		g_ww.bad_since = 0;
-		g_ww.icmp_until = 0;	/* ping 恢復：下次斷線重新判斷（D3 實測：斷線剛結束那一刻 ping 還不通、TCP 已經通，會被誤判成只是 ping 被擋） */
+		g_ww.icmp_until = 0;	/* ping 恢复：下次断线重新判断（D3 实测：断线刚结束那一刻 ping 还不通、TCP 已经通，会被误判成只是 ping 被挡） */
 		if (g_ww.n && now - g_ww.ok_since >= WW_RESET_OK)
 			g_ww.n = 0;
 		g_ww.state = WW_OK;
@@ -473,9 +473,9 @@ ww_check(int ext_ok)
 		return;
 	}
 	if (g_ww.has_ip && ww_tcp_any()) {
-		if (!g_ww.icmp_log_at || now - g_ww.icmp_log_at >= 3600) {	/* 系統記錄最多每小時一次 */
+		if (!g_ww.icmp_log_at || now - g_ww.icmp_log_at >= 3600) {	/* 系统记录最多每小时一次 */
 			g_ww.icmp_log_at = now;
-			logmessage("連外偵測", "ping 三個目標都沒有回應 %ld 秒，但 TCP 連得出去（可能只是 ping 被擋），不重新連線",
+			logmessage("连外检测", "ping 三个目标都无响应 %ld 秒，但 TCP 连得出去（可能只是 ping 被挡），不重新连接",
 				   now - g_ww.bad_since);
 		}
 		g_ww.state = WW_ICMP;
@@ -492,8 +492,8 @@ ww_check(int ext_ok)
 	g_ww.ev[0].has_ip = g_ww.has_ip;
 	if (g_ww.nev < WW_MAX_EV)
 		g_ww.nev++;
-	logmessage("連外偵測", "%s，已 %d 秒（阿里 DNS、腾讯 DNS、百度 DNS 都没有响应），重新连接 WAN（开机以来第 %d 次；%d 分钟内不会再次重拨）",
-		   g_ww.has_ip ? "拿著 IP 但連不出去" : "WAN 沒有拿到 IP", g_ww.ev[0].secs, g_ww.total, gap / 60);
+	logmessage("连外检测", "%s，已 %d 秒（阿里 DNS、腾讯 DNS、百度 DNS 都没有响应），重新连接 WAN（开机以来第 %d 次；%d 分钟内不会再次重拨）",
+		   g_ww.has_ip ? "拿着 IP 但连不出去" : "WAN 没有拿到 IP", g_ww.ev[0].secs, g_ww.total, gap / 60);
 	g_ww.next_ok = now + gap;
 	g_ww.bad_since = 0;
 	g_ww.state = WW_WAIT;
@@ -649,7 +649,7 @@ tw_stats_main(int argc, char **argv)
 
 		fp = fopen(TWS_LATENCY, "r");
 		if (!fp) {
-			printf("twstats 還沒有資料（%s）\n", TWS_LATENCY);
+			printf("twstats 还没有数据（%s）\n", TWS_LATENCY);
 			return 1;
 		}
 		while ((n = fread(line, 1, sizeof(line), fp)) > 0)
@@ -675,12 +675,12 @@ tw_stats_main(int argc, char **argv)
 
 	fd = socket(AF_INET, SOCK_RAW, IPPROTO_ICMP);
 	if (fd < 0) {
-		logmessage("twstats", "無法建立 ICMP socket（%s）", strerror(errno));
+		logmessage("twstats", "无法创建 ICMP socket（%s）", strerror(errno));
 		return 1;
 	}
 	g_id = (unsigned short)(getpid() ^ 0x7473);
 	for (i = 0; i < NTARGETS; i++)
-		memset(g_t[i].slot_id, 0xff, sizeof(g_t[i].slot_id));	/* -1：還沒有資料 */
+		memset(g_t[i].slot_id, 0xff, sizeof(g_t[i].slot_id));	/* -1：还没有数据 */
 
 	while (!g_stop) {
 		long long t0 = mono_ms();

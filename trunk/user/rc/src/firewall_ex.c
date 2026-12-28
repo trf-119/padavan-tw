@@ -58,8 +58,8 @@ g_buf_alloc(char *g_buf_now)
 	return (g_buf_now);
 }
 
-/* padavan-tw：把 nvram 值放進 g_buf_pool，以剩下的空間為上限。原本 strcpy 沒有上限，
- * 某個值太長（SSH nvram set、還原設定檔）會蓋掉 init（PID 1）的資料，防火牆重建時當掉、每次開機都重開 */
+/* padavan-tw：把 nvram 值放进 g_buf_pool，以剩下的空间为上限。原本 strcpy 没有上限，
+ * 某个值太长（SSH nvram set、还原设置档）会盖掉 init（PID 1）的数据，防火墙重建时当掉、每次开机都重启 */
 static char *
 g_buf_put(const char *s)
 {
@@ -279,7 +279,7 @@ iprange_ex_conv(const char *ip_name, int idx)
 	i=j=k=0;
 	mask=32;
 
-	/* padavan-tw：startip／endip 只有 16 位元組，原本沒有上限（值太長會蓋掉堆疊） */
+	/* padavan-tw：startip／endip 只有 16 字节，原本没有上限（值太长会盖掉堆栈） */
 	while (*(ip+i) && j < 15 && k < 15) {
 		if (*(ip+i)=='*') {
 			startip[j++] = '0';
@@ -974,7 +974,7 @@ ipt_filter_rules(char *man_if, char *wan_if, char *lan_if, char *lan_ip,
 		}
 #endif
 #if defined (APP_KUROSHIO)
-		/* padavan-tw：黑潮 DNS 的加密 DNS 開放外網（只讓台灣 IP 連由黑潮 DNS 在程式內判斷，這裡只開埠） */
+		/* padavan-tw：黑潮 DNS 的加密 DNS 开放外网（只让台湾 IP 连由黑潮 DNS 在程序内判断，这里只开端口） */
 		if (nvram_get_int("kuroshio_enable") == 1 && nvram_get_int("kuroshio_wan") == 1) {
 			int k_doh = nvram_safe_get_int("kuroshio_doh_port", 8443, 1, 65535);
 			if (nvram_get_int("kuroshio_dot") == 1)
@@ -988,7 +988,7 @@ ipt_filter_rules(char *man_if, char *wan_if, char *lan_if, char *lan_ip,
 		}
 #endif
 #if defined (APP_WIREGUARD)
-		/* padavan-tw：WireGuard 伺服器——接受連線埠，VPN 裡的裝置可以存取路由器（DNS、管理頁） */
+		/* padavan-tw：WireGuard 服务器——接受连接端口，VPN 里的设备可以访问路由器（DNS、管理页） */
 		if (nvram_get_int("wgs_enable") == 1) {
 			int i_wgs_port = nvram_safe_get_int("wgs_port", 51820, 1, 65535);
 			fprintf(fp, "-A %s -p %s --dport %d -j %s\n", dtype, "udp", i_wgs_port, logaccept);
@@ -1145,7 +1145,7 @@ ipt_filter_rules(char *man_if, char *wan_if, char *lan_if, char *lan_ip,
 		}
 		
 #if defined (APP_WIREGUARD)
-		/* padavan-tw：WireGuard 伺服器的裝置可以連到區網與網際網路 */
+		/* padavan-tw：WireGuard 服务器的设备可以连到局域网与互联网 */
 		if (nvram_get_int("wgs_enable") == 1)
 			fprintf(fp, "-A %s -i %s -j %s\n", dtype, IFNAME_TW_WGS, "ACCEPT");
 #endif
@@ -1380,14 +1380,14 @@ ipt_raw_rules(char *lan_if, char *lan_ip)
 {
 	FILE *fp;
 	const char *ipt_file = "/tmp/ipt_raw.rules";
-	/* 路由器自己的 DNS 不進連線追蹤（nvram fw_dns_notrack，預設 1）
-	 * 2026-11-25 壓測：每秒數百筆不重複網域時，每筆查詢在 nf_conntrack 佔 3 個位置
-	 * （用戶端↔dnsmasq、dnsmasq↔黑潮 DNS（lo）、黑潮 DNS↔上游），表先滿、開始丟封包，接著整台卡住。
-	 * 這裡只拿掉前兩個：lo 上的封包，以及區網送到「路由器自己的 IP」的 UDP 53 與回覆。
-	 * INPUT 鏈對 lo 與區網介面本來就全部放行（不看連線狀態）；送到外部 DNS 的查詢、
-	 * 「強制 DNS」轉址（目的地不是路由器）照樣追蹤，NAT 不受影響。 */
-	/* nvram_safe_get_int 沒設定時讀到 0（atoi("")），不會用預設值：沒設定就當 1。
-	 * b440d0c 刷進 D3 後才發現規則沒有加上（預設值也補進 defaults.c） */
+	/* 路由器自己的 DNS 不进连接追踪（nvram fw_dns_notrack，默认 1）
+	 * 2026-11-25 压测：每秒数百笔不重复域名时，每笔查找在 nf_conntrack 占 3 个位置
+	 * （客户端↔dnsmasq、dnsmasq↔黑潮 DNS（lo）、黑潮 DNS↔上游），表先满、开始丢数据包，接着整台卡住。
+	 * 这里只拿掉前两个：lo 上的数据包，以及局域网送到「路由器自己的 IP」的 UDP 53 与回复。
+	 * INPUT 链对 lo 与局域网接口本来就全部放行（不看连接状态）；送到外部 DNS 的查找、
+	 * 「强制 DNS」转址（目的地不是路由器）照样追踪，NAT 不受影响。 */
+	/* nvram_safe_get_int 没设置时读到 0（atoi("")），不会用默认值：没设置就当 1。
+	 * b440d0c 刷进 D3 后才发现规则没有加上（默认值也补进 defaults.c） */
 	int i_notrack = (*nvram_safe_get("fw_dns_notrack")) ? nvram_safe_get_int("fw_dns_notrack", 1, 0, 1) : 1;
 
 	if (i_notrack) {
@@ -1404,10 +1404,10 @@ ipt_raw_rules(char *lan_if, char *lan_ip)
 	fprintf(fp, ":%s %s [0:0]\n", "PREROUTING", "ACCEPT");
 	fprintf(fp, ":%s %s [0:0]\n", "OUTPUT", "ACCEPT");
 
-	/* padavan-tw（12/6）：「強制 DNS」或黑潮積極劫持把區網送到外部的 53 埠轉給路由器（nat 表的 DNAT）時，
-	 * dnsmasq 的回覆是「來源 lan_ip:53、從 br0 出去」，會符合下面 OUTPUT 那條而被標成不追蹤，
-	 * NAT 的反向轉換就不做：裝置問 8.8.8.8，回覆卻從路由器的 IP 回來，多數解析器會丟掉而逾時。
-	 * 有轉址時不加 br0 那兩條（lo 照舊）。代價是這段改回要追蹤 */
+	/* padavan-tw（12/6）：「强制 DNS」或黑潮积极劫持把局域网送到外部的 53 端口转给路由器（nat 表的 DNAT）时，
+	 * dnsmasq 的回复是「来源 lan_ip:53、从 br0 出去」，会符合下面 OUTPUT 那条而被标成不追踪，
+	 * NAT 的反向转换就不做：设备问 8.8.8.8，回复却从路由器的 IP 回来，多数解析器会丢掉而逾时。
+	 * 有转址时不加 br0 那两条（lo 照旧）。代价是这段改回要追踪 */
 	int dns_dnat = nvram_match("redirect_all_dns", "1");
 #if defined (APP_KUROSHIO)
 	if (is_kuroshio_hijack())
@@ -1575,8 +1575,8 @@ ip6t_filter_rules(char *man_if, char *wan_if, char *lan_if,
 		}
 #endif
 #if defined (APP_KUROSHIO)
-		/* padavan-tw：黑潮 DNS 的加密 DNS 開放外網——IPv6 也放行（跟 IPv4 一樣；DDNS 發布 IPv6 時，
-		 * 裝置會優先用 IPv6 連，只開 IPv4 的話會在這裡被擋掉）。DoH 對外埠轉進來的在 ip6t_nat_rules */
+		/* padavan-tw：黑潮 DNS 的加密 DNS 开放外网——IPv6 也放行（跟 IPv4 一样；DDNS 发布 IPv6 时，
+		 * 设备会优先用 IPv6 连，只开 IPv4 的话会在这里被挡掉）。DoH 对外端口转进来的在 ip6t_nat_rules */
 		if (nvram_get_int("kuroshio_enable") == 1 && nvram_get_int("kuroshio_wan") == 1) {
 			int k_doh = nvram_safe_get_int("kuroshio_doh_port", 8443, 1, 65535);
 			if (nvram_get_int("kuroshio_dot") == 1)
@@ -1590,7 +1590,7 @@ ip6t_filter_rules(char *man_if, char *wan_if, char *lan_if,
 		}
 #endif
 #if defined (APP_WIREGUARD)
-		/* padavan-tw：WireGuard 伺服器的連線埠，IPv6 也放行 */
+		/* padavan-tw：WireGuard 服务器的连接端口，IPv6 也放行 */
 		if (nvram_get_int("wgs_enable") == 1)
 			fprintf(fp, "-A %s -p %s --dport %d -j %s\n", dtype, "udp", nvram_safe_get_int("wgs_port", 51820, 1, 65535), logaccept);
 #endif
@@ -1818,7 +1818,7 @@ ip6t_nat_rules(char *man_if)
 	fprintf(fp, ":%s %s [0:0]\n", "OUTPUT", "ACCEPT");
 	fprintf(fp, ":%s %s [0:0]\n", "POSTROUTING", "ACCEPT");
 	fprintf(fp, "-A POSTROUTING -s fc00:101:101::1/64 -j FULLCONENAT\n");
-	/* padavan-tw：自動 NAT66（tw_nat66.c）啟用中就一起寫進去，防火牆重啟（例如 WAN 重撥）時區網 IPv6 不中斷 */
+	/* padavan-tw：自动 NAT66（tw_nat66.c）激活中就一起写进去，防火墙重启（例如 WAN 重拨）时局域网 IPv6 不中断 */
 	{
 		char *n66 = nvram_safe_get("ip6_nat66_state");
 		char *w6 = get_wan_unit_value(0, "ifname6");
@@ -1827,8 +1827,8 @@ ip6t_nat_rules(char *man_if)
 			fprintf(fp, "-A POSTROUTING -s %s -o %s -j MASQUERADE\n", n66, w6);
 	}
 #if defined (APP_KUROSHIO)
-	/* padavan-tw：外面用 IPv6 連 DoH 的埠（預設 443）也轉到黑潮 DNS 的埠（預設 8443），同 ipt_nat_rules 的 IPv4 規則。
-	 * 5.10 核心的 IPv6 REDIRECT 可用（2026-12-15 D3 實測）；4.4 沒有，所以只在 main */
+	/* padavan-tw：外面用 IPv6 连 DoH 的端口（默认 443）也转到黑潮 DNS 的端口（默认 8443），同 ipt_nat_rules 的 IPv4 规则。
+	 * 5.10 内核的 IPv6 REDIRECT 可用（2026-12-15 D3 实测）；4.4 没有，所以只在 main */
 	if (nvram_get_int("kuroshio_enable") == 1 && nvram_get_int("kuroshio_wan") == 1 &&
 	    nvram_get_int("kuroshio_doh") == 1) {
 		int k_doh = nvram_safe_get_int("kuroshio_doh_port", 8443, 1, 65535);
@@ -1843,7 +1843,7 @@ ip6t_nat_rules(char *man_if)
 	}
 #endif
 #if defined (APP_KUROSHIO)
-	/* 黑潮 DNS 積極劫持：區網送往任何 IPv6 DNS 的 53 埠轉到路由器的 ULA（dnsmasq），核心沒有 IPv6 REDIRECT，用 DNAT */
+	/* 黑潮 DNS 积极劫持：局域网送往任何 IPv6 DNS 的 53 端口转到路由器的 ULA（dnsmasq），内核没有 IPv6 REDIRECT，用 DNAT */
 	{
 		char ula[48];
 
@@ -1934,7 +1934,7 @@ ipt_nat_rules(char *man_if, char *man_ip,
 		fprintf(fp, "-A PREROUTING -i %s ! -d %s -j %s\n", vpnc_if, lan_net, dtype);
 
 #if defined (APP_KUROSHIO)
-	/* padavan-tw：外面連 DoH 的埠（預設 443）轉到黑潮 DNS 在路由器上的埠（預設 8443） */
+	/* padavan-tw：外面连 DoH 的端口（默认 443）转到黑潮 DNS 在路由器上的端口（默认 8443） */
 	if (wan_ip && nvram_get_int("kuroshio_enable") == 1 && nvram_get_int("kuroshio_wan") == 1 &&
 	    nvram_get_int("kuroshio_doh") == 1) {
 		int k_doh = nvram_safe_get_int("kuroshio_doh_port", 8443, 1, 65535);
@@ -1958,7 +1958,7 @@ ipt_nat_rules(char *man_if, char *man_ip,
 			fprintf(fp, "-I %s -i %s -p udp --dport 53 -j DNAT --to %s\n", "PREROUTING", lan_if, lan_ip);
 		}
 #if defined (APP_KUROSHIO)
-		/* 黑潮 DNS 積極劫持（services_ex.c 的 is_kuroshio_hijack）：同一條規則，WAN 還沒連上也要有 */
+		/* 黑潮 DNS 积极劫持（services_ex.c 的 is_kuroshio_hijack）：同一条规则，WAN 还没连上也要有 */
 		else if (is_kuroshio_hijack()) {
 			fprintf(fp, "-I %s -i %s -p tcp --dport 53 -j DNAT --to %s\n", "PREROUTING", lan_if, lan_ip);
 			fprintf(fp, "-I %s -i %s -p udp --dport 53 -j DNAT --to %s\n", "PREROUTING", lan_if, lan_ip);
@@ -1998,7 +1998,7 @@ ipt_nat_rules(char *man_if, char *man_ip,
 			include_masquerade(fp, vpnc_if, NULL, lan_net, 0);
 		
 #if defined (APP_WIREGUARD)
-		/* padavan-tw：WireGuard 伺服器的裝置用家裡的網路上網；連區網裝置時可選擇改用路由器位址 */
+		/* padavan-tw：WireGuard 服务器的设备用家里的网络上网；连局域网设备时可选择改用路由器地址 */
 		if (nvram_get_int("wgs_enable") == 1) {
 			char wgs_net[24] = {0};
 			ip2class(nvram_safe_get("wgs_addr"), "255.255.255.0", wgs_net, sizeof(wgs_net));
@@ -2243,12 +2243,12 @@ ipt_nat_rules(char *man_if, char *man_ip,
 			}
 #endif
 #if defined (APP_WIREGUARD)
-			/* padavan-tw：路由器自己的 WireGuard 伺服器不能被 DMZ 搶走 */
+			/* padavan-tw：路由器自己的 WireGuard 服务器不能被 DMZ 抢走 */
 			if (nvram_get_int("wgs_enable") == 1)
 				fprintf(fp, "-A %s -p %s --dport %d -j RETURN\n", dtype, "udp", nvram_safe_get_int("wgs_port", 51820, 1, 65535));
 #endif
 #if defined (APP_KUROSHIO)
-			/* padavan-tw：黑潮 DNS 對外的 DoT／DoQ／DoH 也一樣（外面的 DoH 埠在上面已經 REDIRECT 給路由器） */
+			/* padavan-tw：黑潮 DNS 对外的 DoT／DoQ／DoH 也一样（外面的 DoH 端口在上面已经 REDIRECT 给路由器） */
 			if (nvram_get_int("kuroshio_enable") == 1 && nvram_get_int("kuroshio_wan") == 1) {
 				int k_doh = nvram_safe_get_int("kuroshio_doh_port", 8443, 1, 65535);
 				if (nvram_get_int("kuroshio_dot") == 1)
@@ -2423,8 +2423,8 @@ start_firewall_ex(void)
 	module_smart_unload("ip6table_mangle", 0);
 
 #if defined (USE_HW_NAT)
-	/* padavan-tw：SQM（封包排序）。上面重建時清掉了 mangle 表，這裡依 nvram twq_* 重新插入分類規則、設定 QDMA 佇列，
-	 * 模式 2 另外啟動 tw-sqm-auto；也套用多線程收包。約 1 秒，可以重複執行 */
+	/* padavan-tw：SQM（数据包排序）。上面重建时清掉了 mangle 表，这里依 nvram twq_* 重新插入分类规则、设置 QDMA 队列，
+	 * 模式 2 另外启动 tw-sqm-auto；也应用多线程收包。约 1 秒，可以重复运行 */
 	doSystem("/usr/bin/tw-sqm start");
 #endif
 }

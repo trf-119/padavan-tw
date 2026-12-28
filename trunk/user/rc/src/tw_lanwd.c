@@ -1,35 +1,35 @@
 /*
- * padavan-tw：LAN 卡死自我修復（tw_lan_wd）
+ * padavan-tw：LAN 卡死自我修复（tw_lan_wd）
  *
- * 為什麼要有這個：2026-12-17 CR6608 開硬體 NAT 時 eth2 關掉再打開，有線、Wi-Fi 對路由器的單播全斷
- * （ping、ssh、後台都不通），但廣播還會通（ARP 會回、手機拿得到 DHCP）。核心沒當、tw-wdt 照常餵狗，
- * 硬體看門狗不會動作，要有人到現場斷電。這裡讓 rc watchdog 自己認出「LAN 收得到廣播、收不到單播」，
- * 先試溫和的恢復，不行才重開機，人不在現場也能恢復。
+ * 为什么要有这个：2026-12-17 CR6608 开硬件 NAT 时 eth2 关掉再打开，有线、Wi-Fi 对路由器的单播全断
+ * （ping、ssh、后台都不通），但广播还会通（ARP 会回、手机拿得到 DHCP）。内核没当、tw-wdt 照常喂狗，
+ * 硬件看门狗不会动作，要有人到现场断电。这里让 rc watchdog 自己认出「LAN 收得到广播、收不到单播」，
+ * 先试温和的恢复，不行才重启，人不在现场也能恢复。
  *
- * 判斷（約每 30 秒一輪，rc watchdog 每 10 秒叫一次、每 3 次做一輪）：
- *   1. 候選裝置：ARP 表裡掛在 br0、位址完整，而且網橋的 MAC 表（brforward）裡有它的裝置，最多 8 台。
- *      「在場」＝網橋最近 30 秒內收過它送的任何一個框（廣播也算）。這是送探測之前讀的，不會被探測的回應影響。
- *   2. 對每台送「單播」ARP 要求與 ICMP echo（各 2 次），最多等 1.5 秒。回應一定是對路由器的單播，
- *      走的正是會壞掉的那條路（交換器 → GMAC1 → PPE → CPU；Wi-Fi 的 IP 封包也會繞進 PPE）。
- *   3. 這一輪的結果：
- *      - 有任何一台回了（ARP 或 ICMP）            → 正常，所有計數歸零
- *      - 沒有任何一台回，而且至少一台「在場」      → 故障一輪
- *      - 沒有任何一台回，也沒有任何一台在場        → 不算（裝置都關機／離開了，不是卡死）
- *   所以 LAN 上完全沒有裝置、或裝置都關機時不會誤判：關機的裝置不會送任何框，網橋的 MAC 表不會更新，不算在場。
+ * 判断（约每 30 秒一轮，rc watchdog 每 10 秒叫一次、每 3 次做一轮）：
+ *   1. 候选设备：ARP 表里挂在 br0、地址完整，而且网桥的 MAC 表（brforward）里有它的设备，最多 8 台。
+ *      「在场」＝网桥最近 30 秒内收过它送的任何一个框（广播也算）。这是送探测之前读的，不会被探测的响应影响。
+ *   2. 对每台送「单播」ARP 要求与 ICMP echo（各 2 次），最多等 1.5 秒。响应一定是对路由器的单播，
+ *      走的正是会坏掉的那条路（交换机 → GMAC1 → PPE → CPU；Wi-Fi 的 IP 数据包也会绕进 PPE）。
+ *   3. 这一轮的结果：
+ *      - 有任何一台回了（ARP 或 ICMP）            → 正常，所有计数归零
+ *      - 没有任何一台回，而且至少一台「在场」      → 故障一轮
+ *      - 没有任何一台回，也没有任何一台在场        → 不算（设备都关机／离开了，不是卡死）
+ *   所以 LAN 上完全没有设备、或设备都关机时不会误判：关机的设备不会送任何框，网桥的 MAC 表不会更新，不算在场。
  *
- * 處理（規則 A：完全收不到單播）：
- *   連續 3 輪故障（約 90 秒）   → 溫和恢復：hw_nat 卸載再照設定載入（PPE 整個重新初始化、Wi-Fi 重新註冊、SQM 重新套用）
- *   之後再連續 4 輪故障（約 2 分鐘）→ 重開機（正常關機流程 sys_exit；卡在關機流程的話還有 tw-wdt 硬體看門狗）
- *   重開機的限制：開機未滿 15 分鐘不重開；連續重開次數（nvram tw_lan_wd_rb，重開前寫入）到 2 次就不再重開，
- *   只記錄（每小時一筆）；任何一輪「正常」就把次數清回 0。所以就算真的誤判，最多重開 2 次就停手。
+ * 处理（规则 A：完全收不到单播）：
+ *   连续 3 轮故障（约 90 秒）   → 温和恢复：hw_nat 卸载再照设置加载（PPE 整个重新初始化、Wi-Fi 重新注册、SQM 重新应用）
+ *   之后再连续 4 轮故障（约 2 分钟）→ 重启（正常关机流程 sys_exit；卡在关机流程的话还有 tw-wdt 硬件看门狗）
+ *   重启的限制：开机未满 15 分钟不重启；连续重启次数（nvram tw_lan_wd_rb，重启前写入）到 2 次就不再重启，
+ *   只记录（每小时一笔）；任何一轮「正常」就把次数清回 0。所以就算真的误判，最多重启 2 次就停手。
  *
- * 規則 B（只有 IP 單播不通）：Wi-Fi 裝置的 ARP 回應不經過 PPE，硬體 NAT 的 Wi-Fi 卸載壞掉時 ARP 會回、IP 不會。
- *   曾經回過 ICMP 的裝置這一輪有回 ARP（人還在），但整輪沒有任何 ICMP 回應，連續 6 輪（約 3 分鐘）
- *   → 只做溫和恢復，不重開機（裝置自己開了防火牆也會這樣），一小時最多一次，做完把「回過 ICMP」的記錄清掉重新累積。
+ * 规则 B（只有 IP 单播不通）：Wi-Fi 设备的 ARP 响应不经过 PPE，硬件 NAT 的 Wi-Fi 卸载坏掉时 ARP 会回、IP 不会。
+ *   曾经回过 ICMP 的设备这一轮有回 ARP（人还在），但整轮没有任何 ICMP 响应，连续 6 轮（约 3 分钟）
+ *   → 只做温和恢复，不重启（设备自己开了防火墙也会这样），一小时最多一次，做完把「回过 ICMP」的记录清掉重新累积。
  *
- * nvram tw_lan_wd：0＝關閉；1＝只做溫和恢復，不重開機；2 或沒設定＝溫和恢復不行就重開機（預設）。
- * 開機未滿 5 分鐘、刷機中（/tmp/.tw-flashing）不檢查。每個動作都寫系統記錄（「LAN 自我修復」），
- * 重開機前另外記一行到 /etc/storage/tw-diag/lanwd.log。
+ * nvram tw_lan_wd：0＝关闭；1＝只做温和恢复，不重启；2 或没设置＝温和恢复不行就重启（默认）。
+ * 开机未满 5 分钟、刷机中（/tmp/.tw-flashing）不检查。每个动作都写系统记录（「LAN 自我修复」），
+ * 重启前另外记一行到 /etc/storage/tw-diag/lanwd.log。
  */
 
 #include <stdio.h>
@@ -55,37 +55,37 @@
 
 #include "rc.h"
 
-#define TWL_LOG			"LAN 自我修復"
+#define TWL_LOG			"LAN 自我修复"
 #define TWL_FLASHING		"/tmp/.tw-flashing"	/* 同 tw_wdt.c */
 #define TWL_DIAG_DIR		"/etc/storage/tw-diag"
 #define TWL_DIAG_LOG		TWL_DIAG_DIR "/lanwd.log"
 #define TWL_DIAG_MAX		16384
 #define TWL_NV_REBOOTS		"tw_lan_wd_rb"
 
-#define TWL_CHECK_TICKS		3	/* watchdog 約 10 秒一輪 → 約 30 秒檢查一次 */
-#define TWL_BOOT_GRACE		300	/* 開機這麼久之後才開始檢查（秒） */
+#define TWL_CHECK_TICKS		3	/* watchdog 约 10 秒一轮 → 约 30 秒检查一次 */
+#define TWL_BOOT_GRACE		300	/* 开机这么久之后才开始检查（秒） */
 #define TWL_MAX_HOSTS		8
-#define TWL_PRESENT_CS		3000	/* 網橋多久內收過它的框才算在場（1/100 秒） */
-#define TWL_KNOWN_CS		30000	/* 超過這麼久沒看到的裝置不探測（1/100 秒） */
-#define TWL_WAIT_MS		1500	/* 一輪最多等這麼久 */
+#define TWL_PRESENT_CS		3000	/* 网桥多久内收过它的框才算在场（1/100 秒） */
+#define TWL_KNOWN_CS		30000	/* 超过这么久没看到的设备不探测（1/100 秒） */
+#define TWL_WAIT_MS		1500	/* 一轮最多等这么久 */
 #define TWL_RESEND_MS		600
-#define TWL_FAIL_SOFT		3	/* 連續幾輪故障做溫和恢復 */
-#define TWL_FAIL_HARD		4	/* 溫和恢復後再連續幾輪故障就重開機 */
-#define TWL_REBOOT_UPTIME	900	/* 開機未滿這麼久不重開（秒） */
-#define TWL_REBOOT_MAX		2	/* 連續重開上限 */
-#define TWL_IPDEAF_ROUNDS	6	/* 規則 B：連續幾輪 */
-#define TWL_SOFT_COOL		3600	/* 規則 B 的溫和恢復間隔（秒） */
-#define TWL_NAG_SEC		3600	/* 放棄重開後多久記錄一次（秒） */
+#define TWL_FAIL_SOFT		3	/* 连续几轮故障做温和恢复 */
+#define TWL_FAIL_HARD		4	/* 温和恢复后再连续几轮故障就重启 */
+#define TWL_REBOOT_UPTIME	900	/* 开机未满这么久不重启（秒） */
+#define TWL_REBOOT_MAX		2	/* 连续重启上限 */
+#define TWL_IPDEAF_ROUNDS	6	/* 规则 B：连续几轮 */
+#define TWL_SOFT_COOL		3600	/* 规则 B 的温和恢复间隔（秒） */
+#define TWL_NAG_SEC		3600	/* 放弃重启后多久记录一次（秒） */
 #define TWL_PINGABLE		16
 
 struct twl_host {
 	struct in_addr ip;
 	unsigned char mac[ETH_ALEN];
-	unsigned int age;	/* 網橋上次收到它的框距今（1/100 秒） */
+	unsigned int age;	/* 网桥上次收到它的框距今（1/100 秒） */
 	int got_arp, got_icmp;
 };
 
-/* /sys/class/net/br0/brforward 的格式（核心 struct __fdb_entry） */
+/* /sys/class/net/br0/brforward 的格式（内核 struct __fdb_entry） */
 struct twl_fdb {
 	unsigned char mac[ETH_ALEN];
 	unsigned char port_no;
@@ -97,14 +97,14 @@ struct twl_fdb {
 };
 
 static int twl_tick;
-static int twl_stage;		/* 0＝正常；1＝已做溫和恢復，觀察中；2＝該重開但不能重開，只記錄 */
-static int twl_fail;		/* 連續故障輪數（「不算」的輪不動它） */
-static int twl_ipdeaf;		/* 規則 B 的連續輪數 */
-static long twl_soft_at;	/* 上次溫和恢復的時間（uptime 秒） */
+static int twl_stage;		/* 0＝正常；1＝已做温和恢复，观察中；2＝该重启但不能重启，只记录 */
+static int twl_fail;		/* 连续故障轮数（「不算」的轮不动它） */
+static int twl_ipdeaf;		/* 规则 B 的连续轮数 */
+static long twl_soft_at;	/* 上次温和恢复的时间（uptime 秒） */
 static long twl_nag_at;
-static int twl_rebooting;	/* 已經送出重開機，關機流程進行中 */
+static int twl_rebooting;	/* 已经送出重启，关机流程进行中 */
 static unsigned short twl_seq;
-static unsigned char twl_pingable[TWL_PINGABLE][ETH_ALEN];	/* 回過 ICMP 的裝置 */
+static unsigned char twl_pingable[TWL_PINGABLE][ETH_ALEN];	/* 回过 ICMP 的设备 */
 static int twl_pingable_n;
 
 static int
@@ -135,14 +135,14 @@ twl_set_pingable(const unsigned char *mac)
 {
 	if (twl_is_pingable(mac))
 		return;
-	if (twl_pingable_n >= TWL_PINGABLE) {	/* 滿了：丟掉最舊的 */
+	if (twl_pingable_n >= TWL_PINGABLE) {	/* 满了：丢掉最旧的 */
 		memmove(twl_pingable[0], twl_pingable[1], (TWL_PINGABLE - 1) * ETH_ALEN);
 		twl_pingable_n = TWL_PINGABLE - 1;
 	}
 	memcpy(twl_pingable[twl_pingable_n++], mac, ETH_ALEN);
 }
 
-/* 網橋 MAC 表裡這個 MAC 的年齡（1/100 秒）；沒有、或是本機的位址回傳 -1 */
+/* 网桥 MAC 表里这个 MAC 的年龄（1/100 秒）；没有、或是本机的地址回程 -1 */
 static long
 twl_fdb_age(const struct twl_fdb *fdb, int n, const unsigned char *mac)
 {
@@ -173,7 +173,7 @@ twl_read_fdb(struct twl_fdb *fdb, int max)
 	return n;
 }
 
-/* 從 ARP 表與網橋 MAC 表挑要探測的裝置：在場的優先，其次是 5 分鐘內看過的 */
+/* 从 ARP 表与网桥 MAC 表挑要探测的设备：在场的优先，其次是 5 分钟内看过的 */
 static int
 twl_collect(struct twl_host *hosts, int max)
 {
@@ -191,7 +191,7 @@ twl_collect(struct twl_host *hosts, int max)
 	fp = fopen("/proc/net/arp", "r");
 	if (!fp)
 		return 0;
-	if (!fgets(line, sizeof(line), fp)) {	/* 標題列 */
+	if (!fgets(line, sizeof(line), fp)) {	/* 标题列 */
 		fclose(fp);
 		return 0;
 	}
@@ -250,7 +250,7 @@ twl_ms(void)
 	return ts.tv_sec * 1000L + ts.tv_nsec / 1000000L;
 }
 
-struct twl_arp {	/* 乙太網路／IPv4 的 ARP 內容（不含乙太標頭） */
+struct twl_arp {	/* 以太网络／IPv4 的 ARP 内容（不含乙太标头） */
 	unsigned short htype, ptype;
 	unsigned char hlen, plen;
 	unsigned short op;
@@ -285,7 +285,7 @@ twl_send(int afd, int ifd, int ifindex, const unsigned char *my_mac, struct in_a
 		sll.sll_protocol = htons(ETH_P_ARP);
 		sll.sll_ifindex = ifindex;
 		sll.sll_halen = ETH_ALEN;
-		memcpy(sll.sll_addr, h->mac, ETH_ALEN);	/* 單播，只問它 */
+		memcpy(sll.sll_addr, h->mac, ETH_ALEN);	/* 单播，只问它 */
 		sendto(afd, &arp, sizeof(arp), MSG_DONTWAIT, (struct sockaddr *)&sll, sizeof(sll));
 	}
 	if (ifd >= 0 && !h->got_icmp) {
@@ -302,7 +302,7 @@ twl_send(int afd, int ifd, int ifindex, const unsigned char *my_mac, struct in_a
 	}
 }
 
-/* 探測一輪。回傳 0；拿不到 br0 的位址或開不了 socket 回傳 -1（這一輪不算） */
+/* 探测一轮。回程 0；拿不到 br0 的地址或开不了 socket 回程 -1（这一轮不算） */
 static int
 twl_probe(struct twl_host *hosts, int n)
 {
@@ -398,7 +398,7 @@ twl_probe(struct twl_host *hosts, int n)
 			struct twl_arp *a = (struct twl_arp *)buf;
 			ssize_t r = recvfrom(afd, buf, sizeof(buf), MSG_DONTWAIT, (struct sockaddr *)&from, &flen);
 
-			/* 只認「單播給本機」的 ARP 回應 */
+			/* 只认「单播给本机」的 ARP 响应 */
 			if (r >= (ssize_t)sizeof(*a) && from.sll_pkttype == PACKET_HOST && a->op == htons(ARPOP_REPLY)) {
 				for (i = 0; i < n; i++)
 					if (memcmp(a->sha, hosts[i].mac, ETH_ALEN) == 0)
@@ -444,7 +444,7 @@ twl_read_ulong(const char *path)
 	return v;
 }
 
-/* 重開機前留一行狀態，重開後還看得到（/etc/storage 會在關機流程存回 Flash） */
+/* 重启前留一行状态，重启后还看得到（/etc/storage 会在关机流程存回 Flash） */
 static void
 twl_diag(const char *what, int present, int probed)
 {
@@ -470,23 +470,23 @@ twl_diag(const char *what, int present, int probed)
 	fclose(fp);
 }
 
-/* 溫和恢復：硬體 NAT 卸載再照設定載入。hw_nat 重新載入時 PPE 的暫存器與表格整個重新初始化 */
+/* 温和恢复：硬件 NAT 卸载再照设置加载。hw_nat 重新加载时 PPE 的寄存器与表格整个重新初始化 */
 static void
 twl_soft_recover(const char *why)
 {
 #if defined (USE_HW_NAT)
 	if (is_module_loaded("hw_nat")) {
-		logmessage(TWL_LOG, "%s，先重新載入硬體 NAT 試著恢復", why);
+		logmessage(TWL_LOG, "%s，先重新加载硬件 NAT 试着恢复", why);
 		module_smart_unload("hw_nat", 0);
 		sleep(1);
 		reload_nat_modules();
 		if (access("/usr/bin/tw-sqm", X_OK) == 0)
-			doSystem("/usr/bin/tw-sqm start");	/* hw_nat 的參數回到預設值，SQM 要重新套用 */
-		logmessage(TWL_LOG, "硬體 NAT 重新載入%s", is_module_loaded("hw_nat") ? "完成" : "後沒有載入（照設定是關的，或載入失敗）");
+			doSystem("/usr/bin/tw-sqm start");	/* hw_nat 的参数回到默认值，SQM 要重新应用 */
+		logmessage(TWL_LOG, "硬件 NAT 重新加载%s", is_module_loaded("hw_nat") ? "完成" : "后没有加载（照设置是关的，或加载失败）");
 		return;
 	}
 #endif
-	logmessage(TWL_LOG, "%s；硬體 NAT 沒有載入，沒有可以先重設的東西", why);
+	logmessage(TWL_LOG, "%s；硬件 NAT 没有加载，没有可以先重设的东西", why);
 }
 
 void
@@ -498,7 +498,7 @@ tw_lan_wd_check(void)
 
 	if (++twl_tick < TWL_CHECK_TICKS)
 		return;
-	/* padavan-tw：自動超頻校準中網路本來就會斷斷續續，不做自我修復（也不重開機） */
+	/* padavan-tw：自动超频校准中网络本来就会断断续续，不做自我修复（也不重启） */
 	if (tw_oc_cal_mode())
 		return;
 	twl_tick = 0;
@@ -517,15 +517,15 @@ tw_lan_wd_check(void)
 	memset(hosts, 0, sizeof(hosts));
 	n = twl_collect(hosts, TWL_MAX_HOSTS);
 	if (n <= 0)
-		return;		/* LAN 上沒有可以探測的裝置：不算 */
+		return;		/* LAN 上没有可以探测的设备：不算 */
 	if (twl_probe(hosts, n) < 0)
-		return;		/* br0 還沒好（重新設定中）：不算 */
+		return;		/* br0 还没好（重新设置中）：不算 */
 
 	for (i = 0; i < n; i++) {
 		if (hosts[i].got_arp || hosts[i].got_icmp)
 			answered++;
 		else if (hosts[i].age <= TWL_PRESENT_CS)
-			present++;	/* 在場卻沒回 */
+			present++;	/* 在场却没回 */
 		if (hosts[i].got_icmp) {
 			icmp_any++;
 			twl_set_pingable(hosts[i].mac);
@@ -533,7 +533,7 @@ tw_lan_wd_check(void)
 			arp_pingable++;
 	}
 
-	/* ---- 規則 B：ARP 有回、IP 不通（只做溫和恢復） ---- */
+	/* ---- 规则 B：ARP 有回、IP 不通（只做温和恢复） ---- */
 	if (icmp_any)
 		twl_ipdeaf = 0;
 	else if (arp_pingable && ++twl_ipdeaf >= TWL_IPDEAF_ROUNDS) {
@@ -541,24 +541,24 @@ tw_lan_wd_check(void)
 		if (twl_soft_at == 0 || now - twl_soft_at >= TWL_SOFT_COOL) {
 			twl_soft_at = now;
 			twl_pingable_n = 0;
-			twl_soft_recover("區網裝置的 ARP 有回應、但 IP 封包（ping）連續 3 分鐘都收不到");
+			twl_soft_recover("局域网设备的 ARP 有响应、但 IP 数据包（ping）连续 3 分钟都收不到");
 		}
 	}
 
-	/* ---- 規則 A：完全收不到單播 ---- */
+	/* ---- 规则 A：完全收不到单播 ---- */
 	if (answered) {
 		if (twl_stage)
-			logmessage(TWL_LOG, "區網已恢復正常（%d 台裝置有回應）", answered);
+			logmessage(TWL_LOG, "局域网已恢复正常（%d 台设备有响应）", answered);
 		twl_stage = 0;
 		twl_fail = 0;
-		if (nvram_get_int(TWL_NV_REBOOTS) != 0) {	/* 重開後確認正常，重開次數清掉 */
+		if (nvram_get_int(TWL_NV_REBOOTS) != 0) {	/* 重启后确认正常，重启次数清掉 */
 			nvram_set_int(TWL_NV_REBOOTS, 0);
 			nvram_commit();
 		}
 		return;
 	}
 	if (!present)
-		return;		/* 沒有人回，但也沒有人在場：裝置都離開了，不算 */
+		return;		/* 没有人回，但也没有人在场：设备都离开了，不算 */
 
 	twl_fail++;
 	if (twl_stage == 0) {
@@ -568,30 +568,30 @@ tw_lan_wd_check(void)
 		twl_stage = 1;
 		twl_soft_at = now;
 		twl_diag("soft", present, n);
-		twl_soft_recover("區網收得到廣播、收不到單播（在場的裝置連續 3 次都沒有回應）");
+		twl_soft_recover("局域网收得到广播、收不到单播（在场的设备连续 3 次都无响应）");
 		return;
 	}
 	if (twl_stage == 1 && twl_fail < TWL_FAIL_HARD)
 		return;
 
-	/* 溫和恢復沒有用 */
+	/* 温和恢复没有用 */
 	if (mode >= 2 && now >= TWL_REBOOT_UPTIME && nvram_get_int(TWL_NV_REBOOTS) < TWL_REBOOT_MAX) {
 		int cnt = nvram_get_int(TWL_NV_REBOOTS) + 1;
 
-		logmessage(TWL_LOG, "重新載入硬體 NAT 後區網仍然收不到單播（在場 %d 台都沒有回應），重新開機（連續第 %d 次，上限 %d 次）",
+		logmessage(TWL_LOG, "重新加载硬件 NAT 后局域网仍然收不到单播（在场 %d 台都无响应），重启（连续第 %d 次，上限 %d 次）",
 			   present, cnt, TWL_REBOOT_MAX);
 		twl_diag("reboot", present, n);
 		nvram_set_int(TWL_NV_REBOOTS, cnt);
 		nvram_commit();
-		twl_rebooting = 1;	/* 關機流程進行中，不再重複觸發 */
+		twl_rebooting = 1;	/* 关机流程进行中，不再重复触发 */
 		sys_exit();
 		return;
 	}
 	if (twl_stage != 2 || now - twl_nag_at >= TWL_NAG_SEC) {
 		twl_nag_at = now;
-		logmessage(TWL_LOG, "區網仍然收不到單播（在場 %d 台都沒有回應），但不重新開機：%s", present,
-			   mode < 2 ? "設定為只做溫和恢復（tw_lan_wd=1）" :
-			   now < TWL_REBOOT_UPTIME ? "開機還不到 15 分鐘" : "已經連續重開到上限，等恢復正常後才會再動作");
+		logmessage(TWL_LOG, "局域网仍然收不到单播（在场 %d 台都无响应），但不重启：%s", present,
+			   mode < 2 ? "设置为只做温和恢复（tw_lan_wd=1）" :
+			   now < TWL_REBOOT_UPTIME ? "开机还不到 15 分钟" : "已经连续重启到上限，等恢复正常后才会再动作");
 	}
 	twl_stage = 2;
 	twl_fail = 0;

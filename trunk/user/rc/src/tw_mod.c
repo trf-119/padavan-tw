@@ -1,27 +1,27 @@
 /*
- * padavan-tw：中華電信 MOD 機上盒自動設定（tw_mod_auto）
+ * padavan-tw：运营商 MOD 机顶盒自动设置（tw_mod_auto）
  *
- * 中華電信光世代的上網（PPPoE）和 MOD 走同一條線；MOD 機上盒要直接向中華電信取得位址，
- * 所以要把它接的 LAN 孔在交換器上橋接到 WAN（wan_stb_x）。使用者通常不知道接在哪個孔（機身沒有標號），
- * 這裡讓路由器自己處理：
- *   1. 認出機上盒：監聽區網（br0）的 DHCP 要位址封包；Vendor Class（option 60）以「CHT-」開頭的就是 MOD 機上盒
- *      （2026-11-20 實測 CHT-VSM-505）。記下它的 MAC（nvram tw_mod_mac，最多 4 台）
- *   2. 找孔：查交換器的 MAC 表（switch dump），看那個 MAC 在哪個 LAN 孔——機上盒一直在發封包（就算只是找閘道），
- *      交換器一定記得它在哪，不用等它重新要位址
- *   3. 每 30 秒追蹤記得的機上盒：
- *      - 還沒有 MOD 孔、看到它在某個孔（例如路由器重開、機上盒沒重開）→ 設成 MOD 孔
- *      - 它換到別的孔 → MOD 孔跟著搬
- *      - MOD 孔上出現別的裝置、機上盒 10 分鐘以上沒出現在那個孔 → 取消 MOD 孔
- *        （機上盒只是關機、孔上沒有別的裝置就不動）
- *      - 那個孔上還有別的裝置（機上盒接在另一台 AP、分享器或交換器後面）→ 不設。設了會把整條線接到 WAN，
- *        後面的 AP 和裝置全部離開區網（2026-12-25 用小米 Mini 接在 CR6608 後面時發現）
- *      每個動作要連續兩次（間隔 30 秒）看到才做，做完冷卻 2 分鐘；每次都寫系統記錄
- *   4. 5.10 的 MT7621 機型（有 /usr/bin/tw-modbr）改用「只轉送機上盒」：不用把整個孔改成 MOD 專用，
- *      認出機上盒之後，路由器只把它的封包橋接到 WAN。插哪個孔、接在交換器或另一台 AP 後面都可以，外線也不用重連。
- *      已經設好 MOD 專用孔、機上盒也在那個孔上的不動；它換了孔、或專用孔改接別的裝置，才取消專用孔改成這個做法。
- *      有設 WAN VLAN（vlan_filter）時不用，照舊走專用孔
- * 使用者在後台手動改成「沒有接 MOD」時，後台會清掉記得的機上盒（不再自動設回來）。AP 模式不動作。
- * 交換器埠號與 LAN 孔的對應依機型（核心設定 CONFIG_RAETH_ESW_PORT_LANn，cflags.mk 傳進來）。
+ * 运营商光纤宽带的上网（PPPoE）和 MOD 走同一条线；MOD 机顶盒要直接向运营商获取地址，
+ * 所以要把它接的 LAN 口在交换机上桥接到 WAN（wan_stb_x）。用户通常不知道接在哪个网口（机身没有标号），
+ * 这里让路由器自己处理：
+ *   1. 认出机顶盒：监听局域网（br0）的 DHCP 要地址数据包；Vendor Class（option 60）以「CHT-」开头的就是 MOD 机顶盒
+ *      （2026-11-20 实测 CHT-VSM-505）。记下它的 MAC（nvram tw_mod_mac，最多 4 台）
+ *   2. 找孔：查交换机的 MAC 表（switch dump），看那个 MAC 在哪个 LAN 口——机顶盒一直在发数据包（就算只是找网关），
+ *      交换机一定记得它在哪，不用等它重新要地址
+ *   3. 每 30 秒追踪记得的机顶盒：
+ *      - 还没有 MOD 孔、看到它在某个孔（例如路由器重启、机顶盒没重启）→ 设成 MOD 孔
+ *      - 它换到别的孔 → MOD 孔跟着搬
+ *      - MOD 孔上出现别的设备、机顶盒 10 分钟以上没出现在那个网口 → 取消 MOD 孔
+ *        （机顶盒只是关机、孔上没有别的设备就不动）
+ *      - 那个网口上还有别的设备（机顶盒接在另一台 AP、分享器或交换机后面）→ 不设。设了会把整条线接到 WAN，
+ *        后面的 AP 和设备全部离开局域网（2026-12-25 用小米 Mini 接在 CR6608 后面时发现）
+ *      每个动作要连续两次（间隔 30 秒）看到才做，做完冷却 2 分钟；每次都写系统记录
+ *   4. 5.10 的 MT7621 机型（有 /usr/bin/tw-modbr）改用「只转送机顶盒」：不用把整个孔改成 MOD 专用，
+ *      认出机顶盒之后，路由器只把它的数据包桥接到 WAN。插哪个网口、接在交换机或另一台 AP 后面都可以，外线也不用重连。
+ *      已经设好 MOD 专用网口、机顶盒也在那个网口上的不动；它换了孔、或专用网口改接别的设备，才取消专用网口改成这个做法。
+ *      有设 WAN VLAN（vlan_filter）时不用，照旧走专用网口
+ * 用户在后台手动改成「没有接 MOD」时，后台会清掉记得的机顶盒（不再自动设回来）。AP 模式不动作。
+ * 交换机端口号与 LAN 口的对应依机型（内核设置 CONFIG_RAETH_ESW_PORT_LANn，cflags.mk 传进来）。
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -48,21 +48,21 @@
 #endif
 
 #define TWMOD_SOFT_BIN	"/usr/bin/tw-modbr"
-#define TWMOD_PORTS	4		/* wan_stb_x 1～4 對應 LAN1～LAN4 */
+#define TWMOD_PORTS	4		/* wan_stb_x 1～4 对应 LAN1～LAN4 */
 #define TWMOD_MAXMAC	4
-#define TWMOD_ABSENT	600		/* MOD 孔上有別的裝置、機上盒這麼久沒出現就取消 */
-#define TWMOD_COOL	120		/* 改過交換器之後這段時間不再動作（MAC 表要時間更新） */
-#define TWMOD_STALE	15		/* 機上盒同時在兩個孔時，比最新的舊 30 秒以上的就是換孔前留下的 */
-#define TWMOD_FRESH	89		/* MAC 表的 age 從 149 開始、每 2 秒減 1：大於等於 89 ＝ 2 分鐘內出現過 */
+#define TWMOD_ABSENT	600		/* MOD 孔上有别的设备、机顶盒这么久没出现就取消 */
+#define TWMOD_COOL	120		/* 改过交换机之后这段时间不再动作（MAC 表要时间更新） */
+#define TWMOD_STALE	15		/* 机顶盒同时在两个孔时，比最新的旧 30 秒以上的就是更换网口前留下的 */
+#define TWMOD_FRESH	89		/* MAC 表的 age 从 149 开始、每 2 秒减 1：大于等于 89 ＝ 2 分钟内出现过 */
 
 static int twmod_fd = -1;
 static int twmod_tick;
 static time_t twmod_cool_until, twmod_on_mod_at;
-static int twmod_pend_act, twmod_pend_port;	/* 等第二次確認的動作 */
+static int twmod_pend_act, twmod_pend_port;	/* 等第二次确认的动作 */
 
-static char twmod_soft_key[96];		/* 目前套用的機上盒與群播設定；空字串＝沒有套用 */
+static char twmod_soft_key[96];		/* 目前应用的机顶盒与组播设置；空字符串＝没有应用 */
 
-/* 這台能不能「只轉送機上盒」（tw-modbr）。結果不會變，只問一次 */
+/* 这台能不能「只转送机顶盒」（tw-modbr）。结果不会变，只问一次 */
 static int
 twmod_soft_ok(void)
 {
@@ -73,7 +73,7 @@ twmod_soft_ok(void)
 	return ok && nvram_get_int("vlan_filter") != 1;
 }
 
-/* on＝1：讓轉送規則跟記得的機上盒一致（沒變、規則也還在就什麼都不做）；on＝0：拿掉 */
+/* on＝1：让转送规则跟记得的机顶盒一致（没变、规则也还在就什么都不做）；on＝0：拿掉 */
 static void
 twmod_soft_sync(int on)
 {
@@ -87,7 +87,7 @@ twmod_soft_sync(int on)
 	if (strcmp(key, twmod_soft_key) == 0) {
 		if (!key[0] || ++tick < 6)
 			return;
-		tick = 0;		/* 每分鐘看一次規則還在不在 */
+		tick = 0;		/* 每分钟看一次规则还在不在 */
 		if (system(TWMOD_SOFT_BIN " check") == 0)
 			return;
 	}
@@ -96,16 +96,16 @@ twmod_soft_sync(int on)
 		system(TWMOD_SOFT_BIN " off");
 		twmod_soft_key[0] = 0;
 		nvram_set_temp("tw_mod_soft", "1");
-		logmessage("MOD", "%s", "停止轉送 MOD 機上盒");
+		logmessage("MOD", "%s", "停止转送 MOD 机顶盒");
 		return;
 	}
 	snprintf(cmd, sizeof(cmd), TWMOD_SOFT_BIN " on %s", nvram_safe_get("tw_mod_mac"));
 	if (system(cmd) == 0) {
 		strcpy(twmod_soft_key, key);
 		nvram_set_temp("tw_mod_soft", "2");
-		logmessage("MOD", "%s", "開始轉送 MOD 機上盒：插哪個 LAN 孔、接在交換器後面都可以");
+		logmessage("MOD", "%s", "开始转送 MOD 机顶盒：插哪个 LAN 口、接在交换机后面都可以");
 	} else {
-		twmod_soft_key[0] = 0;	/* 10 秒後再試 */
+		twmod_soft_key[0] = 0;	/* 10 秒后再试 */
 	}
 }
 
@@ -116,25 +116,25 @@ twmod_enabled(void)
 }
 
 /*
- * 只收送到本機、UDP 目的埠 67（DHCP 伺服器）的封包。
+ * 只收送到本机、UDP 目的端口 67（DHCP 服务器）的数据包。
  *
- * 用 AF_INET 的 raw socket，不用 AF_PACKET（2026-12-24 改）：AF_PACKET 綁在 br0、協定 ETH_P_IP 時，
- * 每一個從 br0 進來的 IPv4 封包都會同時交給這個 socket 和 IP 層。核心交給 IP 層的那份因為「有別人也拿著」
- * 要先複製 skb；之後 NAT 要改標頭，又得把整個封包的資料複製一份。過濾器把封包丟掉也省不了這些成本。
- * 小米 Mini（5.10、不加速、有線）實測：有這個 socket 時 83 Mbps／CPU 90～96%，關掉後 91 Mbps（線路上限）／CPU 55～61%；
- * 上傳、Wi-Fi 進來的流量、路由器自己收的 DNS 查詢都受影響，4.4 與 5.10 都一樣（SFE、硬體 NAT 接手的連線不經過這裡）。
- * raw socket 只會拿到「送到本機的 UDP」的副本（DHCP 廣播與續約都算），轉送的封包完全不經過它。
- * 收到的資料從 IP 標頭開始（沒有乙太網路標頭），機上盒的 MAC 從 DHCP 的 chaddr 取。
+ * 用 AF_INET 的 raw socket，不用 AF_PACKET（2026-12-24 改）：AF_PACKET 绑在 br0、协定 ETH_P_IP 时，
+ * 每一个从 br0 进来的 IPv4 数据包都会同时交给这个 socket 和 IP 层。内核交给 IP 层的那份因为「有别人也拿着」
+ * 要先拷贝 skb；之后 NAT 要改标头，又得把整个数据包的数据拷贝一份。过滤器把数据包丢掉也省不了这些成本。
+ * 小米 Mini（5.10、不加速、有线）实测：有这个 socket 时 83 Mbps／CPU 90～96%，关掉后 91 Mbps（线路上限）／CPU 55～61%；
+ * 上传、Wi-Fi 进来的流量、路由器自己收的 DNS 查找都受影响，4.4 与 5.10 都一样（SFE、硬件 NAT 接手的连接不经过这里）。
+ * raw socket 只会拿到「送到本机的 UDP」的副本（DHCP 广播与续约都算），转送的数据包完全不经过它。
+ * 收到的数据从 IP 标头开始（没有以太网络标头），机顶盒的 MAC 从 DHCP 的 chaddr 取。
  */
 static int
 twmod_open(void)
 {
-	/* 從 IP 標頭算起：不是分段、目的埠 67 才收 */
+	/* 从 IP 标头算起：不是分段、目的端口 67 才收 */
 	struct sock_filter code[] = {
-		{ 0x28, 0, 0, 0x00000006 },	/* ldh [6]：旗標與分段位移 */
-		{ 0x45, 4, 0, 0x00001fff },	/* 是分段（位移不為 0）→ 不收 */
-		{ 0xb1, 0, 0, 0x00000000 },	/* ldxb 4*([0]&0xf)：IP 標頭長度 */
-		{ 0x48, 0, 0, 0x00000002 },	/* ldh [x+2]：UDP 目的埠 */
+		{ 0x28, 0, 0, 0x00000006 },	/* ldh [6]：旗标与分段位移 */
+		{ 0x45, 4, 0, 0x00001fff },	/* 是分段（位移不为 0）→ 不收 */
+		{ 0xb1, 0, 0, 0x00000000 },	/* ldxb 4*([0]&0xf)：IP 标头长度 */
+		{ 0x48, 0, 0, 0x00000002 },	/* ldh [x+2]：UDP 目的端口 */
 		{ 0x15, 0, 1, 0x00000043 },	/* 67 才收 */
 		{ 0x06, 0, 0, 0x00040000 },
 		{ 0x06, 0, 0, 0x00000000 },
@@ -163,7 +163,7 @@ twmod_close(void)
 	twmod_fd = -1;
 }
 
-/* DHCP DISCOVER／REQUEST 而且 option 60 以 CHT- 開頭：回傳 1，並帶出 MAC 與 Vendor Class。p 從 IP 標頭開始 */
+/* DHCP DISCOVER／REQUEST 而且 option 60 以 CHT- 开头：回程 1，并带出 MAC 与 Vendor Class。p 从 IP 标头开始 */
 static int
 twmod_parse(const unsigned char *p, int len, unsigned char *mac, char *vendor, size_t vlen)
 {
@@ -205,7 +205,7 @@ twmod_parse(const unsigned char *p, int len, unsigned char *mac, char *vendor, s
 	return 1;
 }
 
-/* 記得的機上盒 MAC：nvram tw_mod_mac，小寫 12 位十六進位、空白分隔 */
+/* 记得的机顶盒 MAC：nvram tw_mod_mac，小写 12 位十六进位、空白分隔 */
 static int
 twmod_known(const char *mac12)
 {
@@ -250,9 +250,9 @@ twmod_set(int port, const char *msg)
 }
 
 #if defined (TWMOD_ARL)
-static int twmod_shared_port;	/* 已經提醒過「機上盒後面還有別的裝置」的孔 */
+static int twmod_shared_port;	/* 已经提醒过「机顶盒后面还有别的设备」的孔 */
 
-/* 交換器埠號 → LAN 孔（1～4），不是 LAN 孔回 0 */
+/* 交换机端口号 → LAN 口（1～4），不是 LAN 口回 0 */
 static int
 twmod_gsw_to_lan(int gsw)
 {
@@ -264,12 +264,12 @@ twmod_gsw_to_lan(int gsw)
 }
 
 /*
- * 讀交換器 MAC 表（switch dump）：
- *   *stb_ports：記得的機上盒出現在哪些 LAN 孔（位元 n = LANn）。剛換孔時舊孔的紀錄還會留 5 分鐘，
- *     只留比較新的那個（差 30 秒以上），不然要等舊的過期才會跟著改；這段時間插進舊孔的電腦會上不了網（2026-12-25 實測）
- *   *shared：2 分鐘內有「不是記得的機上盒」出現過的 LAN 孔（位元 n = LANn）；剛拔掉的舊裝置過 2 分鐘就不算
- *   *other_on：LAN 孔 other_port 上有沒有「不是記得的機上盒」的裝置；只有一台時 other_mac 是它的 MAC，不只一台時是空字串
- * 一行的格式：「138:   ---1 ----    0     2  145  58c41e734d7b     -     -」（埠 0～7 各一個字元）
+ * 读交换机 MAC 表（switch dump）：
+ *   *stb_ports：记得的机顶盒出现在哪些 LAN 口（比特 n = LANn）。刚更换网口时旧孔的纪录还会留 5 分钟，
+ *     只留比较新的那个（差 30 秒以上），不然要等旧的过期才会跟着改；这段时间插进旧孔的电脑会上不了网（2026-12-25 实测）
+ *   *shared：2 分钟内有「不是记得的机顶盒」出现过的 LAN 口（比特 n = LANn）；刚拔掉的旧设备过 2 分钟就不算
+ *   *other_on：LAN 口 other_port 上有没有「不是记得的机顶盒」的设备；只有一台时 other_mac 是它的 MAC，不只一台时是空字符串
+ * 一行的格式：「138:   ---1 ----    0     2  145  58c41e734d7b     -     -」（端口 0～7 各一个字符）
  */
 static int
 twmod_read_arl(unsigned int *stb_ports, unsigned int *shared, int other_port, int *other_on, char *other_mac)
@@ -323,7 +323,7 @@ twmod_read_arl(unsigned int *stb_ports, unsigned int *shared, int other_port, in
 	return 0;
 }
 
-/* 同一個動作要連續兩次（間隔 30 秒）看到才做 */
+/* 同一个动作要连续两次（间隔 30 秒）看到才做 */
 static int
 twmod_confirm(int act, int port)
 {
@@ -334,7 +334,7 @@ twmod_confirm(int act, int port)
 	return 0;
 }
 
-/* 只出現在一個孔：回傳孔號；沒有或不只一個：0 */
+/* 只出现在一个孔：回程孔号；没有或不只一个：0 */
 static int
 twmod_single(unsigned int ports)
 {
@@ -350,7 +350,7 @@ twmod_single(unsigned int ports)
 	return found;
 }
 
-/* 機上盒接在 LANn，但同一個孔還有別的裝置：不能設成 MOD 孔。提醒一次，換孔或別的裝置離開後才會再提醒 */
+/* 机顶盒接在 LANn，但同一个孔还有别的设备：不能设成 MOD 孔。提醒一次，更换网口或别的设备离开后才会再提醒 */
 static int
 twmod_is_shared(int port, unsigned int shared)
 {
@@ -363,7 +363,7 @@ twmod_is_shared(int port, unsigned int shared)
 	twmod_pend_act = 0;
 	if (twmod_shared_port != port) {
 		twmod_shared_port = port;
-		snprintf(msg, sizeof(msg), "MOD 機上盒接在 LAN%d 後面的另一台 AP、分享器或交換器上，沒有自動設定；請把機上盒直接接到這台的 LAN 孔", port);
+		snprintf(msg, sizeof(msg), "MOD 机顶盒接在 LAN%d 后面的另一台 AP、分享器或交换机上，没有自动设置；请把机顶盒直接接到这台的 LAN 口", port);
 		logmessage("MOD", "%s", msg);
 		nvram_set("tw_mod_auto_last", msg);
 	}
@@ -371,7 +371,7 @@ twmod_is_shared(int port, unsigned int shared)
 }
 #endif
 
-/* watchdog 每 10 秒呼叫一次 */
+/* watchdog 每 10 秒调用一次 */
 void
 tw_mod_check(void)
 {
@@ -394,14 +394,14 @@ tw_mod_check(void)
 	}
 	soft = twmod_soft_ok();
 	if (!*nvram_safe_get("tw_mod_soft"))
-		nvram_set_temp("tw_mod_soft", soft ? "1" : "0");	/* 後台依這個顯示：0 不支援、1 支援、2 轉送中 */
+		nvram_set_temp("tw_mod_soft", soft ? "1" : "0");	/* 后台依这个显示：0 不支持、1 支持、2 转送中 */
 	cur = nvram_get_int("wan_stb_x");
 	if (cur < 0 || cur > TWMOD_PORTS)
-		return;		/* 原始頁面設了兩個以上的孔：不動 */
+		return;		/* 原始页面设了两个以上的孔：不动 */
 
-	/* 1. 聽區網的 DHCP，認出新的機上盒並記住。已經有 MOD 孔也要聽：舊版韌體或手動留下的 MOD 孔
-	 *    可能不是機上盒現在接的孔（12/16 CR6608 從舊版 padavan 刷過來，MOD 孔是空著的 LAN3、機上盒在 LAN1），
-	 *    只在沒有 MOD 孔時聽，就永遠認不出來。接在 MOD 孔上的機上盒直接通到 WAN，它的 DHCP 不會進 br0 */
+	/* 1. 听局域网的 DHCP，认出新的机顶盒并记住。已经有 MOD 孔也要听：旧版固件或手动留下的 MOD 孔
+	 *    可能不是机顶盒现在接的孔（12/16 CR6608 从旧版 padavan 刷过来，MOD 孔是空着的 LAN3、机顶盒在 LAN1），
+	 *    只在没有 MOD 孔时听，就永远认不出来。接在 MOD 孔上的机顶盒直接通到 WAN，它的 DHCP 不会进 br0 */
 	{
 		if (twmod_fd < 0)
 			twmod_fd = twmod_open();
@@ -412,19 +412,19 @@ tw_mod_check(void)
 			if (!twmod_known(mac12)) {
 				twmod_remember(mac12);
 				nvram_commit();
-				logmessage("MOD", "認出中華電信 MOD 機上盒（%s，%02X:%02X:%02X:%02X:%02X:%02X）%s", vendor,
-					mac[0], mac[1], mac[2], mac[3], mac[4], mac[5], soft && cur == 0 ? "" : "，找它接在哪個孔");
+				logmessage("IPTV", "认出运营商 IPTV 机顶盒（%s，%02X:%02X:%02X:%02X:%02X:%02X）%s", vendor,
+					mac[0], mac[1], mac[2], mac[3], mac[4], mac[5], soft && cur == 0 ? "" : "，找它接在哪个网口");
 				twmod_tick = 2;		/* 下一次就查 MAC 表 */
 			}
 		}
 	}
 
-	/* WAN 孔沒插線（例如這台用 LAN 孔接在主路由器後面當交換器用）：機上盒要走的是主路由器，
-	 * 在這裡設專用孔或轉送會把它送進沒接線的 WAN。已經在用的不動，WAN 線暫時鬆脫不會來回切 */
+	/* WAN 孔没插线（例如这台用 LAN 口接在主路由器后面当交换机用）：机顶盒要走的是主路由器，
+	 * 在这里设专用网口或转送会把它送进没接线的 WAN。已经在用的不动，WAN 线暂时松脱不会来回切 */
 	if (cur == 0 && !nvram_get_int("link_wan") && !twmod_soft_key[0])
 		return;
 
-	/* 沒有 MOD 專用孔：只轉送機上盒就好。有專用孔時不能同時開（電視群播會從 WAN 再送進區網） */
+	/* 没有 MOD 专用网口：只转送机顶盒就好。有专用网口时不能同时开（电视组播会从 WAN 再送进局域网） */
 	if (soft && cur == 0) {
 		twmod_soft_sync(1);
 		return;
@@ -433,7 +433,7 @@ tw_mod_check(void)
 		twmod_soft_sync(0);
 
 #if defined (TWMOD_ARL)
-	/* 2. 每 30 秒查 MAC 表，追蹤記得的機上盒 */
+	/* 2. 每 30 秒查 MAC 表，追踪记得的机顶盒 */
 	if ((cur == 0 && !*nvram_safe_get("tw_mod_mac")) || ++twmod_tick < 3)
 		return;
 	twmod_tick = 0;
@@ -442,23 +442,23 @@ tw_mod_check(void)
 		return;
 	if (twmod_read_arl(&ports, &shared, cur, &other_on, other_mac) != 0)
 		return;
-	/* 已經有 MOD 孔、但還沒記住機上盒（例如手動設的、或舊版韌體設的）：孔上只有一台裝置就記成機上盒 */
+	/* 已经有 MOD 孔、但还没记住机顶盒（例如手动设的、或旧版固件设的）：孔上只有一台设备就记成机顶盒 */
 	if (cur && !*nvram_safe_get("tw_mod_mac")) {
 		if (other_on && other_mac[0]) {
 			twmod_remember(other_mac);
 			nvram_commit();
-			logmessage("MOD", "記住 LAN%d（MOD 專用孔）上的機上盒，之後換孔、路由器重開會自動跟著", cur);
+			logmessage("MOD", "记住 LAN%d（MOD 专用网口）上的机顶盒，之后更换网口、路由器重启会自动跟着", cur);
 		}
 		return;
 	}
 	stb = twmod_single(ports);
 	if (!twmod_on_mod_at)
-		twmod_on_mod_at = now;		/* 開機後先給 10 分鐘 */
+		twmod_on_mod_at = now;		/* 开机后先给 10 分钟 */
 
 	if (cur == 0) {
 		if (stb && !twmod_is_shared(stb, shared)) {
 			if (twmod_confirm(1, stb)) {
-				snprintf(msg, sizeof(msg), "MOD 機上盒接在 LAN%d，自動設為 MOD 專用孔", stb);
+				snprintf(msg, sizeof(msg), "MOD 机顶盒接在 LAN%d，自动设为 MOD 专用网口", stb);
 				twmod_set(stb, msg);
 			}
 		} else {
@@ -468,26 +468,26 @@ tw_mod_check(void)
 	}
 
 	if (ports & (1u << cur)) {
-		twmod_on_mod_at = now;		/* 機上盒在 MOD 孔上：正常 */
+		twmod_on_mod_at = now;		/* 机顶盒在 MOD 孔上：正常 */
 		twmod_pend_act = 0;
 		return;
 	}
 	if (soft && ports) {
-		/* 不在專用孔上（換了孔，或接到交換器後面、同時出現在別的孔）：改用只轉送機上盒 */
+		/* 不在专用网口上（换了孔，或接到交换机后面、同时出现在别的孔）：改用只转送机顶盒 */
 		if (twmod_confirm(2, 0))
-			twmod_set(0, "MOD 機上盒不在專用孔上，改成只轉送機上盒：插哪個 LAN 孔、接在交換器後面都可以");
+			twmod_set(0, "MOD 机顶盒不在专用网口上，改成只转送机顶盒：插哪个 LAN 口、接在交换机后面都可以");
 		return;
 	}
 	if (stb && stb != cur && !twmod_is_shared(stb, shared)) {
 		if (twmod_confirm(2, stb)) {
-			snprintf(msg, sizeof(msg), "MOD 機上盒從 LAN%d 換到 LAN%d，MOD 專用孔跟著改", cur, stb);
+			snprintf(msg, sizeof(msg), "MOD 机顶盒从 LAN%d 换到 LAN%d，MOD 专用网口跟着改", cur, stb);
 			twmod_set(stb, msg);
 		}
 		return;
 	}
 	if (other_on && now - twmod_on_mod_at >= TWMOD_ABSENT) {
 		if (twmod_confirm(3, cur)) {
-			snprintf(msg, sizeof(msg), "LAN%d 接了其他裝置、機上盒超過 10 分鐘沒出現在這個孔，取消 MOD 專用孔", cur);
+			snprintf(msg, sizeof(msg), "LAN%d 接了其他设备、机顶盒超过 10 分钟没出现在这个网口，取消 MOD 专用网口", cur);
 			twmod_set(0, msg);
 		}
 		return;

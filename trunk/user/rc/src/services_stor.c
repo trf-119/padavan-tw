@@ -64,9 +64,9 @@ is_valid_storage_device(const char *devname)
 	return 0;
 }
 
-/* padavan-tw：CR6608 的黑潮 DNS 把學習資料（含 ACME 帳號金鑰）放在 RWFS（/media/mtd_rwfs/kuroshio）。
- * /media 是 FTP 匿名登入的根目錄、也是 Samba「分享整個 /media」的路徑，RWFS 有掛載時要把 kuroshio 擋掉。
- * RWFS 是上游給使用者存東西用的（也放 /opt），掛載點不搬，只擋這一個目錄。D3 的資料區已改掛 /mnt，不受影響 */
+/* padavan-tw：CR6608 的黑潮 DNS 把学习数据（含 ACME 账号密钥）放在 RWFS（/media/mtd_rwfs/kuroshio）。
+ * /media 是 FTP 匿名登录的根目录、也是 Samba「分享整个 /media」的路径，RWFS 有挂载时要把 kuroshio 挡掉。
+ * RWFS 是上游给用户存东西用的（也放 /opt），挂载点不搬，只挡这一个目录。D3 的数据区已改挂 /mnt，不受影响 */
 #define TW_KUROSHIO_HIDE	"kuroshio"
 static int
 tw_hide_kuroshio(void)
@@ -147,7 +147,7 @@ write_vsftpd_conf(void)
 	fprintf(fp, "hide_ids=%s\n", "YES");
 	fprintf(fp, "utf8=%s\n", "YES");
 	fprintf(fp, "idle_session_timeout=%d\n", 600);
-	/* deny_file 不加大括號：vsftpd 會把整個字串當子字串比對，路徑裡有 kuroshio 的讀、寫、切換目錄都拒絕 */
+	/* deny_file 不加大括号：vsftpd 会把整个字符串当子字符串比对，路径里有 kuroshio 的读、写、切换目录都拒绝 */
 	if (tw_hide_kuroshio()) {
 		fprintf(fp, "hide_file=%s\n", TW_KUROSHIO_HIDE);
 		fprintf(fp, "deny_file=%s\n", TW_KUROSHIO_HIDE);
@@ -285,7 +285,7 @@ write_smb_conf(void)
 	fprintf(fp, "dos filetimes = yes\n");
 	fprintf(fp, "dos filetime resolution = yes\n");
 	fprintf(fp, "access based share enum = yes\n");
-	/* padavan-tw：上游這行少了換行，跟下一行黏在一起（delete veto files 沒生效）；RWFS 有掛載時一併擋 kuroshio */
+	/* padavan-tw：上游这行少了换行，跟下一行黏在一起（delete veto files 没生效）；RWFS 有挂载时一并挡 kuroshio */
 	fprintf(fp, "veto files = /Thumbs.db/.DS_Store/._*/.apdisk/.TemporaryItems/%s\n",
 		tw_hide_kuroshio() ? TW_KUROSHIO_HIDE "/" : "");
 	fprintf(fp, "delete veto files = yes\n");
@@ -1493,7 +1493,7 @@ on_deferred_hotplug_dev(void)
 		nvram_set_int_temp("usb_hotplug_md", 0);
 	}
 
-	/* padavan-tw：斷掉的手機已經接回來了（插、拔兩個通知處理的先後不一定） */
+	/* padavan-tw：断掉的手机已经接回来了（插、拔两个通知处理的先后不一定） */
 	if (unplug_modem && usb_modem_is_back())
 		unplug_modem = 0;
 

@@ -1,25 +1,25 @@
 #!/bin/sh
-# padavan-tw：SQM（封包排序），tw-sqm start|stop|status
+# padavan-tw：SQM（数据包排序），tw-sqm start|stop|status
 #
-# 設計：核心移植試編/SQM演算法-Fable草案.md、SQM頁面選項說明.md（2026-12-08）
-#   - 軟體只分類（iptables mangle 鏈 TWQ，每條連線只看硬體 NAT 接手前的幾十個封包），
-#     硬體 QDMA 依標記排序；平常不限速、不額外丟包。
-#   - 模式 2 另外啟動 tw-sqm-auto：線路塞車時才暫時限速，恢復後解除。
-#   - Wi-Fi（twq_wifi）：上傳、下載都走同一組 QDMA 佇列（hnat_qos_wlan＝3：位元 0 上傳、位元 1 下載）。下載的封包排完
-#     QDMA 佇列後交回 CPU 再送進無線介面，所以自動模式限速時 Wi-Fi 下載也會被管到（不走 QDMA 時會繞過上限）。
-#     下載走 QDMA 要 hw_nat 的綁定寫法修正（tw_bind_commit，2026-12-09）才安全，否則偶爾整條連線卡到條目老化。
-#     無線介面另外掛「只排序」的佇列：小封包先送，並把小封包的 DSCP 改成 CS5，無線驅動依 DSCP 前 3 位元
-#     選 WMM 等級（mt76x2 cmm_data.c），小封包就走影音等級、優先拿到空中時間。大封包照原本的 fq_codel。
-#   - 多線程收包（twq_threaded）跟模式無關，每次 start 都套用。
-# 防火牆重建會清掉 mangle 表，所以 rc 在 start_firewall_ex 最後呼叫「tw-sqm start」重新插入。
-# 「start」每次都先完全還原再依設定重建，可以重複執行。
+# 设计：内核移植试编/SQM算法-Fable草案.md、SQM页面选项说明.md（2026-12-08）
+#   - 软件只分类（iptables mangle 链 TWQ，每条连接只看硬件 NAT 接手前的几十个数据包），
+#     硬件 QDMA 依标记排序；平常不限速、不额外丢包。
+#   - 模式 2 另外启动 tw-sqm-auto：线路塞车时才暂时限速，恢复后解除。
+#   - Wi-Fi（twq_wifi）：上传、下载都走同一组 QDMA 队列（hnat_qos_wlan＝3：比特 0 上传、比特 1 下载）。下载的数据包排完
+#     QDMA 队列后交回 CPU 再送进无线接口，所以自动模式限速时 Wi-Fi 下载也会被管到（不走 QDMA 时会绕过上限）。
+#     下载走 QDMA 要 hw_nat 的绑定写法修正（tw_bind_commit，2026-12-09）才安全，否则偶尔整条连接卡到条目老化。
+#     无线接口另插件「只排序」的队列：小数据包先送，并把小数据包的 DSCP 改成 CS5，无线驱动依 DSCP 前 3 比特
+#     选 WMM 等级（mt76x2 cmm_data.c），小数据包就走音视频等级、优先拿到空中时间。大数据包照原本的 fq_codel。
+#   - 多线程收包（twq_threaded）跟模式无关，每次 start 都应用。
+# 防火墙重建会清掉 mangle 表，所以 rc 在 start_firewall_ex 最后调用「tw-sqm start」重新插入。
+# 「start」每次都先完全还原再依设置重建，可以重复运行。
 
 P=/sys/module/hw_nat/parameters
 D=/tmp/twq
 NAPI=/sys/module/raeth/parameters/napi_threaded
 
 nv() { v=$(nvram get "$1" 2>/dev/null); [ -n "$v" ] && echo "$v" || echo "$2"; }
-num() {	# num <名稱> <預設> <最小> <最大>：不是整數或超出範圍就用預設
+num() {	# num <名称> <默认> <最小> <最大>：不是整数或超出范围就用默认
 	v=$(nvram get "$1" 2>/dev/null)
 	case "$v" in ''|*[!0-9]*) echo "$2"; return ;; esac
 	[ "$v" -lt "$3" ] || [ "$v" -gt "$4" ] && { echo "$2"; return; }
@@ -27,7 +27,7 @@ num() {	# num <名稱> <預設> <最小> <最大>：不是整數或超出範圍�
 }
 log() { logger -t tw-sqm "$*"; }
 
-# 佇列：下載（排程器 0）大量 1、互動 2、即時 3、背景 4；上傳（排程器 1）8、9、10、11。標記＝佇列編號
+# 队列：下载（调度器 0）大量 1、交互 2、实时 3、背景 4；上传（调度器 1）8、9、10、11。标记＝队列编号
 Q_DN="1 2 3 4"
 Q_UP="8 9 10 11"
 
@@ -53,7 +53,7 @@ fw_clear() {
 	done
 }
 
-# 完全還原成開機時的樣子（驅動預設：M2Q 全 0、佇列 1 在 SCH2、其他在 SCH1、沒有速率與權重）
+# 完全还原成开机时的样子（驱动默认：M2Q 全 0、队列 1 在 SCH2、其他在 SCH1、没有速率与权重）
 hw_reset() {
 	supported || return 0
 	qdma sch_rate 0 0 0 >/dev/null 2>&1
@@ -83,7 +83,7 @@ apply_threaded() {
 	fi
 }
 
-# 連接埠清單「tcp:22,udp:3074,udp:27000-27100」→ 每段一行「協定 埠」
+# 连接端口清单「tcp:22,udp:3074,udp:27000-27100」→ 每段一行「协定 端口」
 ports() {
 	echo "$1" | tr ',' '\n' | while IFS=: read -r pr pt; do
 		pr=$(echo "$pr" | tr -d ' '); pt=$(echo "$pt" | tr -d ' ' | tr '-' ':')
@@ -93,7 +93,7 @@ ports() {
 	done | head -15
 }
 
-# 寫一組規則（$1＝iptables 或 ip6tables）到 TWQ 鏈
+# 写一组规则（$1＝iptables 或 ip6tables）到 TWQ 链
 rules() {
 	T=$1; V6=$2
 	M="-j MARK --set-xmark"
@@ -106,49 +106,49 @@ rules() {
 		fi
 		[ "$CLASSES" = 2 ] && { TOP=$PRIO; BG=$BULK; }
 		A="$T -t mangle -A TWQ_$dir"
-		# C0 預設大量
+		# C0 默认大量
 		$A $M $BULK/0x3f
-		# C1 這個方向的平均（或單一）封包小 → 互動
+		# C1 这个方向的平均（或单一）数据包小 → 交互
 		if [ "$METHOD" = avg ]; then
 			$A -m conntrack --ctdir ORIGINAL -m connbytes --connbytes 0:$SMALL --connbytes-dir original --connbytes-mode avgpkt $M $PRIO/0x3f
 			$A -m conntrack --ctdir REPLY -m connbytes --connbytes 0:$SMALL --connbytes-dir reply --connbytes-mode avgpkt $M $PRIO/0x3f
 		else
 			$A -m length --length 0:$SMALL $M $PRIO/0x3f
 		fi
-		# C2 UDP（不含 443）平均封包在門檻內 → 互動（視訊通話）
+		# C2 UDP（不含 443）平均数据包在门槛内 → 交互（视频通话）
 		if [ "$UDPRT" -gt 0 ] && [ "$METHOD" = avg ]; then
 			$A -p udp -m multiport ! --ports 443 -m conntrack --ctdir ORIGINAL -m connbytes --connbytes 0:$UDPRT --connbytes-dir original --connbytes-mode avgpkt $M $PRIO/0x3f
 			$A -p udp -m multiport ! --ports 443 -m conntrack --ctdir REPLY -m connbytes --connbytes 0:$UDPRT --connbytes-dir reply --connbytes-mode avgpkt $M $PRIO/0x3f
 		fi
-		# C3 信任區網裝置標的 DSCP（只看上傳）
+		# C3 信任局域网设备标的 DSCP（只看上传）
 		if [ "$DSCP" = 1 ] && [ $dir = UP ]; then
 			for c in EF CS4 CS5 CS6 AF41 AF42 AF43; do $A -m dscp --dscp-class $c $M $PRIO/0x3f; done
 		fi
-		# C4 互動連接埠、C5 互動裝置
+		# C4 交互连接端口、C5 交互设备
 		ports "$PRIO_PORTS" | while read -r pr pt; do $A -p $pr -m multiport $PIN $pt $M $PRIO/0x3f; done
 		for ip in $(echo "$PRIO_IPS" | tr ',' ' ' | cut -d' ' -f1-8); do
 			case "$ip" in *:*) [ "$V6" = 1 ] || continue ;; *) [ "$V6" = 1 ] && continue ;; esac
 			$A $HOST $ip $M $PRIO/0x3f
 		done
-		# C6 背景連接埠、背景裝置（蓋掉 C1～C5）
+		# C6 背景连接端口、背景设备（盖掉 C1～C5）
 		ports "$BULK_PORTS" | while read -r pr pt; do $A -p $pr -m multiport $PIN $pt $M $BG/0x3f; done
 		for ip in $(echo "$BULK_IPS" | tr ',' ' ' | cut -d' ' -f1-8); do
 			case "$ip" in *:*) [ "$V6" = 1 ] || continue ;; *) [ "$V6" = 1 ] && continue ;; esac
 			$A $HOST $ip $M $BG/0x3f
 		done
-		# C7 一律最優先：ping、DNS、DoT、NTP、TCP 連線建立／結束（這些本來就不會被硬體接手）
+		# C7 一律最优先：ping、DNS、DoT、NTP、TCP 连接创建／结束（这些本来就不会被硬件接手）
 		if [ "$V6" = 1 ]; then $A -p icmpv6 $M $TOP/0x3f; else $A -p icmp $M $TOP/0x3f; fi
 		$A -p udp -m multiport --ports 53,123 $M $TOP/0x3f
 		$A -p tcp -m multiport --ports 53,853 $M $TOP/0x3f
 		$A -p tcp ! --tcp-flags SYN,FIN,RST NONE $M $TOP/0x3f
 	done
-	# 轉送：區網對區網不管；進區網＝下載、從區網出去＝上傳
+	# 转送：局域网对局域网不管；进局域网＝下载、从局域网出去＝上传
 	$T -t mangle -N TWQ
 	$T -t mangle -A TWQ -i $LAN -o $LAN -j RETURN
 	$T -t mangle -A TWQ -o $LAN -j TWQ_DN
 	$T -t mangle -A TWQ -i $LAN -j TWQ_UP
 	$T -t mangle -I FORWARD -j TWQ
-	# 路由器自己送的：往外的當上傳（黑潮 DNS 查詢、量延遲的 ping），往區網的不標記（留在佇列 0）
+	# 路由器自己送的：往外的当上传（黑潮 DNS 查找、量延迟的 ping），往局域网的不标记（留在队列 0）
 	$T -t mangle -N TWQ_OUT
 	$T -t mangle -A TWQ_OUT -o $LAN -j RETURN
 	$T -t mangle -A TWQ_OUT -o lo -j RETURN
@@ -156,12 +156,12 @@ rules() {
 	$T -t mangle -A OUTPUT -j TWQ_OUT
 }
 
-static_status() {	# 模式 0、1 沒有控制器，start 時寫一次狀態給後台
+static_status() {	# 模式 0、1 没有控制器，start 时写一次状态给后台
 	printf '{"ok":true,"available":true,"mode":%s,"state":"%s","threaded":"%s","wifi":"%s","hwnat":"%s","ts":%s}
 ' 		"$MODE" "$1" "$(cat $NAPI 2>/dev/null)" "$(cat $D/wifi 2>/dev/null || echo off)" "$(nvram get hw_nat_mode)" "$(date +%s)" > $D/status.json
 }
 
-# ---------- Wi-Fi 下載 ----------
+# ---------- Wi-Fi 下载 ----------
 wifi_devs() { for d in /sys/class/net/ra* /sys/class/net/rai*; do [ -e "$d" ] || continue; n=${d##*/}; case "$n" in ra[0-9]*|rai[0-9]*) echo "$n" ;; esac; done; }
 wifi_clear() {
 	which tc >/dev/null 2>&1 || return 0
@@ -170,17 +170,17 @@ wifi_clear() {
 	done
 	[ -d $D ] && echo off > $D/wifi
 }
-wifi_apply() {	# 依目前 nvram；模式 0 或 twq_wifi=0 時只清掉
+wifi_apply() {	# 依目前 nvram；模式 0 或 twq_wifi=0 时只清掉
 	wifi_clear
 	[ "$(num twq_mode 2 0 2)" != 0 ] && [ "$(num twq_wifi 1 0 1)" = 1 ] || return 0
 	which tc >/dev/null 2>&1 || { echo "notc" > $D/wifi; return 0; }
 	s=$(num twq_small_len 256 64 600)
-	# u32 只能比對 2 的次方：門檻取最接近的 128／256／512
+	# u32 只能比对 2 的次方：门槛取最接近的 128／256／512
 	if [ $s -le 160 ]; then mk=0xff80; elif [ $s -le 384 ]; then mk=0xff00; else mk=0xfe00; fi
 	st=ok
 	for d in $(wifi_devs); do
 		if ! tc qdisc replace dev $d root handle 1: prio bands 2 priomap 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 2>/dev/null; then st=nomod; continue; fi
-		# replace 碰到參數相同的既有 prio 會保留它（連同過濾規則），先清掉再加，重複執行也不會疊
+		# replace 碰到参数相同的既有 prio 会保留它（连同过滤规则），先清掉再加，重复运行也不会叠
 		tc filter del dev $d parent 1: 2>/dev/null
 		tc qdisc replace dev $d parent 1:1 handle 10: pfifo limit 1000
 		tc qdisc replace dev $d parent 1:2 handle 20: fq_codel
@@ -190,7 +190,7 @@ wifi_apply() {	# 依目前 nvram；模式 0 或 twq_wifi=0 時只清掉
 			tc filter add dev $d parent 1: prio 2 protocol ipv6 u32 match u16 0 $mk at 4 flowid 1:1
 	done
 	echo $st > $D/wifi
-	[ $st = nomod ] && log "這個韌體沒有 sch_prio，Wi-Fi 下載排序不啟用"
+	[ $st = nomod ] && log "这个固件没有 sch_prio，Wi-Fi 下载排序不激活"
 }
 
 do_start() {
@@ -211,7 +211,7 @@ do_start() {
 	if ! supported; then
 		echo "unsupported" > $D/state
 		static_status unsupported
-		log "這台沒有 QDMA，SQM 不啟用"
+		log "这台没有 QDMA，SQM 不激活"
 		return 0
 	fi
 	LAN=$(nv lan_ifname br0)
@@ -229,7 +229,7 @@ do_start() {
 	BULK_PORTS=$(nv twq_bulk_ports "")
 	BULK_IPS=$(nv twq_bulk_ips "")
 
-	# 平均封包大小要連線追蹤記位元組數；只對之後新建的連線有效（下面清硬體 NAT 表，連線會重新分類）
+	# 平均数据包大小要连接追踪记字节数；只对之后新建的连接有效（下面清硬件 NAT 表，连接会重新分类）
 	if [ "$METHOD" = avg ]; then
 		A0=$(cat /proc/sys/net/netfilter/nf_conntrack_acct 2>/dev/null)
 		[ -f $D/acct0 ] || echo "${A0:-0}" > $D/acct0
@@ -238,16 +238,16 @@ do_start() {
 		acct_restore
 	fi
 
-	# 佇列 → 排程器、標記 → 佇列
+	# 队列 → 调度器、标记 → 队列
 	for q in $Q_DN; do qdma sch $q 0 >/dev/null; qdma m2q $q $q >/dev/null; done
 	for q in $Q_UP; do qdma sch $q 1 >/dev/null; qdma m2q $q $q >/dev/null; done
-	# 互動、即時佇列的最低保證：低於保證的佇列先送（這是下限，不是上限）
+	# 交互、实时队列的最低保证：低于保证的队列先送（这是下限，不是上限）
 	qdma rate 2 1 $((PRIO_RATE * 1000)) 0 0 >/dev/null
 	qdma rate 9 1 $((PRIO_RATE * 1000)) 0 0 >/dev/null
 	if [ "$CLASSES" = 4 ]; then
 		qdma rate 3 1 $((TOP_RATE * 1000)) 0 0 >/dev/null
 		qdma rate 10 1 $((TOP_RATE * 1000)) 0 0 >/dev/null
-		# 背景佇列：保證都分完之後，剩下的頻寬照權重分（其他佇列 8）
+		# 背景队列：保证都分完之后，剩下的带宽照权重分（其他队列 8）
 		for q in 1 2 3 8 9 10; do qdma weight $q 8 >/dev/null; done
 		qdma weight 4 $BG_W >/dev/null
 		qdma weight 11 $BG_W >/dev/null
@@ -259,7 +259,7 @@ do_start() {
 	fi
 
 	[ -w $P/hnat_qos ] && echo 1 > $P/hnat_qos
-	[ -w $P/hnat_qos_wlan ] && echo $((WLAN * 3)) > $P/hnat_qos_wlan	# 3＝上傳＋下載（舊 hw_nat 只看非 0）
+	[ -w $P/hnat_qos_wlan ] && echo $((WLAN * 3)) > $P/hnat_qos_wlan	# 3＝上传＋下载（旧 hw_nat 只看非 0）
 	which hw_nat >/dev/null 2>&1 && hw_nat -y >/dev/null 2>&1
 
 	if [ "$MODE" = 2 ]; then
@@ -273,28 +273,28 @@ do_start() {
 		static_status sort
 	fi
 	hn=$(nvram get hw_nat_mode)
-	[ "$hn" = 0 ] && log "硬體 NAT 關閉中，排序不會生效（只有硬體 NAT 轉送的連線才進 QDMA 佇列）"
-	log "啟動：模式 $MODE、$CLASSES 條通道、互動保證 $PRIO_RATE Mbps、多線程收包 $(cat $NAPI 2>/dev/null)"
+	[ "$hn" = 0 ] && log "硬件 NAT 关闭中，排序不会生效（只有硬件 NAT 转送的连接才进 QDMA 队列）"
+	log "启动：模式 $MODE、$CLASSES 条信道、交互保证 $PRIO_RATE Mbps、多线程收包 $(cat $NAPI 2>/dev/null)"
 }
 
 do_status() {
-	echo "狀態：$(cat $D/state 2>/dev/null || echo off)"
-	echo "多線程收包：$(cat $NAPI 2>/dev/null || echo 不支援)"
-	echo "Wi-Fi 下載排序：$(cat $D/wifi 2>/dev/null || echo off)"
+	echo "状态：$(cat $D/state 2>/dev/null || echo off)"
+	echo "多线程收包：$(cat $NAPI 2>/dev/null || echo 不支持)"
+	echo "Wi-Fi 下载排序：$(cat $D/wifi 2>/dev/null || echo off)"
 	echo "hnat_qos：$(cat $P/hnat_qos 2>/dev/null)／wlan $(cat $P/hnat_qos_wlan 2>/dev/null)"
 	[ -f $D/status.json ] && cat $D/status.json && echo
 	grep "rate control" /proc/mt7621/qdma 2>/dev/null
 	iptables -t mangle -vnL TWQ_DN 2>/dev/null | head -20
 }
 
-# 防火牆重建與 Wi-Fi 啟動可能同時呼叫（開機時就會），排隊執行，不然 tc／iptables 規則會疊兩份
+# 防火墙重建与 Wi-Fi 启动可能同时调用（开机时就会），排队运行，不然 tc／iptables 规则会叠两份
 LK=/tmp/twq.lock
 lock() {
 	i=0
 	while ! mkdir $LK 2>/dev/null; do
 		o=$(cat $LK/pid 2>/dev/null)
 		if [ -n "$o" ] && ! kill -0 "$o" 2>/dev/null; then rm -rf $LK; continue; fi
-		i=$((i + 1)); [ $i -ge 60 ] && { log "等鎖逾時（$o 還在跑），照樣執行"; rm -rf $LK; continue; }
+		i=$((i + 1)); [ $i -ge 60 ] && { log "等锁逾时（$o 还在跑），照样运行"; rm -rf $LK; continue; }
 		sleep 1
 	done
 	echo $$ > $LK/pid

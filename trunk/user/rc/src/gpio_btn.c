@@ -246,7 +246,7 @@ int btn_main(int argc, char *argv[])
 
 	memset(&btn_ev, 0, sizeof(btn_ev));
 
-	logmessage("gpio_btn", "按鍵服務已啟動");
+	logmessage("gpio_btn", "按键服务已启动");
 
 	while (running)
 	{

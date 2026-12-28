@@ -5,7 +5,7 @@
 #nvram set ntp_ready=0
 
 mkdir -p /tmp/dnsmasq.dom
-logger -t "自動啟動" "建立 /tmp/dnsmasq.dom/（避免 dnsmasq 啟動失敗）"
+logger -t "自动启动" "创建 /tmp/dnsmasq.dom/（避免 dnsmasq 启动失败）"
 
 # ap relay monitor [simonchen]
 if [ ! -x /etc/storage/sh_ezscript.sh ]; then
@@ -21,7 +21,7 @@ dnsmasq_Conf="/etc/storage/dnsmasq/dnsmasq.conf"
 smartdns_Ini="/etc/storage/smartdns_conf.ini"
 sdns_port=$(nvram get sdns_port)
 
-logger -t "自動啟動" "正在檢查是否已連上網際網路…"
+logger -t "自动启动" "正在检查是否已连上互联网…"
 count=0
 while :
 do
@@ -47,32 +47,32 @@ fi
 
 if [ $(nvram get sqm_enable) = 1 ] ; then
 sleep 10
-logger -t "自動啟動" "正在啟動 SQM QOS..."
+logger -t "自动启动" "正在启动 SQM QOS..."
 /usr/lib/sqm/run.sh
 fi
 
 if [ $(nvram get adbyby_enable) = 1 ] ; then
-logger -t "自動啟動" "正在啟動 Adbyby plus..."
+logger -t "自动启动" "正在启动 Adbyby plus..."
 /usr/bin/adbyby.sh start
 fi
 
 if [ $(nvram get adg_enable) = 1 ] ; then
-logger -t "自動啟動" "正在啟動 adguardhome..."
+logger -t "自动启动" "正在启动 adguardhome..."
 /usr/bin/adguardhome.sh start
 fi
 
 if [ $(nvram get ss_enable) = 1 ] ; then
-logger -t "自動啟動" "正在啟動代理程式..."
+logger -t "自动启动" "正在启动代理程序..."
 /usr/bin/shadowsocks.sh start
 fi
 
-# padavan-tw：黑潮 DNS（腳本自己檢查 kuroshio_enable）
+# padavan-tw：黑潮 DNS（脚本自己检查 kuroshio_enable）
 if [ -x /usr/bin/kuroshio.sh ] ; then
-logger -t "自動啟動" "啟動黑潮 DNS..."
-/usr/bin/kuroshio.sh start &	# 第一次使用資料區時要清除 Flash（約 1 分鐘），在背景進行
+logger -t "自动启动" "启动黑潮 DNS..."
+/usr/bin/kuroshio.sh start &	# 第一次使用数据区时要清除 Flash（约 1 分钟），在背景进行
 fi
 
-# padavan-tw 已移除 SmartDNS；舊設定還開著時略過
+# padavan-tw 已移除 SmartDNS；旧设置还开着时略过
 if [ -x /usr/bin/smartdns.sh ] && [ "$(nvram get sdns_enable)" = 1 ] ; then
    if [ -f "$smartdns_conf" ] ; then
        sed -i '/去广告/d' $smartdns_conf
@@ -82,36 +82,36 @@ if [ -x /usr/bin/smartdns.sh ] && [ "$(nvram get sdns_enable)" = 1 ] ; then
        sed -i '/port=0/d' "$dnsmasq_Conf"
        rm  -f "$smartdns_Ini"
    fi
-logger -t "自動啟動" "正在啟動 SmartDNS..."
+logger -t "自动启动" "正在启动 SmartDNS..."
 /usr/bin/smartdns.sh start
 fi
 
 if [ $(nvram get aliddns_enable) = 1 ] ; then
-logger -t "自動啟動" "正在啟動阿里 ddns..."
+logger -t "自动启动" "正在启动阿里 ddns..."
 /usr/bin/aliddns.sh start
 fi
 
 if [ $(nvram get ddnsto_enable) = 1 ] ; then
-logger -t "自動啟動" "正在啟動 ddnsto..."
+logger -t "自动启动" "正在启动 ddnsto..."
 /usr/bin/ddnsto.sh start
 fi
 
 if [ $(nvram get aliyundrive_enable) = 1 ] ; then
-logger -t "自動啟動" "正在啟動阿里雲端硬碟..."
+logger -t "自动启动" "正在启动阿里云端硬盘..."
 /usr/bin/aliyundrive-webdav.sh start
 fi
 
 if [ $(nvram get zerotier_enable) = 1 ] ; then
-logger -t "自動啟動" "正在啟動 zerotier..."
+logger -t "自动启动" "正在启动 zerotier..."
 /usr/bin/zerotier.sh start
 fi
 
 if [ "$(nvram get wireguard_enable)" = 1 ] || [ "$(nvram get wgs_enable)" = 1 ] ; then
-logger -t "自動啟動" "正在啟動 wireguard..."
+logger -t "自动启动" "正在启动 wireguard..."
 /usr/bin/wireguard.sh start
 fi
 
 if [ $(nvram get frpc_enable) = 1 ] ; then
-logger -t "自動啟動" "正在啟動 frp client..."
+logger -t "自动启动" "正在启动 frp client..."
 /usr/bin/frp.sh start
 fi

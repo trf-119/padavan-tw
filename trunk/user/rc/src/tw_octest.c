@@ -1,26 +1,26 @@
 /*
- * padavan-tw：tw-octest，自動超頻用的壓力測試加驗算（docs/AUTO-OC.md 第 4 節）
+ * padavan-tw：tw-octest，自动超频用的压力测试加验算（docs/AUTO-OC.md 第 4 节）
  *
- * 獨立的小程式（不是 rc 的多重呼叫）：要連結 zlib 與 pthread，rc 是 init（PID 1），不讓它多依賴一個共享函式庫。
- * 全部的測試都是「已知答案」或「互相比對」，只要一次不符就停下來回報：
- *   整數雜湊   固定種子的亂數資料算 SHA-256 與 CRC-32，跟內建答案（tw_oct_kat，編譯時就算好的）比對；兩個執行緒
- *   記憶體複製 比 L2 大的緩衝區（依可用記憶體 4～64 MB）隨機區塊複製、反相再反相，邊做邊比 CRC；整塊來源定期重算 CRC
- *   壓縮往返   zlib 壓縮再解壓，比對內容；同一種子的壓縮結果 CRC 每次都要一樣
- *   coremark   韌體內建的 /usr/bin/coremark，看它自己的「Correct operation validated」
- *   本機加密   openssl s_server／s_client 在 127.0.0.1 上傳 4 MB，兩端各算 SHA-256 比對
- *   閒置與切換 全部停 30 秒；之後 30 秒每秒在滿載與閒置之間切換（有些不穩只在輕載或切換時出現）
- *   效能       整數雜湊的速度跟開始校準時量的基準按頻率比例比較，差太多（< 0.5 或 > 1.6 倍）表示計時或時脈異常
+ * 独立的小程序（不是 rc 的多重调用）：要链接 zlib 与 pthread，rc 是 init（PID 1），不让它多依赖一个共享函数库。
+ * 全部的测试都是「已知答案」或「互相比对」，只要一次不符就停下来回报：
+ *   整数哈希   固定种子的乱数数据算 SHA-256 与 CRC-32，跟内置答案（tw_oct_kat，编译时就算好的）比对；两个线程
+ *   内存拷贝 比 L2 大的缓冲区（依可用内存 4～64 MB）随机区块拷贝、反相再反相，边做边比 CRC；整块来源定期重算 CRC
+ *   压缩往返   zlib 压缩再解压，比对内容；同一种子的压缩结果 CRC 每次都要一样
+ *   coremark   固件内置的 /usr/bin/coremark，看它自己的「Correct operation validated」
+ *   本机加密   openssl s_server／s_client 在 127.0.0.1 上传 4 MB，两端各算 SHA-256 比对
+ *   闲置与切换 全部停 30 秒；之后 30 秒每秒在满载与闲置之间切换（有些不稳只在轻载或切换时出现）
+ *   性能       整数哈希的速度跟开始校准时量的基准按频率比例比较，差太多（< 0.5 或 > 1.6 倍）表示计时或时脉异常
  *
- * 低優先權：所有執行緒與子程序 nice 19，oom_score_adj 1000（記憶體不夠時先殺它），不會餓死 tw-wdt 與 httpd。
- * 每 2 秒寫一次狀態檔（--status，JSON），給網頁顯示進度。
+ * 低优先权：所有线程与子进程 nice 19，oom_score_adj 1000（内存不够时先杀它），不会饿死 tw-wdt 与 httpd。
+ * 每 2 秒写一次状态档（--status，JSON），给网页显示进度。
  *
  * 用法：
- *   tw-octest --bg                         背景驗算（約 4 秒，日常每 10 分鐘一次）
- *   tw-octest --quick                      快速檢查（約 15 秒，開始校準前；印出 hash_bps 當效能基準）
- *   tw-octest --cal --warmup 秒 --duration 秒 --freq MHz [--bpm 每 MHz 的雜湊位元組／秒] [--status 檔案]
- *   測試用：--inject-calc 秒（到時間強制回報算錯，驗證 rc 的狀態機）
- * 結束碼：0 通過、1 算錯、2 效能異常、3 本機加密連線內容不符、4 子程序異常結束、5 無法執行（記憶體不足等）
- * 最後印出 result=<pass|calc|perf|net|sig|setup>、detail=<說明>、hash_bps=<位元組/秒>
+ *   tw-octest --bg                         背景验算（约 4 秒，日常每 10 分钟一次）
+ *   tw-octest --quick                      快速检查（约 15 秒，开始校准前；印出 hash_bps 当性能基准）
+ *   tw-octest --cal --warmup 秒 --duration 秒 --freq MHz [--bpm 每 MHz 的哈希字节／秒] [--status 文件]
+ *   测试用：--inject-calc 秒（到时间强制回报算错，验证 rc 的状态机）
+ * 结束码：0 通过、1 算错、2 性能异常、3 本机加密连接内容不符、4 子进程异常结束、5 无法运行（内存不足等）
+ * 最后印出 result=<pass|calc|perf|net|sig|setup>、detail=<说明>、hash_bps=<字节/秒>
  */
 
 #include <stdio.h>
@@ -48,7 +48,7 @@
 enum { R_PASS, R_CALC, R_PERF, R_NET, R_SIG, R_SETUP };
 static const char *const r_name[] = { "pass", "calc", "perf", "net", "sig", "setup" };
 
-/* ---------- 內建答案：xorshift32 填 64 KB（見 prng_fill）的 CRC-32 與 SHA-256 ---------- */
+/* ---------- 内置答案：xorshift32 填 64 KB（见 prng_fill）的 CRC-32 与 SHA-256 ---------- */
 struct kat { uint32_t seed, crc; uint8_t sha[32]; };
 static const struct kat tw_oct_kat[16] = {
 	{  1, 0x262782efU, { 0x23, 0x55, 0xbc, 0xb5, 0xb6, 0x1b, 0x62, 0xd4, 0x8e, 0x88, 0x62, 0x55, 0x49, 0x28, 0x43, 0x0f, 0x08, 0x12, 0xf7, 0xe2, 0x13, 0x88, 0x89, 0xa2, 0xe5, 0x81, 0xae, 0xca, 0xa7, 0x76, 0x9a, 0xaa } },
@@ -69,16 +69,16 @@ static const struct kat tw_oct_kat[16] = {
 	{ 16, 0x5146dd91U, { 0xcc, 0xa3, 0x12, 0xcc, 0x04, 0x7b, 0xa2, 0xbe, 0xd7, 0xbc, 0xb1, 0xc3, 0x7b, 0x60, 0x37, 0x13, 0x91, 0x12, 0x18, 0x6a, 0x6c, 0xb7, 0xb0, 0x5b, 0x86, 0xfd, 0x65, 0xf7, 0x53, 0xa8, 0xa6, 0x5d } }
 };
 
-/* ---------- 共用狀態 ---------- */
-static volatile int g_stop;		/* 結束 */
-static volatile int g_pause;		/* 1＝閒置（工作執行緒睡覺） */
+/* ---------- 共用状态 ---------- */
+static volatile int g_stop;		/* 结束 */
+static volatile int g_pause;		/* 1＝闲置（工作线程睡觉） */
 static volatile int g_result = R_PASS;
 static char g_detail[200];
 static pthread_mutex_t g_mu = PTHREAD_MUTEX_INITIALIZER;
 static volatile pid_t g_child[CHILD_MAX];
-static volatile int g_cm_done, g_tls_done;	/* coremark／本機加密執行緒做完了 */
+static volatile int g_cm_done, g_tls_done;	/* coremark／本机加密线程做完了 */
 
-/* 處理量（KB）。用 32 位元：MIPS32 沒有 64 位元的原子操作（__sync_*_8 要 libatomic） */
+/* 处理量（KB）。用 32 比特：MIPS32 没有 64 比特的原子操作（__sync_*_8 要 libatomic） */
 static volatile unsigned long g_hash_kb, g_mem_kb, g_zlib_kb, g_tls_kb;
 static volatile unsigned long g_rounds, g_tls_ok, g_tls_skip, g_cm_ok, g_cm_skip;
 static char g_phase[16] = "start";
@@ -107,7 +107,7 @@ static double now_s(void)
 	return ts.tv_sec + ts.tv_nsec / 1e9;
 }
 
-/* 閒置時睡覺；要結束時回傳 1 */
+/* 闲置时睡觉；要结束时回程 1 */
 static int wait_run(void)
 {
 	while (g_pause && !g_stop)
@@ -115,7 +115,7 @@ static int wait_run(void)
 	return g_stop;
 }
 
-/* ---------- 亂數、CRC-32、SHA-256（自己實作，不依賴可能有硬體加速的函式庫） ---------- */
+/* ---------- 乱数、CRC-32、SHA-256（自己实作，不依赖可能有硬件加速的函数库） ---------- */
 static void prng_fill(uint8_t *b, size_t n, uint32_t seed)
 {
 	uint32_t x = seed * 2654435761U + 0x9e3779b9U;
@@ -240,7 +240,7 @@ static void sha_final(struct sha256 *s, uint8_t out[32])
 	}
 }
 
-/* 標準測試向量：SHA-256("abc")、CRC-32("123456789") */
+/* 标准测试矢量：SHA-256("abc")、CRC-32("123456789") */
 static int self_test(void)
 {
 	static const uint8_t abc[32] = {
@@ -255,7 +255,7 @@ static int self_test(void)
 	return memcmp(h, abc, 32) == 0 && crc32_buf(0, (const uint8_t *)"123456789", 9) == 0xcbf43926U;
 }
 
-/* ---------- 工作執行緒 ---------- */
+/* ---------- 工作线程 ---------- */
 static void *th_hash(void *arg)
 {
 	int idx = (int)(intptr_t)arg;
@@ -264,7 +264,7 @@ static void *th_hash(void *arg)
 	unsigned i = idx * 5;
 
 	if (!buf) {
-		fail(R_SETUP, "記憶體不足（整數雜湊）");
+		fail(R_SETUP, "内存不足（整数哈希）");
 		return NULL;
 	}
 	while (!wait_run()) {
@@ -277,7 +277,7 @@ static void *th_hash(void *arg)
 		sha_update(&s, buf, KAT_LEN);
 		sha_final(&s, h);
 		if (c != k->crc || memcmp(h, k->sha, 32)) {
-			fail(R_CALC, "整數雜湊算錯（種子 %u：CRC %08x，應為 %08x%s）", k->seed, c, k->crc,
+			fail(R_CALC, "整数哈希算错（种子 %u：CRC %08x，应为 %08x%s）", k->seed, c, k->crc,
 			     memcmp(h, k->sha, 32) ? "；SHA-256 也不符" : "");
 			break;
 		}
@@ -300,7 +300,7 @@ static void *th_mem(void *arg)
 	if (!a || !b) {
 		free(a);
 		free(b);
-		fail(R_SETUP, "記憶體不足（記憶體複製，%zu MB）", g_mem_size >> 20);
+		fail(R_SETUP, "内存不足（内存拷贝，%zu MB）", g_mem_size >> 20);
 		return NULL;
 	}
 	prng_fill(a, half, 777);
@@ -320,12 +320,12 @@ static void *th_mem(void *arg)
 		c1 = crc32_buf(0, a + off, len);
 		c2 = crc32_buf(0, b + off, len);
 		if (c1 != c2 || memcmp(a + off, b + off, len)) {
-			fail(R_CALC, "記憶體複製後內容不符（位移 %zu、長度 %zu）", off, len);
+			fail(R_CALC, "内存拷贝后内容不符（位移 %zu、长度 %zu）", off, len);
 			break;
 		}
 		__sync_fetch_and_add(&g_mem_kb, (unsigned long)(len * 4 / 1024));
 		if (++it % 64 == 0 && crc32_buf(0, a, half) != ref) {
-			fail(R_CALC, "記憶體內容自己變了（%zu MB 的來源區塊 CRC 不符）", half >> 20);
+			fail(R_CALC, "内存内容自己变了（%zu MB 的来源区块 CRC 不符）", half >> 20);
 			break;
 		}
 	}
@@ -346,31 +346,31 @@ static void *th_zlib(void *arg)
 
 	(void)arg;
 	if (!src || !cmp || !dst) {
-		fail(R_SETUP, "記憶體不足（壓縮）");
+		fail(R_SETUP, "内存不足（压缩）");
 		goto out;
 	}
 	while (!wait_run()) {
 		unsigned seed = s++ % 8;
 
-		/* 可以壓縮的資料：亂數只取 0～15 的「字」，重複片段多 */
+		/* 可以压缩的数据：乱数只取 0～15 的「字」，重复片段多 */
 		prng_fill(src, n, 1000 + seed);
 		for (i = 0; i < n; i++)
 			src[i] = 'a' + (src[i] & 15) + ((i / 64) & 1);
 		clen = cap;
 		if (compress2(cmp, &clen, src, n, 6) != Z_OK) {
-			fail(R_CALC, "zlib 壓縮失敗");
+			fail(R_CALC, "zlib 压缩失败");
 			break;
 		}
 		c = crc32_buf(0, cmp, clen);
 		if (first[seed] == 0)
 			first[seed] = c;
 		else if (first[seed] != c) {
-			fail(R_CALC, "zlib 壓縮結果跟上一次不同（種子 %u）", seed);
+			fail(R_CALC, "zlib 压缩结果跟上一次不同（种子 %u）", seed);
 			break;
 		}
 		dlen = n;
 		if (uncompress(dst, &dlen, cmp, clen) != Z_OK || dlen != n || memcmp(src, dst, n)) {
-			fail(R_CALC, "zlib 壓縮再解壓後內容不符（種子 %u）", seed);
+			fail(R_CALC, "zlib 压缩再解压后内容不符（种子 %u）", seed);
 			break;
 		}
 		__sync_fetch_and_add(&g_zlib_kb, (unsigned long)(n / 1024));
@@ -382,7 +382,7 @@ out:
 	return NULL;
 }
 
-/* ---------- 子程序 ---------- */
+/* ---------- 子进程 ---------- */
 static void child_track(pid_t p, int on)
 {
 	int i;
@@ -404,7 +404,7 @@ static void child_kill_all(void)
 			kill(g_child[i], SIGKILL);
 }
 
-/* 子程序被 SIGSEGV／SIGILL／SIGBUS／SIGFPE 殺掉：CPU 算錯的典型症狀 */
+/* 子进程被 SIGSEGV／SIGILL／SIGBUS／SIGFPE 杀掉：CPU 算错的典型症状 */
 static int crash_sig(int st)
 {
 	return WIFSIGNALED(st) && (WTERMSIG(st) == SIGSEGV || WTERMSIG(st) == SIGILL ||
@@ -413,7 +413,7 @@ static int crash_sig(int st)
 
 static pid_t spawn(char *const argv[], int in_fd, int out_fd)
 {
-	/* fork 之後只能用 async-signal-safe 的呼叫（別的執行緒可能正拿著 malloc 的鎖），環境變數直接給 */
+	/* fork 之后只能用 async-signal-safe 的调用（别的线程可能正拿着 malloc 的锁），环境变量直接给 */
 	static char *const envp[] = { "PATH=/sbin:/usr/sbin:/bin:/usr/bin", "HOME=/tmp",
 				      "OPENSSL_CONF=/etc_ro/openssl.cnf", NULL };
 	pid_t p = fork();
@@ -424,7 +424,7 @@ static pid_t spawn(char *const argv[], int in_fd, int out_fd)
 		dup2(in_fd >= 0 ? in_fd : nul, 0);
 		dup2(out_fd >= 0 ? out_fd : nul, 1);
 		dup2(nul, 2);
-		/* 其他管線（含自己輸入的寫入端）一律關掉，不然讀不到檔尾 */
+		/* 其他管线（含自己输入的写入端）一律关掉，不然读不到档尾 */
 		for (fd = 3; fd < 1024; fd++)
 			close(fd);
 		execve(argv[0], argv, envp);
@@ -486,13 +486,13 @@ static void cm_body(void)
 		return;
 	}
 	if (crash_sig(st))
-		fail(R_SIG, "coremark 異常結束（訊號 %d）", WTERMSIG(st));
+		fail(R_SIG, "coremark 异常结束（信号 %d）", WTERMSIG(st));
 	else if (g_stop)
 		;
 	else if (strstr(out, "Correct operation validated"))
 		g_cm_ok++;
 	else if (strstr(out, "Errors detected") || strstr(out, "ERROR"))
-		fail(R_CALC, "coremark 自己的驗算不符");
+		fail(R_CALC, "coremark 自己的验算不符");
 	else
 		g_cm_skip++;
 }
@@ -505,7 +505,7 @@ static void *th_coremark(void *arg)
 	return NULL;
 }
 
-/* ---------- 本機加密連線（openssl s_server／s_client，127.0.0.1） ---------- */
+/* ---------- 本机加密连接（openssl s_server／s_client，127.0.0.1） ---------- */
 #define TLS_DIR "/tmp/tw_oc/tls"
 static const char *ossl;
 static int tls_ready;
@@ -556,7 +556,7 @@ static void tls_body(void)
 	snprintf(conn, sizeof(conn), "127.0.0.1:%s", port);
 	if (pipe(sin) < 0 || pipe(sout) < 0 || pipe(cin) < 0)
 		goto out;
-	/* s_server 的輸入一直開著（讀到檔尾會出問題），收到的資料從它的輸出讀回來 */
+	/* s_server 的输入一直开着（读到档尾会出问题），收到的数据从它的输出读回来 */
 	ps = spawn(as, sin[0], sout[1]);
 	close(sin[0]); sin[0] = -1;
 	close(sout[1]); sout[1] = -1;
@@ -589,11 +589,11 @@ static void tls_body(void)
 				sha_update(&sr, rb, r);
 				recvd += r;
 			} else if (r == 0 || errno != EAGAIN)
-				break;		/* s_server 結束（收到 close_notify） */
+				break;		/* s_server 结束（收到 close_notify） */
 		}
 		if (!done_w && n > 1 && pf[1].revents) {
 			if (gp == gl) {
-				/* 只用 0-9a-f 與換行：s_client 不會把開頭的 Q、R、k 當成指令 */
+				/* 只用 0-9a-f 与换行：s_client 不会把开头的 Q、R、k 当成指令 */
 				static const char hx[] = "0123456789abcdef";
 				size_t i;
 
@@ -614,7 +614,7 @@ static void tls_body(void)
 				gp += r;
 				sent += r;
 				if (sent >= NET_BYTES && gp == gl) {
-					close(cin[1]);	/* s_client 讀到檔尾就送 close_notify 結束 */
+					close(cin[1]);	/* s_client 读到档尾就送 close_notify 结束 */
 					cin[1] = -1;
 					done_w = 1;
 				}
@@ -634,11 +634,11 @@ out:
 	if (sin[0] >= 0) close(sin[0]);
 	if (pc > 0) {
 		if (reap(pc, &st, 10) == 0 && crash_sig(st))
-			fail(R_SIG, "openssl s_client 異常結束（訊號 %d）", WTERMSIG(st));
+			fail(R_SIG, "openssl s_client 异常结束（信号 %d）", WTERMSIG(st));
 	}
 	if (ps > 0) {
 		if (reap(ps, &st, 10) == 0 && crash_sig(st))
-			fail(R_SIG, "openssl s_server 異常結束（訊號 %d）", WTERMSIG(st));
+			fail(R_SIG, "openssl s_server 异常结束（信号 %d）", WTERMSIG(st));
 	}
 	if (g_stop)
 		return;
@@ -646,12 +646,12 @@ out:
 		g_tls_ok++;
 		__sync_fetch_and_add(&g_tls_kb, (unsigned long)(sent / 1024));
 	} else if (recvd == 0 || !done_w) {
-		/* 連不上、逾時：不是內容錯，當成這一輪沒做（連續 3 次就不再做） */
+		/* 连不上、逾时：不是内容错，当成这一轮没做（连续 3 次就不再做） */
 		g_tls_skip++;
 		if (g_tls_skip >= 3 && g_tls_ok == 0)
 			tls_ready = 0;
 	} else
-		fail(R_NET, "本機加密連線兩端內容不符（送出 %zu、收到 %zu 位元組%s）", sent, recvd,
+		fail(R_NET, "本机加密连接两端内容不符（送出 %zu、收到 %zu 字节%s）", sent, recvd,
 		     recvd == sent ? "，SHA-256 不同" : "");
 }
 
@@ -663,7 +663,7 @@ static void *th_tls(void *arg)
 	return NULL;
 }
 
-/* ---------- 主程式 ---------- */
+/* ---------- 主程序 ---------- */
 static void on_sig(int s)
 {
 	(void)s;
@@ -751,7 +751,7 @@ int main(int argc, char **argv)
 		else if (!strcmp(argv[i], "--status") && i + 1 < argc) status_path = argv[++i];
 		else if (!strcmp(argv[i], "--inject-calc") && i + 1 < argc) inject = atof(argv[++i]);
 		else {
-			fprintf(stderr, "用法：tw-octest --bg | --quick | --cal --warmup 秒 --duration 秒 --freq MHz [--bpm N] [--status 檔] [--inject-calc 秒]\n");
+			fprintf(stderr, "用法：tw-octest --bg | --quick | --cal --warmup 秒 --duration 秒 --freq MHz [--bpm N] [--status 档] [--inject-calc 秒]\n");
 			return R_SETUP;
 		}
 	}
@@ -760,7 +760,7 @@ int main(int argc, char **argv)
 		return R_SETUP;
 	}
 
-	/* 低優先權：之後建立的執行緒與子程序都繼承 nice 19 */
+	/* 低优先权：之后创建的线程与子进程都继承 nice 19 */
 	setpriority(PRIO_PROCESS, 0, 19);
 	if ((fp = fopen("/proc/self/oom_score_adj", "w"))) {
 		fputs("1000", fp);
@@ -773,7 +773,7 @@ int main(int argc, char **argv)
 
 	crc_init();
 	if (!self_test()) {
-		printf("result=calc\ndetail=標準測試向量（SHA-256 abc、CRC-32 123456789）就算錯了\nhash_bps=0\n");
+		printf("result=calc\ndetail=标准测试矢量（SHA-256 abc、CRC-32 123456789）就算错了\nhash_bps=0\n");
 		return R_CALC;
 	}
 
@@ -781,7 +781,7 @@ int main(int argc, char **argv)
 	else if (mode == M_QUICK) g_total = 15;
 	else g_total = warm + dur;
 
-	/* 記憶體複製的緩衝區：比 L2（256 KB）大得多；校準時用可用記憶體的 1/4，4～64 MB */
+	/* 内存拷贝的缓冲区：比 L2（256 KB）大得多；校准时用可用内存的 1/4，4～64 MB */
 	g_mem_size = mem_avail() / 4;
 	if (mode == M_BG) g_mem_size = 2u << 20;
 	else if (mode == M_QUICK && g_mem_size > (8u << 20)) g_mem_size = 8u << 20;
@@ -807,12 +807,12 @@ int main(int argc, char **argv)
 	while (!g_stop) {
 		double t = now_s() - g_t0;
 		const char *ph = "load";
-		int pure = 1;	/* 這段只有四個工作執行緒（量效能用） */
+		int pure = 1;	/* 这段只有四个工作线程（量性能用） */
 
 		if (t >= g_total)
 			break;
 		if (inject >= 0 && t >= inject)
-			fail(R_CALC, "故障注入：測試用參數強制回報計算錯誤");
+			fail(R_CALC, "故障注入：测试用参数强制回报计算错误");
 
 		g_pause = 0;
 		if (mode == M_QUICK) {
@@ -820,12 +820,12 @@ int main(int argc, char **argv)
 		} else if (mode == M_CAL) {
 			if (t < warm) {
 				ph = "warmup";
-				/* 熱機時也跑一次 coremark（開頭就讓晶片熱起來） */
+				/* 热机时也跑一次 coremark（开头就让芯片热起来） */
 				if (t > 5 && t < 6 && !cm_running) { g_cm_done = 0; pthread_create(&tcm, NULL, th_coremark, NULL); cm_running = 1; }
 			} else {
 				double c = (double)((long)(t - warm) % 150) + (t - warm - (long)(t - warm));
 
-				/* 每 150 秒：0～60 純負載（量效能）、60～90 加上 coremark 與本機加密、90～120 全部閒置、120～150 每秒切換 */
+				/* 每 150 秒：0～60 纯负载（量性能）、60～90 加上 coremark 与本机加密、90～120 全部闲置、120～150 每秒切换 */
 				if (c < 60) ph = "load";
 				else if (c < 90) {
 					ph = "mixed";
@@ -844,7 +844,7 @@ int main(int argc, char **argv)
 			pthread_mutex_unlock(&g_mu);
 		}
 
-		/* 效能：純負載的段落每 10 秒取一個樣本（熱機的前 30 秒不算） */
+		/* 性能：纯负载的段落每 10 秒取一个样本（热机的前 30 秒不算） */
 		if (!pure || (mode == M_CAL && t < 30)) {
 			seg_t0 = now_s();
 			seg_h0 = g_hash_kb;
@@ -861,7 +861,7 @@ int main(int argc, char **argv)
 			seg_h0 = g_hash_kb;
 		}
 
-		/* 子執行緒做完了就收回 */
+		/* 子线程做完了就收回 */
 		if (cm_running && g_cm_done) { pthread_join(tcm, NULL); cm_running = 0; }
 		if (tls_running && g_tls_done) { pthread_join(ttls, NULL); tls_running = 0; }
 		g_rounds = (unsigned long)(t / 150);
@@ -880,7 +880,7 @@ int main(int argc, char **argv)
 	if (cm_running) pthread_join(tcm, NULL);
 	if (tls_running) pthread_join(ttls, NULL);
 
-	/* 效能：中位數超出 0.5～1.6 倍才算異常（背景負載、熱機都會讓單一樣本偏差） */
+	/* 性能：中位数超出 0.5～1.6 倍才算异常（背景负载、热机都会让单一样本偏差） */
 	if (g_result == R_PASS && mode == M_CAL && nratio >= 3) {
 		double med;
 
@@ -888,7 +888,7 @@ int main(int argc, char **argv)
 		med = ratios[nratio / 2];
 		g_perf_ratio = med;
 		if (med < 0.5 || med > 1.6)
-			fail(R_PERF, "效能異常：整數雜湊速度是預期的 %.2f 倍（時脈或計時可能不對）", med);
+			fail(R_PERF, "性能异常：整数哈希速度是预期的 %.2f 倍（时脉或计时可能不对）", med);
 	}
 	write_status(1);
 
@@ -901,7 +901,7 @@ int main(int argc, char **argv)
 		} else if (now_s() - g_t0 > 0)
 			hb = g_hash_kb * 1024.0 / (now_s() - g_t0);
 		printf("result=%s\ndetail=%s\nhash_bps=%.0f\nperf_ratio=%.3f\n", r_name[g_result],
-		       g_detail[0] ? g_detail : "全部通過", hb, g_perf_ratio);
+		       g_detail[0] ? g_detail : "全部通过", hb, g_perf_ratio);
 	}
 	return g_result;
 }

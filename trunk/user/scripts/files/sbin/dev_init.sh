@@ -29,11 +29,11 @@ mount -t debugfs debugfs /sys/kernel/debug
 ln -sf /etc_ro/mdev.conf /etc/mdev.conf
 mdev -s
 
-# padavan-tw：/dev 是剛掛的空 tmpfs，mdev -s 之前任何「> /dev/null」都會建出一般檔案，mdev 之後也不會換成裝置
-# （12/11～12/16 pstore 那行放在前面就是這樣：所有程序寫 /dev/null 都在搶同一個檔案的鎖，/dev 只有 8K 還會寫滿）
+# padavan-tw：/dev 是刚挂的空 tmpfs，mdev -s 之前任何「> /dev/null」都会建出一般文件，mdev 之后也不会换成设备
+# （12/11～12/16 pstore 那行放在前面就是这样：所有进程写 /dev/null 都在抢同一个文件的锁，/dev 只有 8K 还会写满）
 [ -c /dev/null ] || { rm -f /dev/null; mknod -m 666 /dev/null c 1 3; }
 
-# padavan-tw：上次當機的核心記錄（ramoops）。沒掛的話 /sys/fs/pstore 一直是空的，看起來像沒當過機（2026-12-11）
+# padavan-tw：上次死机的内核记录（ramoops）。没挂的话 /sys/fs/pstore 一直是空的，看起来像没当过机（2026-12-11）
 [ -d /sys/fs/pstore ] && mount -t pstore pstore /sys/fs/pstore 2>/dev/null
 
 # create dirs

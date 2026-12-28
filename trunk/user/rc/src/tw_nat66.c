@@ -1,19 +1,19 @@
 /*
- * padavan-tw：沒有委派前綴時自動 NAT66（nvram ip6_nat66_auto，預設開）
+ * padavan-tw：没有委派前缀时自动 NAT66（nvram ip6_nat66_auto，默认开）
  *
- * 二級路由器常見的情況：WAN 從上一層拿得到全球 IPv6（SLAAC），但上一層只有一段 /64、沒有前綴可以再分
- * （例如 HiNet 只給主路由 /64），DHCPv6-PD 要不到前綴，區網就沒有 IPv6。
- * 這時在 br0 加一段 ULA（fdXX:XXXX:XXXX::/64，由 br0 的 MAC 算出，每台固定），
- * dnsmasq（constructor:br0）會自動用 RA 廣播；再用 ip6tables MASQUERADE 經 WAN 的位址出去。
+ * 二级路由器常见的情况：WAN 从上一层拿得到全球 IPv6（SLAAC），但上一层只有一段 /64、没有前缀可以再分
+ * （例如 HiNet 只给主路由 /64），DHCPv6-PD 要不到前缀，局域网就没有 IPv6。
+ * 这时在 br0 加一段 ULA（fdXX:XXXX:XXXX::/64，由 br0 的 MAC 算出，每台固定），
+ * dnsmasq（constructor:br0）会自动用 RA 广播；再用 ip6tables MASQUERADE 经 WAN 的地址出去。
  *
- * 由 watchdog 每輪（約 10 秒）呼叫 tw_nat66_check()：
- * - 啟用條件：路由器模式、IPv6 是原生 DHCPv6、LAN 前綴設自動、WAN 有全球 IPv6 位址、
- *   br0 連續 6 輪（約 60 秒）沒有全球前綴
- * - 解除條件：開關關掉、拿到真正的前綴、WAN 沒有全球 IPv6、模式改變
- * - 啟用期間每 6 輪確認位址與規則還在；防火牆重啟時 firewall_ex.c 的 ip6t_nat_rules() 會照 ip6_nat66_state 直接寫回規則
- * 狀態寫在暫存 nvram ip6_nat66_state（空白＝沒用；有值＝區網用的 ULA 前綴），給後台顯示
+ * 由 watchdog 每轮（约 10 秒）调用 tw_nat66_check()：
+ * - 激活条件：路由器模式、IPv6 是原生 DHCPv6、LAN 前缀设自动、WAN 有全球 IPv6 地址、
+ *   br0 连续 6 轮（约 60 秒）没有全球前缀
+ * - 解除条件：开关关掉、拿到真正的前缀、WAN 没有全球 IPv6、模式改变
+ * - 激活期间每 6 轮确认地址与规则还在；防火墙重启时 firewall_ex.c 的 ip6t_nat_rules() 会照 ip6_nat66_state 直接写回规则
+ * 状态写在暂存 nvram ip6_nat66_state（空白＝没用；有值＝局域网用的 ULA 前缀），给后台显示
  *
- * 限制：手機、電腦依 RFC 6724，ULA 位址連外網時通常優先用 IPv4，NAT66 主要讓「只有 IPv6」的服務連得到
+ * 限制：手机、电脑依 RFC 6724，ULA 地址连外网时通常优先用 IPv4，NAT66 主要让「只有 IPv6」的服务连得到
  */
 
 #include <stdio.h>
@@ -37,7 +37,7 @@ static int nat66_refresh = 0;
 static char nat66_ula[48];	/* "fdxx:xxxx:xxxx::" */
 static char nat66_wan[IFNAMSIZ + 1];
 
-/* 介面上有沒有全球位址：want_ula＝0 只算非 ULA 的全球位址；1 只算 ULA */
+/* 接口上有没有全球地址：want_ula＝0 只算非 ULA 的全球地址；1 只算 ULA */
 static int
 if_has_global6(const char *ifname, int want_ula)
 {
@@ -103,8 +103,8 @@ nat66_ensure(void)
 		nat66_ula, nat66_wan, nat66_ula, nat66_wan);
 }
 
-/* 每台固定的區網 ULA 前綴 "fdXX:XXXX:XXXX::"：RFC 4193 的 fd＋40 位元全域 ID，這裡用 br0 MAC 的後 5 個位元組。
- * NAT66 與黑潮 DNS 積極劫持共用同一段（路由器自己是 ::1） */
+/* 每台固定的局域网 ULA 前缀 "fdXX:XXXX:XXXX::"：RFC 4193 的 fd＋40 比特全域 ID，这里用 br0 MAC 的后 5 个字节。
+ * NAT66 与黑潮 DNS 积极劫持共用同一段（路由器自己是 ::1） */
 void
 tw_lan_ula(char *buf, size_t len)
 {
@@ -131,19 +131,19 @@ nat66_enable(const char *wan_if)
 	nvram_set_temp("ip6_nat66_state", prefix);
 	nat66_on = 1;
 	nat66_refresh = 0;
-	logmessage("IPv6", "上一層沒有給可分配的前綴，區網改用 NAT66（%s，經 %s 出去）", prefix, nat66_wan);
+	logmessage("IPv6", "上一层没有给可分配的前缀，局域网改用 NAT66（%s，经 %s 出去）", prefix, nat66_wan);
 }
 
 static void
 nat66_disable(const char *why)
 {
-	/* 不只刪記下來的 WAN：WAN 換介面時（例如改成 PPPoE），防火牆重啟會照 ip6_nat66_state
-	 * 用新的介面寫回規則，接著拿到前綴就停用，只刪舊介面會留下一條。這個 ULA 的規則全部刪掉 */
+	/* 不只删记下来的 WAN：WAN 换接口时（例如改成 PPPoE），防火墙重启会照 ip6_nat66_state
+	 * 用新的接口写回规则，接着拿到前缀就禁用，只删旧接口会留下一条。这个 ULA 的规则全部删掉 */
 	nat66_rule("-D");
 	doSystem("ip6tables -t nat -S POSTROUTING 2>/dev/null | grep -F -- '-s %s/64 ' | grep MASQUERADE"
 		 " | sed 's/^-A /-D /' | while read r; do ip6tables -t nat $r; done", nat66_ula);
 #if defined (APP_KUROSHIO)
-	/* 黑潮積極劫持用過這個位址（裝置記住的 IPv6 DNS 是它）：留到重新開機，見 tw_kuro_ula_check() */
+	/* 黑潮积极劫持用过这个地址（设备记住的 IPv6 DNS 是它）：留到重启，见 tw_kuro_ula_check() */
 	if (nvram_match("kuroshio_ula", ""))
 #endif
 	doSystem("ip -6 addr del %s1/64 dev %s 2>/dev/null", nat66_ula, IFNAME_BR);
@@ -154,14 +154,14 @@ nat66_disable(const char *why)
 
 #if defined (APP_KUROSHIO)
 /*
- * 黑潮 DNS 積極劫持的 IPv6 部分（照黑潮 OpenWrt：IPv6 導向 ULA，沒有 ULA 就建立）：
- * 路由器在 br0 上的 ULA "fdXX:XXXX:XXXX::1/64"（tw_lan_ula），dnsmasq（constructor:br0）會一併用 RA 廣播這段前綴，
- * 裝置一定連得到；防火牆把 IPv6 的 53 埠 DNAT 到它，RA／DHCPv6 也發它當 DNS（services_ex.c、firewall_ex.c）。
- * 位址可能被 IPv6 重啟（flush scope global）拿掉：watchdog 每輪（約 10 秒）經 tw_nat66_check() 補回。
- * 關掉積極劫持時位址留到重新開機（同 OpenWrt 的 ULA 一直都在）：裝置經 DHCPv6／RA 記住的 DNS 就是這個位址，
- * 要等它們下次更新才換掉（Windows 的 DHCPv6 資訊最久一天），拿掉的話這段期間它們的 IPv6 DNS 查不到。
- * 留著時 dnsmasq 照常在這個位址回答（不劫持）。暫存 nvram kuroshio_ula＝這次開機加過的位址
- * （呼叫的有 watchdog 與 rc 的防火牆、DHCP 程序，狀態不能放在程序自己的變數）
+ * 黑潮 DNS 积极劫持的 IPv6 部分（照黑潮 OpenWrt：IPv6 导向 ULA，没有 ULA 就创建）：
+ * 路由器在 br0 上的 ULA "fdXX:XXXX:XXXX::1/64"（tw_lan_ula），dnsmasq（constructor:br0）会一并用 RA 广播这段前缀，
+ * 设备一定连得到；防火墙把 IPv6 的 53 端口 DNAT 到它，RA／DHCPv6 也发它当 DNS（services_ex.c、firewall_ex.c）。
+ * 地址可能被 IPv6 重启（flush scope global）拿掉：watchdog 每轮（约 10 秒）经 tw_nat66_check() 补回。
+ * 关掉积极劫持时地址留到重启（同 OpenWrt 的 ULA 一直都在）：设备经 DHCPv6／RA 记住的 DNS 就是这个地址，
+ * 要等它们下次更新才换掉（Windows 的 DHCPv6 信息最久一天），拿掉的话这段期间它们的 IPv6 DNS 查不到。
+ * 留着时 dnsmasq 照常在这个地址回答（不劫持）。暂存 nvram kuroshio_ula＝这次开机加过的地址
+ * （调用的有 watchdog 与 rc 的防火墙、DHCP 进程，状态不能放在进程自己的变量）
  */
 
 int
@@ -180,7 +180,7 @@ kuroshio_ula6(char *buf, size_t len)
 	return 1;
 }
 
-/* br0 上有沒有這個位址（/proc/net/if_inet6 是 32 個十六進位字元） */
+/* br0 上有没有这个地址（/proc/net/if_inet6 是 32 个十六进位字符） */
 static int
 br_has_addr6(const char *addr)
 {
@@ -217,7 +217,7 @@ tw_kuro_ula_check(void)
 	kuroshio_ula6(ula, sizeof(ula));
 	if (!br_has_addr6(ula)) {
 		doSystem("ip -6 addr add %s/64 dev %s 2>/dev/null", ula, IFNAME_BR);
-		logmessage("黑潮DNS", "積極劫持：區網加上 IPv6 ULA %s（IPv6 的 DNS 導向這個位址）", ula);
+		logmessage("黑潮DNS", "积极劫持：局域网加上 IPv6 ULA %s（IPv6 的 DNS 导向这个地址）", ula);
 	}
 	if (!nvram_match("kuroshio_ula", ula))
 		nvram_set_temp("kuroshio_ula", ula);
@@ -237,17 +237,17 @@ tw_nat66_check(void)
 
 	if (nat66_on) {
 		if (!want) {
-			nat66_disable(nvram_match("ip6_nat66_auto", "0") ? "已關閉自動 NAT66" : "WAN 沒有 IPv6 或設定已變更");
+			nat66_disable(nvram_match("ip6_nat66_auto", "0") ? "已关闭自动 NAT66" : "WAN 没有 IPv6 或设置已变更");
 			nat66_noprefix = 0;
 			return;
 		}
 		if (if_has_global6(IFNAME_BR, 0)) {
-			nat66_disable("已經拿到可分配的前綴");
+			nat66_disable("已经拿到可分配的前缀");
 			nat66_noprefix = 0;
 			return;
 		}
 		if (strcmp(wan_if, nat66_wan) != 0) {
-			/* WAN 介面換了（例如 PPPoE 重撥）：規則改到新介面 */
+			/* WAN 接口换了（例如 PPPoE 重拨）：规则改到新接口 */
 			nat66_rule("-D");
 			snprintf(nat66_wan, sizeof(nat66_wan), "%s", wan_if);
 			nat66_ensure();

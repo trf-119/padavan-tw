@@ -1,20 +1,20 @@
 /*
- * padavan-tw：多台 AP 的 Wi-Fi 名稱／密碼同步與統一管理（設計：docs/MULTI-AP.md 第 4 節）
+ * padavan-tw：多台 AP 的 Wi-Fi 名称／密码同步与统一管理（设计：docs/MULTI-AP.md 第 4 节）
  *
- * 角色（nvram tw_sync）：空白＝不同步、src＝以這台為準、follow＝跟著別台。
- * 主路由器是別的韌體時，挑一台 AP 當 src 就好，不一定要是主路由器。
+ * 角色（nvram tw_sync）：空白＝不同步、src＝以这台为准、follow＝跟着别台。
+ * 主路由器是别的固件时，挑一台 AP 当 src 就好，不一定要是主路由器。
  *
  * 信任：
- * - 配對：src 開 5 分鐘的配對時間；follow 用「兩邊相同的 Wi-Fi 名稱＋密碼」導出的金鑰要一把家庭金鑰（隨機 32 bytes）。
- *   只有配對時間內、而且知道 Wi-Fi 密碼的才拿得到。拿到之後就不再靠 Wi-Fi 密碼，所以密碼改了照樣能同步。
- * - 之後每個訊息都用家庭金鑰加密＋簽章，並帶遞增序號：舊的訊息錄下來重放沒有用。
+ * - 配对：src 开 5 分钟的配对时间；follow 用「两边相同的 Wi-Fi 名称＋密码」导出的密钥要一把家庭密钥（随机 32 bytes）。
+ *   只有配对时间内、而且知道 Wi-Fi 密码的才拿得到。拿到之后就不再靠 Wi-Fi 密码，所以密码改了照样能同步。
+ * - 之后每个消息都用家庭密钥加密＋签章，并带递增序号：旧的消息录下来重放没有用。
  *
- * 訊息（UDP，跟 TWR2 同一個埠；舊版看不懂會略過）：
- *   TWS1 <類型> <送的人> <給誰，* 是全部> <隨機數> <密文> <簽章>
- *   J 要求加入｜K 給家庭金鑰（這兩個用 Wi-Fi 密碼導出的金鑰）
- *   C 設定｜M 指令（改名、換頻道、重新開機）｜A 回報（這三個用家庭金鑰）
+ * 消息（UDP，跟 TWR2 同一个端口；旧版看不懂会略过）：
+ *   TWS1 <类型> <送的人> <给谁，* 是全部> <随机数> <密文> <签章>
+ *   J 要求加入｜K 给家庭密钥（这两个用 Wi-Fi 密码导出的密钥）
+ *   C 设置｜M 指令（改名、换频道、重启）｜A 回报（这三个用家庭密钥）
  *
- * 改密碼的順序：src 的 Wi-Fi 重新啟動之前先送 C、等回報（tw_sync_before_wifi），用 Wi-Fi 接回的 AP 才收得到。
+ * 改密码的顺序：src 的 Wi-Fi 重新启动之前先送 C、等回报（tw_sync_before_wifi），用 Wi-Fi 接回的 AP 才收得到。
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -35,8 +35,8 @@
 #define TWS_PORT	27330
 #define TWS_GROUP	"239.255.77.77"
 #define TWS_PAIR_SEC	300
-#define TWS_CFG_SEC	60	/* src 每隔多久重送一次設定 */
-#define TWS_ACK_SEC	30	/* follow 每隔多久回報一次 */
+#define TWS_CFG_SEC	60	/* src 每隔多久重送一次设置 */
+#define TWS_ACK_SEC	30	/* follow 每隔多久回报一次 */
 #define TWS_ONLINE	95
 #define TWS_MAX		16
 #define TWS_PLAIN	640
@@ -47,15 +47,15 @@ enum { ST_OK, ST_APPLIED, ST_ERR };
 static unsigned char s_node[6], s_key[32];
 static int s_mode, s_have, s_seq;
 static char s_id[20];
-static long s_pair_until;		/* src：配對時間到什麼時候 */
+static long s_pair_until;		/* src：配对时间到什么时候 */
 static long s_push_until, s_next_cfg, s_next_ack, s_next_join, s_next_scan;
 static long s_src_seen;
 static unsigned char s_src[6];
 static int s_state;
-/* follow 正在要求加入：這一輪用的金鑰與隨機數，K 要對得上才收 */
+/* follow 正在要求加入：这一轮用的密钥与随机数，K 要对得上才收 */
 static unsigned char j_key[32], j_nonce[16];
 static int j_on, j_turn;
-/* 延後套用：先讓回報送出去，而且等 src 收齊其他台 */
+/* 延后应用：先让回报送出去，而且等 src 收齐其他台 */
 static long s_apply_at;
 static int s_apply_24, s_apply_5, s_reboot;
 
@@ -137,7 +137,7 @@ set_seq(int v)
 	nvram_set("tw_sync_seq", b);
 }
 
-/* ---------- 封裝 ---------- */
+/* ---------- 封装 ---------- */
 
 static void
 subkeys(const unsigned char *base, unsigned char *enc, unsigned char *mac)
@@ -171,7 +171,7 @@ send_msg(int s, const char *bcast, const struct sockaddr_in *one, const unsigned
 	out[len++] = ' ';
 	twc_hex(tag, 16, out + len);
 	len += 32;
-#ifdef TWR_TEST		/* 主機測試：每台一個埠，全部送一遍（給誰由內容的 MAC 決定） */
+#ifdef TWR_TEST		/* 主机测试：每台一个端口，全部送一遍（给谁由内容的 MAC 决定） */
 	{
 		const char *p = getenv("TWS_PEERS");
 
@@ -199,7 +199,7 @@ send_msg(int s, const char *bcast, const struct sockaddr_in *one, const unsigned
 		sendto(s, out, len, 0, (struct sockaddr *)&a, sizeof(a));
 }
 
-/* 核對簽章再解密。msg 是整個訊息；成功時 plain 是解開的文字 */
+/* 核对签章再解密。msg 是整个消息；成功时 plain 是解开的文本 */
 static int
 open_msg(const char *msg, const unsigned char *base, const char *nonce_h, const char *ct, const char *tag_h, char *plain, size_t cap)
 {
@@ -220,7 +220,7 @@ open_msg(const char *msg, const unsigned char *base, const char *nonce_h, const 
 	return strlen(plain) == (size_t)n ? 0 : -1;
 }
 
-/* Wi-Fi 名稱＋密碼 → 配對金鑰。算一次約幾十毫秒，記住最近幾組 */
+/* Wi-Fi 名称＋密码 → 配对密钥。算一次约几十毫秒，记住最近几组 */
 static int
 pair_key(const char *ssid, const char *psk, unsigned char *out)
 {
@@ -245,12 +245,12 @@ pair_key(const char *ssid, const char *psk, unsigned char *out)
 	return 0;
 }
 
-/* ---------- 設定內容 ---------- */
+/* ---------- 设置内容 ---------- */
 
 static const char *const cfg_keys[] = { "ssid", "wpa_psk", "auth_mode", "wpa_mode", "crypto", "closed" };
 #define NKEY	((int)(sizeof(cfg_keys) / sizeof(cfg_keys[0])))
 
-/* 沒有密碼、企業版（RADIUS）的網路不同步：前者不該自動蓋掉別台的密碼，後者還有伺服器設定要處理 */
+/* 没有密码、企业版（RADIUS）的网络不同步：前者不该自动盖掉别台的密码，后者还有服务器设置要处理 */
 static int
 band_ok(int a)
 {
@@ -298,7 +298,7 @@ cfg_id(const char *cfg, char *id)
 	twc_hex(t, 8, id);
 }
 
-/* 有變才寫；回傳：1 有變、0 一樣、-1 內容不對 */
+/* 有变才写；回程：1 有变、0 一样、-1 内容不对 */
 static int
 apply_band(int a, char v[][66])
 {
@@ -316,8 +316,8 @@ apply_band(int a, char v[][66])
 	for (i = 0; i < NKEY; i++)
 		if (strcmp(wl(a, cfg_keys[i]), v[i]) != 0)
 			changed = 1;
-	/* 用 Wi-Fi 接回同一個名稱的：上層的名稱、密碼也一起換，不然改完就接不回去。
-	 * 要在改自己的名稱之前比對；名稱已經相同、只有密碼舊的也要換 */
+	/* 用 Wi-Fi 接回同一个名称的：上层的名称、密码也一起换，不然改完就接不回去。
+	 * 要在改自己的名称之前比对；名称已经相同、只有密码旧的也要换 */
 	if (wl(a, "sta_ssid")[0] && (strcmp(wl(a, "sta_ssid"), wl(a, "ssid")) == 0 || strcmp(wl(a, "sta_ssid"), v[0]) == 0) &&
 	    (strcmp(wl(a, "sta_ssid"), v[0]) != 0 || strcmp(wl(a, "sta_wpa_psk"), v[1]) != 0)) {
 		wl_set(a, "sta_ssid", v[0]);
@@ -357,7 +357,7 @@ apply_cfg(char *cfg, long now)
 		}
 		if (i < NKEY || (r = apply_band(a, v)) < 0) {
 			s_state = ST_ERR;
-			note("收到的 %s Wi-Fi 設定不能用，沒有套用", a ? "5G" : "2.4G");
+			note("收到的 %s Wi-Fi 设置不能用，没有应用", a ? "5G" : "2.4G");
 			return;
 		}
 		if (r) {
@@ -370,7 +370,7 @@ apply_cfg(char *cfg, long now)
 	}
 	if (any) {
 		nvram_commit();
-		note("Wi-Fi 名稱或密碼已跟著來源更新，幾秒後套用");
+		note("Wi-Fi 名称或密码已跟着来源更新，几秒后应用");
 		s_apply_at = now + 4;
 		s_state = ST_APPLIED;
 	} else if (!s_apply_at)
@@ -387,7 +387,7 @@ chan_ok(int a, int ch)
 	return (ch >= 36 && ch <= 64 && ch % 4 == 0) || (ch >= 100 && ch <= 144 && ch % 4 == 0) || (ch >= 149 && ch <= 165 && ch % 4 == 1);
 }
 
-/* 這個頻段拿來接上層：頻道跟著上層，不能改 */
+/* 这个频段拿来接上层：频道跟着上层，不能改 */
 static int
 band_uplinked(int a)
 {
@@ -404,7 +404,7 @@ do_cmd(const char *t, long now)
 	int a, ch, n;
 
 	if (strcmp(t, "reboot") == 0) {
-		note("收到來源的指令：重新開機");
+		note("收到来源的指令：重启");
 		s_reboot = 1;
 		s_apply_at = now + 3;
 	} else if (sscanf(t, "name %79s", h) == 1 && (n = twc_unhex(h, nm, 32)) > 0 && !memchr(nm, 0, n)) {
@@ -427,7 +427,7 @@ do_cmd(const char *t, long now)
 			return;
 		wl_set(a, "channel", b);
 		nvram_commit();
-		note("來源把這台的 %s 改到頻道 %d", a ? "5G" : "2.4G", ch);
+		note("来源把这台的 %s 改到频道 %d", a ? "5G" : "2.4G", ch);
 		if (a)
 			s_apply_5 = 1;
 		else
@@ -436,7 +436,7 @@ do_cmd(const char *t, long now)
 	}
 }
 
-/* 後台寫進來的要求，一行一個：pair｜<MAC> reboot｜<MAC> name <hex>｜<MAC> chan <2|5> <頻道> */
+/* 后台写进来的要求，一行一个：pair｜<MAC> reboot｜<MAC> name <hex>｜<MAC> chan <2|5> <频道> */
 static void
 read_cmds(long now)
 {
@@ -466,7 +466,7 @@ read_cmds(long now)
 		l[17] = 0;
 		if (s2m(l, m) != 0)
 			continue;
-		if (memcmp(m, s_node, 6) == 0) {	/* 這台自己：直接做 */
+		if (memcmp(m, s_node, 6) == 0) {	/* 这台自己：直接做 */
 			do_cmd(l + 18, now);
 			continue;
 		}
@@ -514,7 +514,7 @@ send_cfg(int s, const char *bcast)
 	send_msg(s, bcast, NULL, s_key, 'C', NULL, p);
 }
 
-/* 設定變了就加序號、馬上送 */
+/* 设置变了就加序号、马上送 */
 static void
 check_cfg(long now)
 {
@@ -542,7 +542,7 @@ src_step(int s, const char *bcast, long now)
 		check_cfg(now);
 		s_next_scan = now + 5;
 	}
-	/* 一次只送一個指令：頻道、重新開機都會讓那台斷一下，不要全家一起斷 */
+	/* 一次只送一个指令：频道、重启都会让那台断一下，不要全家一起断 */
 	for (i = 0; i < 8; i++) {
 		struct tws_cmd *c = &s_cmd[i];
 		char p[TWS_PLAIN];
@@ -558,7 +558,7 @@ src_step(int s, const char *bcast, long now)
 			if (c->tries++ >= 5) {
 				char m[18];
 				m2s(c->to, m);
-				note("%s 沒有回應指令", m);
+				note("%s 无响应指令", m);
 				c->used = 0;
 				break;
 			}
@@ -601,7 +601,7 @@ send_ack(int s, const char *bcast, long now)
 	s_next_ack = now + TWS_ACK_SEC;
 }
 
-/* 輪流用：這台自己的兩個頻段、接上層用的兩組（剛設成 AP 時只有這組跟主路由器相同） */
+/* 轮流用：这台自己的两个频段、接上层用的两组（刚设成 AP 时只有这组跟主路由器相同） */
 static void
 send_join(int s, const char *bcast, long now)
 {
@@ -645,7 +645,7 @@ apply_now(long now)
 	s_next_ack = now + 15;
 }
 
-/* ---------- 對外 ---------- */
+/* ---------- 对外 ---------- */
 
 static void
 load(void)
@@ -812,10 +812,10 @@ tw_sync_recv(int s, char *msg, const struct sockaddr_in *from, long now)
 		}
 		apply_cfg(body, now);
 		send_ack(s, NULL, now);
-		/* 群播之外直接回給來源，套用後 Wi-Fi 會斷，要確定送到 */
+		/* 组播之外直接回给来源，应用后 Wi-Fi 会断，要确定送到 */
 	} else if (type == 'M' && sscanf(plain, "cmd %d", &seq) == 1) {
 		s_src_seen = now;
-		if (seq > s_seq) {	/* 做過的（重送、重放）只回報，不再做一次 */
+		if (seq > s_seq) {	/* 做过的（重送、重放）只回报，不再做一次 */
 			set_seq(seq);
 			nvram_commit();
 			do_cmd(body, now);
@@ -825,7 +825,7 @@ tw_sync_recv(int s, char *msg, const struct sockaddr_in *from, long now)
 	return 1;
 }
 
-/* 放進 I 行的旗標，讓其他台知道誰是來源 */
+/* 放进 I 行的旗标，让其他台知道谁是来源 */
 int
 tw_sync_flags(long now, int src, int pairing)
 {

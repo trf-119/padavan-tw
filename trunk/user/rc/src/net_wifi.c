@@ -38,10 +38,10 @@ wif_control(const char *wifname, int is_up)
 	int ret;
 	ret = doSystem("ifconfig %s %s 2>/dev/null", wifname, (is_up) ? "up" : "down");
 #if defined (USE_MT7615_AP) || defined (USE_MT7915_AP) || defined (USE_MT76X2_AP)
-	/* padavan-tw：照 hw_nat_mode 設定，不再一律註冊。原本只要 hw_nat 有載入就設 1；而且驅動打開介面時
-	 * 也會自己註冊（RT_MOD_HNAT_REG）。所以模式 2（只卸載有線）在開機、換頻道、開關頻段等 Wi-Fi 重啟之後，
-	 * Wi-Fi 又會被卸載，下載到 Wi-Fi 裝置照樣卡住（2026-12-01 D3 實測：v2026.12.01 模式 2 下手機仍卡 14～34 秒）。
-	 * iwpriv 這個設定會套用到同一顆晶片的所有介面（含訪客網路），每次介面啟動後都明確設一次 */
+	/* padavan-tw：照 hw_nat_mode 设置，不再一律注册。原本只要 hw_nat 有加载就设 1；而且驱动打开接口时
+	 * 也会自己注册（RT_MOD_HNAT_REG）。所以模式 2（只卸载有线）在开机、换频道、开关频段等 Wi-Fi 重启之后，
+	 * Wi-Fi 又会被卸载，下载到 Wi-Fi 设备照样卡住（2026-12-01 D3 实测：v2026.12.01 模式 2 下手机仍卡 14～34 秒）。
+	 * iwpriv 这个设置会应用到同一颗芯片的所有接口（含访客网络），每次接口启动后都明确设一次 */
 	if (is_up && is_module_loaded("hw_nat")) {
 		doSystem("iwpriv %s set hw_nat_register=%d", wifname, (nvram_get_int("hw_nat_mode") == 1) ? 1 : 0);
 	}
@@ -183,7 +183,7 @@ get_apcli_wisp_ifname(void)
 	int i_mode_x;
 	char *bk = nvram_safe_get("tw_bk_if");
 
-	/* 斷線備援（tw_wanbk.c）：上網暫時改走手機熱點 */
+	/* 断线备用（tw_wanbk.c）：上网暂时改走手机热点 */
 	if (*bk)
 		return strcmp(bk, IFNAME_2G_APCLI) == 0 ? IFNAME_2G_APCLI :
 #if BOARD_HAS_5G_RADIO
@@ -726,8 +726,8 @@ reconnect_apcli(const char *ifname_apcli, int force)
 }
 
 /*
- * 斷線備援：不重新啟動 Wi-Fi，直接讓中繼介面接上手機熱點。使用者存的 Wi-Fi 設定不動。
- * 接上後自己的 Wi-Fi 會跟著手機換頻道（同一顆無線晶片只能在一個頻道），tw_apcli_stop() 換回來
+ * 断线备用：不重新启动 Wi-Fi，直接让中继接口接上手机热点。用户存的 Wi-Fi 设置不动。
+ * 接上后自己的 Wi-Fi 会跟着手机换频道（同一颗无线芯片只能在一个频道），tw_apcli_stop() 换回来
  */
 static void
 apcli_set(const char *ifname, const char *key, const char *val)
@@ -781,7 +781,7 @@ tw_apcli_stop(int is_5g)
 	apcli_set(ifn, "ApCliEnable", "0");
 	doSystem("ifconfig %s down", ifn);
 	ch = nvram_wlan_get_int(is_5g, "channel");
-	if (ch > 0 && is_interface_up(main_if)) {	/* 固定頻道才換回來；自動的留在現在的頻道 */
+	if (ch > 0 && is_interface_up(main_if)) {	/* 固定频道才换回来；自动的留在现在的频道 */
 		usleep(500000);
 		doSystem("iwpriv %s set %s=%d", main_if, "Channel", ch);
 	}
@@ -832,7 +832,7 @@ restart_wifi_wl(int radio_on, int need_reload_conf)
 	}
 	system("/usr/bin/iappd.sh restart");
 #if defined (USE_HW_NAT)
-	/* padavan-tw：SQM 的 Wi-Fi 下載排序掛在無線介面上，Wi-Fi 重啟後重新套用 */
+	/* padavan-tw：SQM 的 Wi-Fi 下载排序挂在无线接口上，Wi-Fi 重启后重新应用 */
 	doSystem("/usr/bin/tw-sqm wifi");
 #endif
 #endif
@@ -882,7 +882,7 @@ restart_wifi_rt(int radio_on, int need_reload_conf)
 	}
 	system("/usr/bin/iappd.sh restart");
 #if defined (USE_HW_NAT)
-	/* padavan-tw：SQM 的 Wi-Fi 下載排序掛在無線介面上，Wi-Fi 重啟後重新套用 */
+	/* padavan-tw：SQM 的 Wi-Fi 下载排序挂在无线接口上，Wi-Fi 重启后重新应用 */
 	doSystem("/usr/bin/tw-sqm wifi");
 #endif
 }
@@ -1265,11 +1265,11 @@ restart_guest_lan_isolation(void)
 
 	brport_set_param_int(rt_ifname_guest, "isolate_mode", bp_isolate);
 
-	/* 訪客隔離的 ebtables 規則只在 AP 模式需要（路由器模式用 isolate_mode） */
+	/* 访客隔离的 ebtables 规则只在 AP 模式需要（路由器模式用 isolate_mode） */
 	if (!is_ap_mode)
 		is_need_ebtables = 0;
 
-	/* padavan-tw：Wi-Fi BPDU 擋法（tw_wifibpdu.c） */
+	/* padavan-tw：Wi-Fi BPDU 挡法（tw_wifibpdu.c） */
 	if (!nvram_match("lan_stp", "0") && tw_wifi_bpdu_mode() != 0)
 		is_need_ebtables |= 0x100;
 

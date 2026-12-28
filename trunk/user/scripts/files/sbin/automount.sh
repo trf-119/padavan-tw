@@ -42,8 +42,8 @@ fi
 
 dev_label=`echo "$ID_FS_LABEL" | tr -d '\/:*?"<>|~$^' | sed 's/ /_/g'`
 [ "$dev_label" == "NO_NAME" ] && dev_label=""
-# padavan-tw：標籤會變成 /media/<標籤>。「.」「..」會掛到 /media 本身或上一層；kuroshio、mtd_rwfs 是系統自己的掛載點，
-# 下面那段會先 umount -f 掉它們（黑潮的資料區）再掛隨身碟。這些標籤改用 /media/<裝置名稱>
+# padavan-tw：标签会变成 /media/<标签>。「.」「..」会挂到 /media 本身或上一层；kuroshio、mtd_rwfs 是系统自己的挂载点，
+# 下面那段会先 umount -f 掉它们（黑潮的数据区）再挂U盘。这些标签改用 /media/<设备名称>
 case "$dev_label" in
 .*|kuroshio|mtd_rwfs) dev_label="" ;;
 esac

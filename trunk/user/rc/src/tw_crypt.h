@@ -1,9 +1,9 @@
 /*
- * padavan-tw：多台 AP 同步用的小型加密工具（只給 tw_sync.c 用，全部是 static）
+ * padavan-tw：多台 AP 同步用的小型加密工具（只给 tw_sync.c 用，全部是 static）
  *
- * 只靠 SHA-256：HMAC 簽章、PBKDF2 由 Wi-Fi 密碼導出金鑰、HMAC 計數器模式當串流加密（先加密再簽章）。
- * 不連 libcrypto：rc 是一個檔當很多常駐程式用，連進去每個行程都要多佔記憶體。
- * 測試向量在 tests/tw-sync-host-test.sh。
+ * 只靠 SHA-256：HMAC 签章、PBKDF2 由 Wi-Fi 密码导出密钥、HMAC 计数器模式当串流加密（先加密再签章）。
+ * 不连 libcrypto：rc 是一个档当很多常驻程序用，连进去每个行程都要多占内存。
+ * 测试矢量在 tests/tw-sync-host-test.sh。
  */
 #ifndef TW_CRYPT_H
 #define TW_CRYPT_H
@@ -110,7 +110,7 @@ twc_mac_key(struct twc_mac *m, const void *key, size_t klen)
 	twc_add(&m->out, x, 64);
 }
 
-/* a、b 兩段接起來算（b 可以是空的） */
+/* a、b 两段接起来算（b 可以是空的） */
 static void
 twc_mac_do(const struct twc_mac *m, const void *a, size_t al, const void *b, size_t bl, unsigned char *out)
 {
@@ -135,7 +135,7 @@ twc_hmac(const void *key, size_t kl, const void *d, size_t dl, unsigned char *ou
 	twc_mac_do(&m, d, dl, NULL, 0, out);
 }
 
-/* PBKDF2-HMAC-SHA256，只取一塊（32 bytes） */
+/* PBKDF2-HMAC-SHA256，只取一块（32 bytes） */
 static void
 twc_pbkdf2(const char *pw, const void *salt, size_t sl, int iter, unsigned char *out)
 {
@@ -154,7 +154,7 @@ twc_pbkdf2(const char *pw, const void *salt, size_t sl, int iter, unsigned char 
 	}
 }
 
-/* 串流加解密：第 i 塊金鑰流 = HMAC(金鑰, 隨機數 || i) */
+/* 串流加解密：第 i 块密钥流 = HMAC(密钥, 随机数 || i) */
 static void
 twc_xor(const unsigned char *key, const unsigned char *nonce16, unsigned char *d, size_t len)
 {
@@ -195,7 +195,7 @@ twc_hex(const unsigned char *d, size_t n, char *out)
 	*out = 0;
 }
 
-/* 十六進位字串 → 位元組，回傳長度；格式不對或放不下回 -1 */
+/* 十六进位字符串 → 字节，回程长度；格式不对或放不下回 -1 */
 static int
 twc_unhex(const char *s, unsigned char *out, int cap)
 {

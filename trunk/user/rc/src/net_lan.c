@@ -295,12 +295,12 @@ init_bridge(int is_ap_mode)
 }
 
 /*
- * padavan-tw：交換器晶片的群播過濾（IGMP snooping）要不要開。它只看 IP 群播位址決定送哪個孔，
- * 不看目的 MAC，「只轉送機上盒」改成單播的電視節目會被它擋掉（2026-12-25 小米 Mini 接在 CR6608 後面實測：
- * 首頁影片正常、直播沒畫面，關掉就好）。主從會互換，所以兩種角色都要關：
- *   主路由器：正在轉送機上盒（tw_mod_soft=2）
- *   當交換器用：AP 模式，或路由器模式但沒有發 IP、WAN 孔也沒插線（用 LAN 孔接在主路由器後面）
- * 關掉後跟一般交換器一樣；Wi-Fi 由核心橋接的過濾管，不受影響
+ * padavan-tw：交换机芯片的组播过滤（IGMP snooping）要不要开。它只看 IP 组播地址决定送哪个网口，
+ * 不看目的 MAC，「只转送机顶盒」改成单播的电视节目会被它挡掉（2026-12-25 小米 Mini 接在 CR6608 后面实测：
+ * 首页视频正常、直播没画面，关掉就好）。主从会互换，所以两种角色都要关：
+ *   主路由器：正在转送机顶盒（tw_mod_soft=2）
+ *   当交换机用：AP 模式，或路由器模式但没有发 IP、WAN 孔也没插线（用 LAN 口接在主路由器后面）
+ * 关掉后跟一般交换机一样；Wi-Fi 由内核桥接的过滤管，不受影响
  */
 static int
 tw_igmp_hw_want(void)
@@ -326,7 +326,7 @@ tw_igmp_hw_apply(void)
 	nvram_set_int_temp("tw_igmp_hw", on);
 }
 
-/* 看門狗每 10 秒：開始轉送機上盒、WAN 線插上或拔掉後跟著改 */
+/* 看门狗每 10 秒：开始转送机顶盒、WAN 线插上或拔掉后跟着改 */
 void
 tw_igmp_hw_check(void)
 {
@@ -356,9 +356,9 @@ config_bridge(int is_ap_mode)
 		if (get_wan_bridge_mode() != SWAPI_WAN_BRIDGE_DISABLE)
 			wired_ifname = "eth2.1";
 #endif
-		/* padavan-tw：有 IPTV 機上盒孔（中華電信 MOD）時，WAN 是機上盒的上游：設成交換器 IGMP 的固定上游孔，
-		 * 換台的 IGMP 加入才會送到業者（否則硬體窺探把它攔下，直播黑畫面；2026-11-20 D3 實測）。
-		 * 窺探照常開著，串流只送到要看的孔。跟 AP 模式把上行孔設成固定孔是同一個做法 */
+		/* padavan-tw：有 IPTV 机顶盒孔（运营商 MOD）时，WAN 是机顶盒的上游：设成交换机 IGMP 的固定上游孔，
+		 * 换台的 IGMP 加入才会送到运营商（否则硬件窥探把它拦下，直播黑画面；2026-11-20 D3 实测）。
+		 * 窥探照常开着，串流只送到要看的孔。跟 AP 模式把上行网口设置成固定孔是同一个做法 */
 		if (get_wan_bridge_mode() != SWAPI_WAN_BRIDGE_DISABLE)
 			igmp_static_port = SWAPI_PORT_WAN;
 	} else {
@@ -532,7 +532,7 @@ restart_switch_config_vlan(void)
 
 	notify_reset_detect_link();
 	switch_config_vlan(0);
-	/* padavan-tw：機上盒孔（wan_stb_x）變了，交換器 IGMP 的固定上游孔要跟著改（config_bridge） */
+	/* padavan-tw：机顶盒孔（wan_stb_x）变了，交换机 IGMP 的固定上游孔要跟着改（config_bridge） */
 	config_bridge(0);
 
 #if !defined (USE_GMAC2_TO_GPHY) && !defined (USE_GMAC2_TO_GSW)
@@ -780,10 +780,10 @@ full_restart_lan(void)
 	if (!is_ap_mode) {
 		if (is_lan_stp) {
 			br_set_stp(IFNAME_BR, 1);
-			tw_stp_timers();	/* padavan-tw：8 秒計時＋急速連線（tw_wifibpdu.c） */
+			tw_stp_timers();	/* padavan-tw：8 秒计时＋急速连接（tw_wifibpdu.c） */
 		}
-		/* padavan-tw（12/6）：Wi-Fi BPDU 擋法（ebtables）只在這裡面依 lan_stp 重裝。原本區網重啟（例如後台把 STP 打開）
-		 * 不會重裝，要等下次 Wi-Fi 重啟或重開機：這段期間急速連線已打開、Wi-Fi 卻沒擋 BPDU */
+		/* padavan-tw（12/6）：Wi-Fi BPDU 挡法（ebtables）只在这里面依 lan_stp 重装。原本局域网重启（例如后台把 STP 打开）
+		 * 不会重装，要等下次 Wi-Fi 重启或重启：这段期间急速连接已打开、Wi-Fi 却没挡 BPDU */
 		restart_guest_lan_isolation();
 
 		if (is_wan_err) {

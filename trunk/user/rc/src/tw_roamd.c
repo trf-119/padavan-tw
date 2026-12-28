@@ -1,27 +1,27 @@
 /*
- * padavan-tw：AP 互助漫遊 tw-roamd（設計：docs/ROAM-COOP.md）
+ * padavan-tw：AP 互助漫游 tw-roamd（设计：docs/ROAM-COOP.md）
  *
- * 每台 AP 各跑一個，彼此在區網用多播交換資訊（TWR2）：
- * - 每 2 秒讀自己的 Wi-Fi 裝置訊號表（驅動的 MAC table）
- * - 每 5 秒在 br0 多播一份報告（239.255.77.77:27330，TTL 1，只在區網內）：
- *   自己的頻段（BSSID、頻道、頻寬、SSID 雜湊、k/v/r）、連著的裝置、剛離開的裝置
- * - 記錄裝置換 AP、換頻段的時間點；記住 24 小時內連過 5G 的裝置
+ * 每台 AP 各跑一个，彼此在局域网用多播交换信息（TWR2）：
+ * - 每 2 秒读自己的 Wi-Fi 设备信号表（驱动的 MAC table）
+ * - 每 5 秒在 br0 多播一份报告（239.255.77.77:27330，TTL 1，只在局域网内）：
+ *   自己的频段（BSSID、频道、带宽、SSID 哈希、k/v/r）、连着的设备、刚离开的设备
+ * - 记录设备换 AP、换频段的时间点；记住 24 小时内连过 5G 的设备
  *
  * 模式（nvram tw_roam_enable）：
- *   1 觀察：交換資訊、寫紀錄，算「會怎麼建議」，不送任何請求
- *   2 建議：決定層（問 → 比 → 建議 → 看結果）：
- *      11k Beacon Request 請裝置量候選 AP → 裝置量到的訊號明顯比較好（連續兩次）→
- *      11v BTM 建議換過去（不設 Disassociation Imminent、不帶斷線計時）→ 15 秒內有沒有過去；
- *      不理會就退避 10 分鐘 → 1 小時 → 24 小時；每台每天 6 次、每台 AP 每小時 12 次（超過自動退回觀察）。
- *      暫時掉到 2.4G 的手機回來後建議回 5G（第 6.3 節）。永遠不踢人。
- *   各晶片能做到哪裡看 tw_roam_drv.c；驅動不支援的頻段自動只觀察。
+ *   1 观察：交换信息、写纪录，算「会怎么建议」，不送任何请求
+ *   2 建议：决定层（问 → 比 → 建议 → 看结果）：
+ *      11k Beacon Request 请设备量候选 AP → 设备量到的信号明显比较好（连续两次）→
+ *      11v BTM 建议换过去（不设 Disassociation Imminent、不带断线计时）→ 15 秒内有没有过去；
+ *      不理会就退避 10 分钟 → 1 小时 → 24 小时；每台每天 6 次、每台 AP 每小时 12 次（超过自动退回观察）。
+ *      暂时掉到 2.4G 的手机回来后建议回 5G（第 6.3 节）。永远不踢人。
+ *   各芯片能做到哪里看 tw_roam_drv.c；驱动不支持的频段自动只观察。
  *
- *   tw-roamd            以背景程式執行（由 watchdog 依 nvram tw_roam_enable 啟停，改模式會重新啟動）
- *   tw-roamd status     顯示目前狀態與最近的事件
+ *   tw-roamd            以背景程序运行（由 watchdog 依 nvram tw_roam_enable 启停，改模式会重新启动）
+ *   tw-roamd status     显示目前状态与最近的事件
  *
- * 輸出：/tmp/tw-roamd.status（狀態，每 5 秒更新）、/tmp/tw-roamd.events（最近 100 筆事件）、
- *       /tmp/tw-roamd.neighbors（鄰居清單）、/etc/storage/tw-diag/roam.log（決定紀錄，循環 32 KB）、
- *       系統記錄（換 AP 與建議，有頻率限制）
+ * 输出：/tmp/tw-roamd.status（状态，每 5 秒更新）、/tmp/tw-roamd.events（最近 100 次事件）、
+ *       /tmp/tw-roamd.neighbors（邻居清单）、/etc/storage/tw-diag/roam.log（决定纪录，循环 32 KB）、
+ *       系统记录（换 AP 与建议，有频率限制）
  */
 
 #include <stdio.h>
@@ -45,7 +45,7 @@
 #include <net/if.h>
 #include <linux/wireless.h>
 #else
-/* 跟 rc 的 ralink.c 一樣用 wireless-tools 的標頭：musl 下 <net/if.h> 與 <linux/wireless.h> 會重複定義 */
+/* 跟 rc 的 ralink.c 一样用 wireless-tools 的标头：musl 下 <net/if.h> 与 <linux/wireless.h> 会重复定义 */
 #include <iwlib.h>
 #endif
 
@@ -58,8 +58,8 @@
 #define TWR_POLL_SEC		2
 #define TWR_REPORT_SEC		5
 #define TWR_PEER_EXPIRE		20
-#define TWR_ROAM_WINDOW		30	/* 裝置在別台消失後幾秒內出現在這台，算漫遊 */
-#define TWR_GONE_POLLS		2	/* 連續幾次讀不到才算離開 */
+#define TWR_ROAM_WINDOW		30	/* 设备在别台消失后几秒内出现在这台，算漫游 */
+#define TWR_GONE_POLLS		2	/* 连续几次读不到才算离开 */
 #define TWR_MAX_LOCAL		128
 #define TWR_MAX_PEERS		32
 #define TWR_MAX_PEER_CLI	96
@@ -67,14 +67,14 @@
 #ifndef TWR_TEST
 #define TWR_STATUS_FILE		"/tmp/tw-roamd.status"
 #define TWR_EVENTS_FILE		"/tmp/tw-roamd.events"
-#define TWR_EVAC_REQ		"/tmp/tw-roamd.evacuate"	/* tw-wifi-acs 要重啟某個頻段前寫：內容「2」或「5」 */
-#define TWR_EVAC_DONE		"/tmp/tw-roamd.evacuated"	/* 結果：done 送出 N 不支援 N 未送 N */
-#define TWR_RETURN_REQ		"/tmp/tw-roamd.return"	/* tw-wifi-acs 換好頻道後寫：內容「5」，把剛才請走的裝置請回 5G */
-#define TWR_SCAN5_REQ		"/tmp/tw-roamd.scan5"	/* tw-wifi-acs 開始掃描 5G 前寫：掃描期間掉到 2.4G 的裝置記下來，之後一起請回 5G */
-#define TWR_FORGET_REQ		"/tmp/tw-roamd.forget"	/* 後台「從圖上移除」：內容是那台的 MAC（httpd 寫） */
+#define TWR_EVAC_REQ		"/tmp/tw-roamd.evacuate"	/* tw-wifi-acs 要重启某个频段前写：内容「2」或「5」 */
+#define TWR_EVAC_DONE		"/tmp/tw-roamd.evacuated"	/* 结果：done 送出 N 不支持 N 未送 N */
+#define TWR_RETURN_REQ		"/tmp/tw-roamd.return"	/* tw-wifi-acs 换好频道后写：内容「5」，把刚才请走的设备请回 5G */
+#define TWR_SCAN5_REQ		"/tmp/tw-roamd.scan5"	/* tw-wifi-acs 开始扫描 5G 前写：扫描期间掉到 2.4G 的设备记下来，之后一起请回 5G */
+#define TWR_FORGET_REQ		"/tmp/tw-roamd.forget"	/* 后台「从图上移除」：内容是那台的 MAC（httpd 写） */
 #define TWR_PID_FILE		"/var/run/tw-roamd.pid"
 #else
-#define TWR_STATUS_FILE		"tw-roamd.status"	/* 測試：寫在目前目錄 */
+#define TWR_STATUS_FILE		"tw-roamd.status"	/* 测试：写在目前目录 */
 #define TWR_EVENTS_FILE		"tw-roamd.events"
 #define TWR_EVAC_REQ		"tw-roamd.evacuate"
 #define TWR_EVAC_DONE		"tw-roamd.evacuated"
@@ -86,7 +86,7 @@
 
 #define RTPRIV_IOCTL_GET_MAC_TABLE_STRUCT	(SIOCIWFIRSTPRIV + 0x1F)
 
-/* 驅動回傳的 MAC table 項目（三種驅動在 +0x1F 這個 ioctl 都是同一個 28 位元組格式） */
+/* 驱动回程的 MAC table 项目（三种驱动在 +0x1F 这个 ioctl 都是同一个 28 字节格式） */
 struct twr_mac_entry {
 	unsigned char	ApIdx;
 	unsigned char	Addr[6];
@@ -106,17 +106,17 @@ struct twr_local {
 	int band;		/* 2 或 5 */
 	int guest;
 	int rssi;		/* 最近一次 */
-	int ema;		/* 平滑後（dBm） */
-	int ema16;		/* 平滑值 ×16（避免整數捨入卡住） */
-	unsigned int conn;	/* 已連線秒數（驅動） */
+	int ema;		/* 平滑后（dBm） */
+	int ema16;		/* 平滑值 ×16（避免整数舍入卡住） */
+	unsigned int conn;	/* 已连接秒数（驱动） */
 	long first_seen, last_seen;
 	long weak_since;	/* 0＝目前不弱 */
-	int missing;		/* 連續幾次沒讀到 */
+	int missing;		/* 连续几次没读到 */
 	long sug_weak_at, sug_band_at;
-	int psm;		/* 省電中（螢幕關著、待機）：不打擾 */
-	long band_since;	/* 到這個頻段的時間 */
-	int drop_rssi;		/* 剛到 2.4G 時的訊號（回 5G 的備案規則用） */
-	int fb_n;		/* 備案規則連續成立幾次 */
+	int psm;		/* 省电中（屏幕关着、待机）：不打扰 */
+	long band_since;	/* 到这个频段的时间 */
+	int drop_rssi;		/* 刚到 2.4G 时的信号（回 5G 的备案规则用） */
+	int fb_n;		/* 备案规则连续成立几次 */
 	long fb_at;
 	int used;
 };
@@ -127,31 +127,31 @@ struct twr_peer_cli {
 	int rssi;
 };
 
-/* 一個頻段（一個 BSS）：TWR2 的 R 行 */
+/* 一个频段（一个 BSS）：TWR2 的 R 行 */
 struct twr_radio {
 	int band;			/* 2 或 5 */
 	unsigned char bssid[6];
-	int ch, bw;			/* 頻道、頻寬（MHz） */
-	int ncli;			/* 主網路的裝置數（第一版只記錄） */
-	unsigned int ssid_hash;		/* SSID 的 CRC32：相同才算漫遊候選 */
-	char cap[4];			/* k／v／r，沒有就是 "-" */
+	int ch, bw;			/* 频道、带宽（MHz） */
+	int ncli;			/* 主网络的设备数（第一版只记录） */
+	unsigned int ssid_hash;		/* SSID 的 CRC32：相同才算漫游候选 */
+	char cap[4];			/* k／v／r，没有就是 "-" */
 };
 
-/* 這台怎麼接回主路由器：I 行（docs/MULTI-AP.md 第 3 節） */
-#define TWI_LOOP	1	/* 有線和 Wi-Fi 通往同一處，已擋下 Wi-Fi */
-#define TWI_FAILOVER	2	/* 有線為主，現在改用 Wi-Fi */
-#define TWI_BACKUP	4	/* 有開 Wi-Fi 備援 */
-#define TWI_READY	8	/* 備援的 Wi-Fi 已經連著上層，隨時可以接手 */
-#define TWI_SYNCSRC	32	/* Wi-Fi 同步的來源（tw_sync.c） */
-#define TWI_PAIRING	64	/* 來源正開放加入 */
-#define TWI_WIFIONLY	16	/* 設成只用 Wi-Fi 接回（還沒連上時 wifi=0，靠這個分辨） */
+/* 这台怎么接回主路由器：I 行（docs/MULTI-AP.md 第 3 节） */
+#define TWI_LOOP	1	/* 有线和 Wi-Fi 通往同一处，已挡下 Wi-Fi */
+#define TWI_FAILOVER	2	/* 有线为主，现在改用 Wi-Fi */
+#define TWI_BACKUP	4	/* 有开 Wi-Fi 备用 */
+#define TWI_READY	8	/* 备用的 Wi-Fi 已经连着上层，随时可以接手 */
+#define TWI_SYNCSRC	32	/* Wi-Fi 同步的来源（tw_sync.c） */
+#define TWI_PAIRING	64	/* 来源正开放加入 */
+#define TWI_WIFIONLY	16	/* 设成只用 Wi-Fi 接回（还没连上时 wifi=0，靠这个分辨） */
 struct twr_info {
-	int ok;				/* 0＝舊版，沒有送 I 行 */
+	int ok;				/* 0＝旧版，没有送 I 行 */
 	int ap;				/* 1＝AP 模式、0＝主路由器 */
 	int wifi;			/* 1＝用 Wi-Fi 接回 */
-	unsigned char pbssid[6];	/* Wi-Fi 接到哪一台（全 0＝沒有） */
+	unsigned char pbssid[6];	/* Wi-Fi 接到哪一台（全 0＝没有） */
 	int band, rssi;
-	int inet;			/* 這台自己確認得到網路：1 有、0 沒有、-1 不知道 */
+	int inet;			/* 这台自己确认得到网络：1 有、0 没有、-1 不知道 */
 	int flags;
 	char model[24], fw[32];
 };
@@ -162,14 +162,14 @@ struct twr_peer {
 	long failover_at;
 	char ip[16];
 	char name[33];
-	int ver;			/* 1＝TWR1（沒有 R 行）、2＝TWR2 */
+	int ver;			/* 1＝TWR1（没有 R 行）、2＝TWR2 */
 	int ch2, ch5;
 	long last_seen;
 	int nradio;
 	struct twr_radio radio[2];
 	int ncli;
 	struct twr_peer_cli cli[TWR_MAX_PEER_CLI];
-	/* 最近離開這台的裝置（給漫遊判斷用） */
+	/* 最近离开这台的设备（给漫游判断用） */
 	int ngone;
 	struct { unsigned char mac[6]; int band; int rssi; long at; } gone[32];
 	int used;
@@ -177,16 +177,16 @@ struct twr_peer {
 
 static struct twr_local g_local[TWR_MAX_LOCAL];
 static struct twr_peer g_peer[TWR_MAX_PEERS];
-/* 最近 24 小時連過 5G 的裝置（本機或別台 AP 的 C 行都算）：暫時掉到 2.4G 時用來建議回 5G */
+/* 最近 24 小时连过 5G 的设备（本机或别台 AP 的 C 行都算）：暂时掉到 2.4G 时用来建议回 5G */
 #define TWR_SEEN5_MAX		128
 #define TWR_SEEN5_KEEP		86400
 static struct { unsigned char mac[6]; long at; } g_seen5[TWR_SEEN5_MAX];
-static struct twr_info g_info;		/* 這台自己的 */
+static struct twr_info g_info;		/* 这台自己的 */
 static long g_failover_at;
 static char g_bcast[16];
-static unsigned char g_forget[6];	/* 剛被移除的 AP：接下來一分鐘用 X 行通知其他台一起忘掉 */
+static unsigned char g_forget[6];	/* 刚被移除的 AP：接下来一分钟用 X 行通知其他台一起忘掉 */
 static long g_forget_until;
-static struct twr_radio g_radio[2];	/* 這台自己的頻段 */
+static struct twr_radio g_radio[2];	/* 这台自己的频段 */
 static int g_nradio;
 static char g_events[TWR_MAX_EVENTS][192];
 static int g_ev_head, g_ev_count;
@@ -244,7 +244,7 @@ read_if_mac(const char *ifname, unsigned char *mac)
 	return str2mac(s, mac);
 }
 
-/* SSID 只送雜湊（CRC32，IEEE 802.3），不在網路上送明文 */
+/* SSID 只送哈希（CRC32，IEEE 802.3），不在网络上送明文 */
 static unsigned int
 ssid_crc32(const char *s)
 {
@@ -274,7 +274,7 @@ seen5_note(const unsigned char *mac, long now)
 	g_seen5[oldest].at = now;
 }
 
-/* 這台裝置最近 24 小時有沒有連過 5G？回傳距今幾秒，沒有就回傳 -1 */
+/* 这台设备最近 24 小时有没有连过 5G？回程距今几秒，没有就回程 -1 */
 static long
 seen5_ago(const unsigned char *mac, long now)
 {
@@ -285,7 +285,7 @@ seen5_ago(const unsigned char *mac, long now)
 	return -1;
 }
 
-/* DHCP 租約裡的裝置名稱（找不到就回傳 MAC） */
+/* DHCP 租约里的设备名称（找不到就回程 MAC） */
 static const char *
 client_name(const unsigned char *mac, char *buf, size_t len)
 {
@@ -338,10 +338,10 @@ event(int to_syslog, const char *fmt, ...)
 		rename(TWR_EVENTS_FILE ".tmp", TWR_EVENTS_FILE);
 	}
 	if (to_syslog)
-		logmessage("漫遊", "%s", msg);
+		logmessage("漫游", "%s", msg);
 }
 
-/* ---------- 讀本機的裝置訊號表 ---------- */
+/* ---------- 读本机的设备信号表 ---------- */
 
 static int
 iw_ioctl(const char *ifname, int cmd, struct iwreq *wrq)
@@ -368,7 +368,7 @@ entry_rssi(const struct twr_mac_entry *e)
 }
 
 #ifndef TWR_TEST
-/* 中繼介面收到上層的訊號（dBm）；讀不到回 0 */
+/* 中继接口收到上层的信号（dBm）；读不到回 0 */
 static int
 apcli_rssi(const char *ifname)
 {
@@ -401,7 +401,7 @@ read_table(const char *ifname, int fixed_band, twr_entry_cb cb, long now)
 	if (!ifname || !*ifname)
 		return;
 #ifdef TWR_TEST
-	/* 測試用：從檔案讀假的訊號表（每行「MAC 訊號 ApIdx」），正式韌體不編入 */
+	/* 测试用：从文件读假的信号表（每行「MAC 信号 ApIdx」），正式固件不编入 */
 	{
 		char path[128], line[64], ms[24];
 		int r, idx, nf;
@@ -413,7 +413,7 @@ read_table(const char *ifname, int fixed_band, twr_entry_cb cb, long now)
 		if (!tf)
 			return;
 		while (fgets(line, sizeof(line), tf)) {
-			/* 第 4 欄（選填）：連線時間（秒） */
+			/* 第 4 栏（选填）：连接时间（秒） */
 			nf = sscanf(line, "%23s %d %d %u", ms, &r, &idx, &ct);
 			if (nf < 3)
 				continue;
@@ -444,7 +444,7 @@ read_table(const char *ifname, int fixed_band, twr_entry_cb cb, long now)
 			(buf + sizeof(unsigned long) + i * sizeof(struct twr_mac_entry));
 		int band = fixed_band, guest;
 #if defined (BOARD_MT7915_DBDC)
-		/* DBDC：一次回傳兩個頻段；ApIdx 0/1＝2.4G 主／訪客，2/3＝5G 主／訪客 */
+		/* DBDC：一次回程两个频段；ApIdx 0/1＝2.4G 主／访客，2/3＝5G 主／访客 */
 		band = (e->ApIdx >= 2) ? 5 : 2;
 		guest = (e->ApIdx == 1 || e->ApIdx == 3);
 #else
@@ -475,7 +475,7 @@ local_find(const unsigned char *mac, int create)
 static int g_peer_count(long now);
 static void roam_note(const unsigned char *mac, const char *type, const char *from, const char *to, int rf, int rt);
 
-/* 這台裝置最近是不是在別台 AP（剛離開或還在報告裡）？回傳那台與當時訊號 */
+/* 这台设备最近是不是在别台 AP（刚离开或还在报告里）？回程那台与当时信号 */
 static struct twr_peer *
 peer_had(const unsigned char *mac, long now, int *band, int *rssi)
 {
@@ -488,7 +488,7 @@ peer_had(const unsigned char *mac, long now, int *band, int *rssi)
 			if (memcmp(p->gone[j].mac, mac, 6) == 0 && now - p->gone[j].at <= TWR_ROAM_WINDOW) {
 				*band = p->gone[j].band;
 				*rssi = p->gone[j].rssi;
-				p->gone[j].at = -1000000;	/* 用過了 */
+				p->gone[j].at = -1000000;	/* 用过了 */
 				return p;
 			}
 		}
@@ -504,17 +504,17 @@ peer_had(const unsigned char *mac, long now, int *band, int *rssi)
 }
 
 /*
- * 每日選頻要請回 5G 的裝置：真的送出、請走的（evacuate_step），以及 5G 掃描期間自己掉到 2.4G 的。
- * 觀察模式（出廠預設）不會做平常的「回 5G」，這些要自己請回來（return_step）。
- * 5G 掃描（SiteSurvey）時 AP 要離開自己的頻道幾秒，有些手機收不到 beacon 就換到 2.4G
- * （2026-12-02 04:01:06 D3：Mi-10T 在 -37 dBm 的 5G 掃描那一秒換到 2.4G）。
+ * 每日选频要请回 5G 的设备：真的送出、请走的（evacuate_step），以及 5G 扫描期间自己掉到 2.4G 的。
+ * 观察模式（出厂默认）不会做平常的「回 5G」，这些要自己请回来（return_step）。
+ * 5G 扫描（SiteSurvey）时 AP 要离开自己的频道几秒，有些手机收不到 beacon 就换到 2.4G
+ * （2026-12-02 04:01:06 D3：Mi-10T 在 -37 dBm 的 5G 扫描那一秒换到 2.4G）。
  */
-#define TWR_SCAN5_WINDOW	45	/* 5G 掃描開始後幾秒內掉到 2.4G 的，算掃描造成的 */
+#define TWR_SCAN5_WINDOW	45	/* 5G 扫描开始后几秒内掉到 2.4G 的，算扫描造成的 */
 static unsigned char g_evac_moved[TWR_MAX_LOCAL][6];
 static int g_evac_moved_n, g_evac_moved_band;
-static long g_scan5_at = -100000;	/* 最近一次 5G 掃描開始的時間 */
+static long g_scan5_at = -100000;	/* 最近一次 5G 扫描开始的时间 */
 
-/* tw-wifi-acs 要掃描 5G 了：記下時間；之前的名單是別的頻段的就清掉 */
+/* tw-wifi-acs 要扫描 5G 了：记下时间；之前的名单是别的频段的就清掉 */
 static void
 scan5_step(long now)
 {
@@ -540,7 +540,7 @@ scan5_note_drop(const unsigned char *mac, const char *name, int rssi, long now)
 	if (g_evac_moved_n >= TWR_MAX_LOCAL)
 		return;
 	memcpy(g_evac_moved[g_evac_moved_n++], mac, 6);
-	event(1, "5G 掃描時 %s 掉到 2.4G（%d dBm），掃完請它回 5G", name, rssi);
+	event(1, "5G 扫描时 %s 掉到 2.4G（%d dBm），扫完请它回 5G", name, rssi);
 }
 
 static void
@@ -550,8 +550,8 @@ on_entry(const struct twr_mac_entry *e, int band, int guest, long now)
 	int rssi = entry_rssi(e);
 	char name[96];
 
-	/* 還沒有訊號樣本（AvgRssi 全是 0：剛開始認證、802.11r 交換金鑰中）：不建立、不算換頻段、不拿 -127 當訊號。
-	 * 2026-11-22 實機：電腦 FT 換到 2.4G 失敗的那一刻被記成「5G → 2.4G（-127 dBm）」、「離開前訊號 -127 dBm」 */
+	/* 还没有信号样本（AvgRssi 全是 0：刚开始认证、802.11r 交换密钥中）：不创建、不算换频段、不拿 -127 当信号。
+	 * 2026-11-22 实机：电脑 FT 换到 2.4G 失败的那一刻被记成「5G → 2.4G（-127 dBm）」、「离开前信号 -127 dBm」 */
 	if (rssi == -127) {
 		c = local_find(e->Addr, 0);
 		if (c && c->band == band)
@@ -571,14 +571,14 @@ on_entry(const struct twr_mac_entry *e, int band, int guest, long now)
 		c->ema16 = rssi * 16;
 		if (p) {
 			char fr[28], to[28];
-			event(1, "換 AP：%s 從 %s %s（%s，%d dBm）到這台（%s，%d dBm）",
+			event(1, "换 AP：%s 从 %s %s（%s，%d dBm）到这台（%s，%d dBm）",
 			      client_name(e->Addr, name, sizeof(name)), p->name, p->ip, band_str(pband), prssi, band_str(band), rssi);
 			snprintf(fr, sizeof(fr), "%.20s %s", p->name, band_str(pband));
 			snprintf(to, sizeof(to), "%.20s %s", g_name, band_str(band));
 			roam_note(e->Addr, "roam", fr, to, prssi, rssi);
 		}
 	} else if (c->band != band && c->missing < TWR_GONE_POLLS) {
-		event(1, "換頻段：%s %s → %s（%d dBm）",
+		event(1, "换频段：%s %s → %s（%d dBm）",
 		      client_name(e->Addr, name, sizeof(name)), band_str(c->band), band_str(band), rssi);
 		roam_note(e->Addr, "band", band_str(c->band), band_str(band), c->ema, rssi);
 		if (c->band == 5 && band == 2 && !guest)
@@ -602,7 +602,7 @@ on_entry(const struct twr_mac_entry *e, int band, int guest, long now)
 		seen5_note(e->Addr, now);
 }
 
-/* 一次讀表的結果：兩個頻段都讀完才處理，才能挑掉驅動留下的舊紀錄 */
+/* 一次读表的结果：两个频段都读完才处理，才能挑掉驱动留下的旧纪录 */
 #define TWR_MAX_POLLED		(TWR_MAX_LOCAL * 2)
 struct twr_polled {
 	struct twr_mac_entry e;
@@ -624,11 +624,11 @@ collect_entry(const struct twr_mac_entry *e, int band, int guest, long now)
 	g_npolled++;
 }
 
-/* 同一台裝置同時出現在兩個頻段時，第 i 筆是不是舊紀錄（要略過）。
- * 2026-11-25 D3 長測：04:01 每日選頻時手機從 5G 快速漫遊到 2.4G 失敗（PMKID is invalid），改用一般連線上 2.4G；
- * 驅動的 5G 表還留著它的舊紀錄約 5 分鐘，每次讀表兩邊都看到它，就來回記「換頻段」，5 分鐘記了 289 筆。
- * 規則：連線時間比較長的是舊紀錄；一樣長時留目前記著的頻段（還沒記過就留先讀到的）。
- * 還沒有訊號樣本的那筆（剛開始連線、-127）不拿來比，照原本 on_entry 的處理。 */
+/* 同一台设备同时出现在两个频段时，第 i 次是不是旧纪录（要略过）。
+ * 2026-11-25 D3 长测：04:01 每日选频时手机从 5G 快速漫游到 2.4G 失败（PMKID is invalid），改用一般连接上 2.4G；
+ * 驱动的 5G 表还留着它的旧纪录约 5 分钟，每次读表两边都看到它，就来回记「换频段」，5 分钟记了 289 次。
+ * 规则：连接时间比较长的是旧纪录；一样长时留目前记着的频段（还没记过就留先读到的）。
+ * 还没有信号样本的那笔（刚开始连接、-127）不拿来比，照原本 on_entry 的处理。 */
 static int
 polled_is_stale(int i)
 {
@@ -690,9 +690,9 @@ poll_local(long now)
 		if (!c->used)
 			continue;
 		if (c->missing >= TWR_GONE_POLLS) {
-			/* 離開：記到報告裡的「最近離開」，讓接到它的那台判斷是漫遊 */
+			/* 离开：记到报告里的「最近离开」，让接到它的那台判断是漫游 */
 			if (c->weak_since)
-				event(0, "離開：%s（離開前訊號 %d dBm，弱訊號持續 %ld 秒）",
+				event(0, "离开：%s（离开前信号 %d dBm，弱信号持续 %ld 秒）",
 				      client_name(c->mac, name, sizeof(name)), c->ema, now - c->weak_since);
 			c->used = 0;
 			continue;
@@ -700,34 +700,34 @@ poll_local(long now)
 		if (c->missing)
 			continue;
 
-		/* 弱訊號計時 */
+		/* 弱信号计时 */
 		if (c->ema <= g_weak_dbm) {
 			if (!c->weak_since)
 				c->weak_since = now;
 		} else if (c->ema > g_weak_dbm + 3) {
-			c->weak_since = 0;	/* 3 dB 遲滯，避免來回跳 */
+			c->weak_since = 0;	/* 3 dB 迟滞，避免来回跳 */
 		}
 
-		/* 建議一：訊號太弱超過 20 秒，而且家裡還有別台 AP */
+		/* 建议一：信号太弱超过 20 秒，而且家里还有别台 AP */
 		if (c->weak_since && now - c->weak_since >= 20 && g_peer_count(now) > 0 &&
 		    (!c->sug_weak_at || now - c->sug_weak_at >= 600)) {
 			c->sug_weak_at = now;
-			event(1, "建議：%s 在這台訊號 %d dBm 已 %ld 秒，家裡還有 %d 台 AP，換過去可能比較好",
+			event(1, "建议：%s 在这台信号 %d dBm 已 %ld 秒，家里还有 %d 台 AP，换过去可能比较好",
 			      client_name(c->mac, name, sizeof(name)), c->ema, now - c->weak_since, g_peer_count(now));
 		}
 #if BOARD_HAS_5G_RADIO
-		/* 建議二：2.4G 訊號很好，可以用 5G（同一個 SSID 時手機應該自己會換） */
+		/* 建议二：2.4G 信号很好，可以用 5G（同一个 SSID 时手机应该自己会换） */
 		if (c->band == 2 && !c->guest && c->ema >= g_strong24_dbm && now - c->first_seen >= 60 &&
 		    (!c->sug_band_at || now - c->sug_band_at >= 1800)) {
 			c->sug_band_at = now;
-			event(0, "建議：%s 在 2.4G 訊號 %d dBm，很強，可以用 5G（裝置不支援 5G 時可忽略）",
+			event(0, "建议：%s 在 2.4G 信号 %d dBm，很强，可以用 5G（设备不支持 5G 时可忽略）",
 			      client_name(c->mac, name, sizeof(name)), c->ema);
 		}
 #endif
 	}
 }
 
-/* ---------- 區網交換 ---------- */
+/* ---------- 局域网交换 ---------- */
 
 static int
 g_peer_count(long now)
@@ -762,7 +762,7 @@ if_channel(const char *ifname)
 	return 0;
 }
 
-/* 這台自己的頻段（每 5 秒報告前更新）：BSSID、頻道、頻寬、裝置數、SSID 雜湊、k/v/r */
+/* 这台自己的频段（每 5 秒报告前更新）：BSSID、频道、带宽、设备数、SSID 哈希、k/v/r */
 static void
 fill_radio(struct twr_radio *r, int band, const char *ifname, int is_aband)
 {
@@ -793,7 +793,7 @@ fill_radio(struct twr_radio *r, int band, const char *ifname, int is_aband)
 		if (g_local[i].used && !g_local[i].missing && !g_local[i].guest && g_local[i].band == band)
 			n++;
 	r->ncli = n;
-	/* k／v 是同一個開關（HT_80211KV）；驅動有沒有編進去看機型（見 docs/ROAM-COOP.md 第 8 節） */
+	/* k／v 是同一个开关（HT_80211KV）；驱动有没有编进去看机型（见 docs/ROAM-COOP.md 第 8 节） */
 	if (nvram_wlan_get_int(is_aband, "HT_80211KV")) {
 		*p++ = 'k';
 		*p++ = 'v';
@@ -819,8 +819,8 @@ update_radios(void)
 #endif
 }
 
-/* br0 現在的位址。AP 模式的 IP 是上層發的，跟 nvram lan_ipaddr 不同：
- * 2026-12-22 實測用 lan_ipaddr 加入群播會失敗，AP 之間收不到彼此的報告 */
+/* br0 现在的地址。AP 模式的 IP 是上层发的，跟 nvram lan_ipaddr 不同：
+ * 2026-12-22 实测用 lan_ipaddr 加入组播会失败，AP 之间收不到彼此的报告 */
 static void
 br_addr(char *ip, char *bcast)
 {
@@ -844,7 +844,7 @@ br_addr(char *ip, char *bcast)
 #endif
 }
 
-/* 欄位之間用空白隔開：內容裡的空白、控制字元換成 _ */
+/* 字段之间用空白隔开：内容里的空白、控制字符换成 _ */
 static void
 one_word(char *dst, size_t len, const char *src)
 {
@@ -861,7 +861,7 @@ one_word(char *dst, size_t len, const char *src)
 #define TWR_HAS_APCLI	1
 #endif
 
-/* 這台的名字：在後台改了不用重開就生效 */
+/* 这台的名字：在后台改了不用重启就生效 */
 static void
 load_name(void)
 {
@@ -889,7 +889,7 @@ update_info(long now)
 	n.flags = tw_sync_flags(now, TWI_SYNCSRC, TWI_PAIRING);
 	if (n.ap) {
 		if (nvram_get_int("tw_apcli_loop") && strcmp(up, "both") != 0)
-			n.flags |= TWI_LOOP;	/* 有開備援時，擋著待命是正常的 */
+			n.flags |= TWI_LOOP;	/* 有开备用时，挡着待命是正常的 */
 		if (strcmp(up, "both") == 0)
 			n.flags |= TWI_BACKUP;
 		else if (strcmp(up, "wifi") == 0)
@@ -933,13 +933,13 @@ update_info(long now)
 	}
 	if ((n.flags & TWI_FAILOVER) && !(g_info.flags & TWI_FAILOVER)) {
 		g_failover_at = now;
-		event(1, "網路線不通，改用 %s Wi-Fi 接回", band_str(n.band));
+		event(1, "网线不通，改用 %s Wi-Fi 接回", band_str(n.band));
 	} else if (!(n.flags & TWI_FAILOVER) && (g_info.flags & TWI_FAILOVER))
-		event(1, "網路線恢復，換回有線");
+		event(1, "网线恢复，换回有线");
 	g_info = n;
 }
 
-/* 忘掉一台離線的 AP。還在線上的不動（下一次報告又會出現，沒有意義） */
+/* 忘掉一台脱机的 AP。还在在线的不动（下一次报告又会出现，没有意义） */
 static int
 forget_peer(const unsigned char *mac, long now)
 {
@@ -947,7 +947,7 @@ forget_peer(const unsigned char *mac, long now)
 
 	for (i = 0; i < TWR_MAX_PEERS; i++)
 		if (g_peer[i].used && memcmp(g_peer[i].node, mac, 6) == 0 && now - g_peer[i].last_seen > TWR_PEER_EXPIRE) {
-			event(1, "已移除離線的 AP：%s", g_peer[i].name);
+			event(1, "已移除脱机的 AP：%s", g_peer[i].name);
 			memset(&g_peer[i], 0, sizeof(g_peer[i]));
 			return 1;
 		}
@@ -1012,13 +1012,13 @@ make_socket(void)
 	return s;
 }
 
-/* 報告格式（文字，一行一筆；docs/ROAM-COOP.md 第 4 節）：
- *   TWR2 <節點 MAC> <IP> <2.4G 頻道> <5G 頻道>
- *   N <名稱>
- *   R <頻段> <BSSID> <頻道> <頻寬> <裝置數> <SSID 雜湊> <能力>    每個頻段一行（TWR2 新增）
- *   C <裝置 MAC> <頻段> <訊號>
- *   G <裝置 MAC> <頻段> <訊號> <幾秒前離開>      （最近 30 秒內離開的裝置）
- * 收的時候 TWR1、TWR2 都接受（TWR1 沒有 R 行）。
+/* 报告格式（文本，一行一笔；docs/ROAM-COOP.md 第 4 节）：
+ *   TWR2 <节点 MAC> <IP> <2.4G 频道> <5G 频道>
+ *   N <名称>
+ *   R <频段> <BSSID> <频道> <带宽> <设备数> <SSID 哈希> <能力>    每个频段一行（TWR2 添加）
+ *   C <设备 MAC> <频段> <信号>
+ *   G <设备 MAC> <频段> <信号> <几秒前离开>      （最近 30 秒内离开的设备）
+ * 收的时候 TWR1、TWR2 都接受（TWR1 没有 R 行）。
  */
 static struct { unsigned char mac[6]; int band, rssi; long at; } g_recent_gone[32];
 static int g_recent_n;
@@ -1078,8 +1078,8 @@ send_report(int s, long now)
 	to.sin_port = htons(TWR_PORT);
 	inet_aton(TWR_GROUP, &to.sin_addr);
 	sendto(s, buf, len, 0, (struct sockaddr *)&to, sizeof(to));
-	/* 主路由器是別的韌體（OpenWrt…）時，中間的交換器可能因為 IGMP snooping 擋掉群播：同一份再用廣播送。
-	 * 收到兩次沒有副作用（內容相同，直接覆蓋） */
+	/* 主路由器是别的固件（OpenWrt…）时，中间的交换机可能因为 IGMP snooping 挡掉组播：同一份再用广播送。
+	 * 收到两次没有副作用（内容相同，直接覆盖） */
 	if (g_bcast[0] && inet_aton(g_bcast, &to.sin_addr))
 		sendto(s, buf, len, 0, (struct sockaddr *)&to, sizeof(to));
 }
@@ -1113,7 +1113,7 @@ recv_report(int s, long now)
 			p = &g_peer[i];
 			break;
 		}
-		/* 離線的一直留著（圖上看得到壞掉的那台），要空位時先用沒用過的，再用離線最久的 */
+		/* 脱机的一直留着（图上看得到坏掉的那台），要空位时先用没用过的，再用脱机最久的 */
 		if (!g_peer[i].used) {
 			if (free_i < 0 || g_peer[free_i].used)
 				free_i = i;
@@ -1191,7 +1191,7 @@ recv_report(int s, long now)
 				r->ssid_hash = rh;
 				snprintf(r->cap, sizeof(r->cap), "%.3s", cap);
 				if (changed)
-					event(0, "%s 的 %s 換到頻道 %d", p->name, band_str(band), rch);
+					event(0, "%s 的 %s 换到频道 %d", p->name, band_str(band), rch);
 			}
 		} else if (sscanf(line, "C %23s %d %d", cm, &band, &rssi) == 3 && str2mac(cm, cmac) == 0) {
 			if (p->ncli < TWR_MAX_PEER_CLI) {
@@ -1221,33 +1221,33 @@ recv_report(int s, long now)
 	}
 }
 
-/* ---------- 決定層：問 → 比 → 建議 → 看結果（docs/ROAM-COOP.md 第 6 節） ---------- */
+/* ---------- 决定层：问 → 比 → 建议 → 看结果（docs/ROAM-COOP.md 第 6 节） ---------- */
 
 #define TWR_MODE_OBSERVE	1
 #define TWR_MODE_SUGGEST	2
 
-#define K_CROSS		1	/* 換到別台 AP */
+#define K_CROSS		1	/* 换到别台 AP */
 #define K_TO5		2	/* 同一台 2.4G → 5G */
 #define K_TO24		3	/* 同一台 5G → 2.4G */
-#define K_BACK5		4	/* 暫時掉到 2.4G，回到 5G */
+#define K_BACK5		4	/* 暂时掉到 2.4G，回到 5G */
 
 #define TWR_MAX_HIST	128
 #define TWR_MAX_REP	8
 #define TWR_MAX_CAND	8
-#define TWR_RESULT_SEC	15	/* 建議後幾秒內要在目標出現 */
-#define TWR_DAY_MAX	6	/* 每台裝置每天最多建議幾次 */
-#define TWR_HOUR_MAX	12	/* 每台 AP 每小時最多建議幾次，超過就退回觀察模式 */
+#define TWR_RESULT_SEC	15	/* 建议后几秒内要在目标出现 */
+#define TWR_DAY_MAX	6	/* 每台设备每天最多建议几次 */
+#define TWR_HOUR_MAX	12	/* 每台 AP 每小时最多建议几次，超过就退回观察模式 */
 
 #ifndef TWR_TEST
 #define TWR_ROAMLOG	"/etc/storage/tw-diag/roam.log"
 #else
 #define TWR_ROAMLOG	"roam.log"
 #endif
-#define TWR_ROAMLOG_MAX	16384	/* 超過就換到 roam.log.1，兩個合計最多 32 KB */
-#define TWR_SIG_N	96	/* 24 小時 × 每 15 分鐘 */
+#define TWR_ROAMLOG_MAX	16384	/* 超过就换到 roam.log.1，两个合计最多 32 KB */
+#define TWR_SIG_N	96	/* 24 小时 × 每 15 分钟 */
 #define TWR_SIG_STEP	900
-#define TWR_DEV_LOG	12	/* 每台裝置保留幾筆斷線／漫遊 */
-#define TWR_MAX_REV	50	/* 漫遊頁的事件 */
+#define TWR_DEV_LOG	12	/* 每台设备保留几笔断线／漫游 */
+#define TWR_MAX_REV	50	/* 漫游页的事件 */
 #ifndef TWR_TEST
 #define TWR_JSON_FILE	"/tmp/tw-roamd.json"
 #define TWR_DEV_FILE	"/tmp/tw-roamd.devices"
@@ -1256,55 +1256,55 @@ recv_report(int s, long now)
 #define TWR_DEV_FILE	"tw-roamd.devices"
 #endif
 
-/* 每台裝置的決定紀錄：裝置離開這台也保留（退避、次數要一直算到重開機） */
+/* 每台设备的决定纪录：设备离开这台也保留（退避、次数要一直算到重启） */
 struct twr_hist {
 	unsigned char mac[6];
 	int used;
 	long last;
-	int k, v;			/* 支援 11k／11v：1 是、0 否、-1 不知道 */
-	int k_noreply[2];		/* 各頻段連續幾次問了沒回報 */
-	int k_dead[2];			/* 在這個頻段問了 3 次都沒回：先不在這個頻段問（另一個頻段照常） */
-	int rcpi_signed;		/* 這台把 RSSI（有號數 dBm）填在 RCPI 欄位 */
+	int k, v;			/* 支持 11k／11v：1 是、0 否、-1 不知道 */
+	int k_noreply[2];		/* 各频段连续几次问了没回报 */
+	int k_dead[2];			/* 在这个频段问了 3 次都没回：先不在这个频段问（另一个频段照常） */
+	int rcpi_signed;		/* 这台把 RSSI（有号数 dBm）填在 RCPI 字段 */
 	long ask_at;			/* 上次送 Beacon Request */
 	int ask_rssi, ask_ch, ask_band, ask_seq, ask_counted;
-	long rep_at;			/* 上次收到回報 */
-	int rep_new;			/* 有新回報還沒比 */
+	long rep_at;			/* 上次收到回报 */
+	int rep_new;			/* 有新回报还没比 */
 	int nrep;
 	struct { unsigned char bssid[6]; int ch, dbm; long at; } rep[TWR_MAX_REP];
-	unsigned char cand[6];		/* 確認中的目標 */
+	unsigned char cand[6];		/* 确认中的目标 */
 	int cand_kind, cand_n;
 	long cand_at;
-	int pend;			/* 已建議、等結果 */
+	int pend;			/* 已建议、等结果 */
 	unsigned char pend_bssid[6];
 	int pend_band, pend_kind, pend_cur, pend_dbm, pend_real;
 	long pend_at;
-	int ignore_n;			/* 連續不理會次數 */
+	int ignore_n;			/* 连续不理会次数 */
 	long backoff_until;
 	int day_n;
 	long day_start;
 	long back5_at;			/* 上次成功回到 5G */
 	int n_sug, n_ok;
-	/* 裝置頁（/tw_api.asp?q=device&mac=）：24 小時訊號（每 15 分鐘一點）、斷線、漫遊；時間都是 Unix 秒 */
-	long sig_s[TWR_SIG_N];		/* 這一格是第幾個 15 分鐘（time/900），0＝沒有 */
+	/* 设备页（/tw_api.asp?q=device&mac=）：24 小时信号（每 15 分钟一点）、断线、漫游；时间都是 Unix 秒 */
+	long sig_s[TWR_SIG_N];		/* 这一格是第几个 15 分钟（time/900），0＝没有 */
 	short sig_v[TWR_SIG_N];
-	long sig_cur;			/* 正在累計的格子 */
+	long sig_cur;			/* 正在累计的格子 */
 	int sig_sum, sig_cnt;
-	long gone_at;			/* 離開這台的時間（Unix 秒），20 秒後確認是不是換到別台 */
+	long gone_at;			/* 离开这台的时间（Unix 秒），20 秒后确认是不是换到别台 */
 	int gone_rssi, gone_weak;
 	int ndisc;
 	struct { long ts; char reason[48]; } disc[TWR_DEV_LOG];
 	int nroam;
 	struct { long ts; char from[28], to[28]; int rf, rt; } roam[TWR_DEV_LOG];
-	int dirty;			/* 裝置檔要重寫 */
+	int dirty;			/* 设备档要重写 */
 };
 
 static struct twr_hist g_hist[TWR_MAX_HIST];
 static struct twr_drv_caps g_caps;
-static int g_mode = TWR_MODE_OBSERVE;	/* 實際模式（超過上限時會自動降回觀察） */
-static int g_mode_cfg = TWR_MODE_OBSERVE;	/* nvram 設定的模式 */
+static int g_mode = TWR_MODE_OBSERVE;	/* 实际模式（超过上限时会自动降回观察） */
+static int g_mode_cfg = TWR_MODE_OBSERVE;	/* nvram 设置的模式 */
 static int g_token = 1;
-/* 同一個頻段一次只有一個 Beacon Request／BTM 在等回應：MT7603 的量測表會把 500 ms 以前的請求擠掉，
- * BTM 回覆的對應也只認清單第一筆（驅動的毛病），所以排隊一個一個來 */
+/* 同一个频段一次只有一个 Beacon Request／BTM 在等响应：MT7603 的量测表会把 500 ms 以前的请求挤掉，
+ * BTM 回复的对应也只认清单第一笔（驱动的毛病），所以排队一个一个来 */
 static long g_ask_busy[2], g_btm_busy[2];
 static long g_hour_start;
 static int g_hour_n;
@@ -1314,7 +1314,7 @@ static const char *
 kind_str(int k)
 {
 	switch (k) {
-	case K_CROSS:	return "換 AP";
+	case K_CROSS:	return "换 AP";
 	case K_TO5:	return "2.4G→5G";
 	case K_TO24:	return "5G→2.4G";
 	case K_BACK5:	return "回 5G";
@@ -1335,7 +1335,7 @@ next_token(void)
 	return g_token;
 }
 
-/* 決定紀錄：系統日誌＋事件＋ roam.log（循環） */
+/* 决定纪录：系统日志＋事件＋ roam.log（循环） */
 static void
 roam_log(const char *fmt, ...)
 {
@@ -1379,7 +1379,7 @@ hist_find(const unsigned char *mac, int create, long now)
 	}
 	if (!create)
 		return NULL;
-	/* 先用空的；滿了就擠掉最久沒用、而且沒在等結果的 */
+	/* 先用空的；满了就挤掉最久没用、而且没在等结果的 */
 	for (i = 0; i < TWR_MAX_HIST; i++) {
 		if (!g_hist[i].used) {
 			oldest = i;
@@ -1399,13 +1399,13 @@ hist_find(const unsigned char *mac, int create, long now)
 	return &g_hist[oldest];
 }
 
-/* ---------- 給網頁的資料（漫遊頁、裝置頁） ---------- */
+/* ---------- 给网页的数据（漫游页、设备页） ---------- */
 
-/* 漫遊頁的事件（新的在後） */
+/* 漫游页的事件（新的在后） */
 static struct {
 	long ts;
 	unsigned char mac[6];
-	char type[8];			/* roam（換 AP）／band（同一台換頻段） */
+	char type[8];			/* roam（换 AP）／band（同一台换频段） */
 	char from[28], to[28];
 	int rf, rt;
 } g_rev[TWR_MAX_REV];
@@ -1460,7 +1460,7 @@ dev_disc(struct twr_hist *h, long ts, const char *reason)
 	h->dirty = 1;
 }
 
-/* 每 2 秒記一次訊號，累計成 15 分鐘一點（平均） */
+/* 每 2 秒记一次信号，累计成 15 分钟一点（平均） */
 static void
 sig_note(struct twr_hist *h, int rssi)
 {
@@ -1479,7 +1479,7 @@ sig_note(struct twr_hist *h, int rssi)
 	h->sig_cnt++;
 }
 
-/* 離開這台：先記下，20 秒後看是不是出現在別台（那是漫遊，不算斷線） */
+/* 离开这台：先记下，20 秒后看是不是出现在别台（那是漫游，不算断线） */
 static void
 dev_gone(const struct twr_local *c)
 {
@@ -1521,15 +1521,15 @@ gone_check(struct twr_hist *h, long now)
 	c = local_find(h->mac, 0);
 	if (!(c && !c->missing) && !on_some_peer(h->mac, now)) {
 		if (h->gone_weak)
-			snprintf(r, sizeof(r), "訊號太弱（%d dBm）", h->gone_rssi);
+			snprintf(r, sizeof(r), "信号太弱（%d dBm）", h->gone_rssi);
 		else
-			snprintf(r, sizeof(r), "離線（最後 %d dBm）", h->gone_rssi);
+			snprintf(r, sizeof(r), "脱机（最后 %d dBm）", h->gone_rssi);
 		dev_disc(h, h->gone_at, r);
 	}
 	h->gone_at = 0;
 }
 
-/* DHCP 租約的主機名稱（沒有就空字串） */
+/* DHCP 租约的主机名称（没有就空字符串） */
 static const char *
 client_host(const unsigned char *mac, char *buf, size_t len)
 {
@@ -1552,7 +1552,7 @@ client_host(const unsigned char *mac, char *buf, size_t len)
 	return buf;
 }
 
-/* JSON 字串（含引號）；控制字元與引號、反斜線都跳脫 */
+/* JSON 字符串（含引号）；控制字符与引号、反斜线都跳脱 */
 static void
 json_str(FILE *fp, const char *s)
 {
@@ -1569,7 +1569,7 @@ json_str(FILE *fp, const char *s)
 	fputc('"', fp);
 }
 
-/* 自己的頻段（radio） */
+/* 自己的频段（radio） */
 static const struct twr_radio *
 own_radio(int band)
 {
@@ -1580,7 +1580,7 @@ own_radio(int band)
 	return NULL;
 }
 
-/* 某個 BSSID 是誰的：本機（*peer＝NULL）或哪台 AP；找不到回傳 NULL */
+/* 某个 BSSID 是谁的：本机（*peer＝NULL）或哪台 AP；找不到回程 NULL */
 static const struct twr_radio *
 radio_by_bssid(const unsigned char *bssid, long now, const struct twr_peer **peer)
 {
@@ -1602,7 +1602,7 @@ radio_by_bssid(const unsigned char *bssid, long now, const struct twr_peer **pee
 	return NULL;
 }
 
-/* 裝置目前頻段的候選：同 SSID 的本機另一個頻段＋別台 AP 的頻段 */
+/* 设备目前频段的候选：同 SSID 的本机另一个频段＋别台 AP 的频段 */
 static int
 cands_for(int band, struct twr_nbr *out, int max, long now)
 {
@@ -1611,7 +1611,7 @@ cands_for(int band, struct twr_nbr *out, int max, long now)
 
 	if (!me)
 		return 0;
-	/* Mobility Domain 位元：目前這個頻段跟候選都開 802.11r 才算（同 SSID 時 Mobility Domain 一樣，見 ralink.c） */
+	/* Mobility Domain 比特：目前这个频段跟候选都开 802.11r 才算（同 SSID 时 Mobility Domain 一样，见 ralink.c） */
 	my_r = strchr(me->cap, 'r') != NULL;
 	for (i = 0; i < g_nradio && n < max; i++) {
 		if (g_radio[i].band == band || g_radio[i].ssid_hash != me->ssid_hash)
@@ -1643,7 +1643,7 @@ cands_for(int band, struct twr_nbr *out, int max, long now)
 	return n;
 }
 
-/* 裝置回報的某個 BSS 訊號（只算這次問之後的），沒有就回傳 0 */
+/* 设备回报的某个 BSS 信号（只算这次问之后的），没有就回程 0 */
 static int
 rep_dbm(const struct twr_hist *h, const unsigned char *bssid)
 {
@@ -1663,24 +1663,24 @@ on_bcn_report(const struct twr_drv_ev *ev, long now)
 
 	if (!h)
 		return;
-	/* 空的報告（BSSID 全 0 或頻道 0）：裝置有回（支援 11k），只是這次什麼都沒量到。
-	 * 實測 Mi 10T（2026-11-21 10:09）：RCPI 0 → 照標準是 -110 dBm，以前會被當成一筆量測存起來 */
+	/* 空的报告（BSSID 全 0 或频道 0）：设备有回（支持 11k），只是这次什么都没量到。
+	 * 实测 Mi 10T（2026-11-21 10:09）：RCPI 0 → 照标准是 -110 dBm，以前会被当成一笔量测存起来 */
 	if (!ev->ch || !memcmp(ev->bssid, "\0\0\0\0\0\0", 6)) {
 		i = bidx(ev->band ? ev->band : h->ask_band);
 		h->k_noreply[i] = 0;
 		h->k_dead[i] = 0;
 		if (ev->band && g_ask_busy[bidx(ev->band)] > now + 1)
 			g_ask_busy[bidx(ev->band)] = now + 1;
-		event(0, "回報：%s 這次沒量到（空的報告）", client_name(ev->sta, name, sizeof(name)));
+		event(0, "回报：%s 这次没量到（空的报告）", client_name(ev->sta, name, sizeof(name)));
 		return;
 	}
-	/* 有些裝置把 RSSI（有號數 dBm）直接填進 RCPI 欄位（實測 Mi 10T：貼近 AP 時報 218，照標準是 -1 dBm，
-	 * 當有號數是 -38 dBm，跟它在 2.4G 的訊號相符）。照標準換出 -10 dBm 以上（RCPI 200 以上）只有貼著天線
-	 * 才可能，看到一次就記住這台、之後一律當有號數；判斷錯時只會把訊號看得比較弱（少建議），不會亂建議。
-	 * 不這樣做的話，這種裝置量到 -80 dBm（176）會被當成 -22 dBm，建議它去收不好的 5G */
+	/* 有些设备把 RSSI（有号数 dBm）直接填进 RCPI 字段（实测 Mi 10T：贴近 AP 时报 218，照标准是 -1 dBm，
+	 * 当有号数是 -38 dBm，跟它在 2.4G 的信号相符）。照标准换出 -10 dBm 以上（RCPI 200 以上）只有贴着天线
+	 * 才可能，看到一次就记住这台、之后一律当有号数；判断错时只会把信号看得比较弱（少建议），不会乱建议。
+	 * 不这样做的话，这种设备量到 -80 dBm（176）会被当成 -22 dBm，建议它去收不好的 5G */
 	if (!h->rcpi_signed && ev->rcpi >= 200 && ev->rcpi < 255) {
 		h->rcpi_signed = 1;
-		event(0, "%s 回報的 RCPI 是有號數 dBm（收到 %d），之後照這個換算", client_name(ev->sta, name, sizeof(name)), ev->rcpi);
+		event(0, "%s 回报的 RCPI 是有号数 dBm（收到 %d），之后照这个换算", client_name(ev->sta, name, sizeof(name)), ev->rcpi);
 	}
 	if (h->rcpi_signed)
 		dbm = (ev->rcpi >= 128 && ev->rcpi < 255) ? ev->rcpi - 256 : 0;
@@ -1704,14 +1704,14 @@ on_bcn_report(const struct twr_drv_ev *ev, long now)
 	h->k_noreply[i] = 0;
 	h->k_dead[i] = 0;
 	if (ev->band && g_ask_busy[bidx(ev->band)] > now + 1)
-		g_ask_busy[bidx(ev->band)] = now + 1;	/* 回來了：再等 1 秒收完同一份報告的其他筆 */
+		g_ask_busy[bidx(ev->band)] = now + 1;	/* 回来了：再等 1 秒收完同一份报告的其他笔 */
 	if (h->k != 1) {
 		h->k = 1;
-		event(0, "%s 會回 Beacon Report（支援 11k）", client_name(ev->sta, name, sizeof(name)));
+		event(0, "%s 会回 Beacon Report（支持 11k）", client_name(ev->sta, name, sizeof(name)));
 	}
 	g_st.rep++;
 	mac2str(ev->bssid, b);
-	event(0, "回報：%s 量到 %s 頻道 %d %d dBm", client_name(ev->sta, name, sizeof(name)), b, ev->ch, dbm);
+	event(0, "回报：%s 量到 %s 频道 %d %d dBm", client_name(ev->sta, name, sizeof(name)), b, ev->ch, dbm);
 }
 
 static void
@@ -1723,16 +1723,16 @@ on_btm_resp(const struct twr_drv_ev *ev, long now)
 	if (!h || !h->pend || !h->pend_real)
 		return;
 	if (ev->status != 0) {
-		/* 拒絕＝不理會，一樣退避 */
-		roam_log("結果 %s 拒絕建議（狀態 %d）", client_name(ev->sta, name, sizeof(name)), ev->status);
+		/* 拒绝＝不理会，一样退避 */
+		roam_log("结果 %s 拒绝建议（状态 %d）", client_name(ev->sta, name, sizeof(name)), ev->status);
 		g_st.rej++;
-		h->pend_at = now - TWR_RESULT_SEC - 1;	/* 下一輪當作不理會處理 */
+		h->pend_at = now - TWR_RESULT_SEC - 1;	/* 下一轮当作不理会处理 */
 	} else {
-		event(0, "%s 接受建議（BTM 回覆 0），等它換過去", client_name(ev->sta, name, sizeof(name)));
+		event(0, "%s 接受建议（BTM 回复 0），等它换过去", client_name(ev->sta, name, sizeof(name)));
 	}
 }
 
-/* 送出建議（或觀察模式下只記錄） */
+/* 送出建议（或观察模式下只记录） */
 static void
 suggest(struct twr_local *c, struct twr_hist *h, int kind, const unsigned char *target, int tband, int tdbm, int cur, long now)
 {
@@ -1744,7 +1744,7 @@ suggest(struct twr_local *c, struct twr_hist *h, int kind, const unsigned char *
 
 	if (!tr)
 		return;
-	snprintf(where, sizeof(where), "%s%s", peer ? peer->name : "本機", band_str(tr->band));
+	snprintf(where, sizeof(where), "%s%s", peer ? peer->name : "本机", band_str(tr->band));
 	if (h->ignore_n >= 3 || now < h->backoff_until)
 		return;
 	if (now - h->day_start >= 86400) {
@@ -1754,7 +1754,7 @@ suggest(struct twr_local *c, struct twr_hist *h, int kind, const unsigned char *
 	if (h->day_n >= TWR_DAY_MAX)
 		return;
 	if (h->v == 0 || !g_caps.btm[bi]) {
-		/* 裝置不支援 11v 或這顆驅動不能送：什麼都不做，等它自己換 */
+		/* 设备不支持 11v 或这颗驱动不能送：什么都不做，等它自己换 */
 		h->cand_n = 0;
 		return;
 	}
@@ -1765,7 +1765,7 @@ suggest(struct twr_local *c, struct twr_hist *h, int kind, const unsigned char *
 	if (g_hour_n >= TWR_HOUR_MAX) {
 		if (g_mode == TWR_MODE_SUGGEST) {
 			g_mode = TWR_MODE_OBSERVE;
-			roam_log("這一小時已建議 %d 次，超過上限，自動退回觀察模式（重新啟動 tw-roamd 才會恢復）", g_hour_n);
+			roam_log("这一小时已建议 %d 次，超过上限，自动退回观察模式（重新启动 tw-roamd 才会恢复）", g_hour_n);
 		}
 		return;
 	}
@@ -1780,20 +1780,20 @@ suggest(struct twr_local *c, struct twr_hist *h, int kind, const unsigned char *
 	cand.ft = own_radio(c->band) && strchr(own_radio(c->band)->cap, 'r') && strchr(tr->cap, 'r');
 	if (g_mode == TWR_MODE_SUGGEST) {
 		if (now < g_btm_busy[bi])
-			return;		/* 另一台的建議還在等回應，下一輪再說（確認次數保留） */
+			return;		/* 另一台的建议还在等响应，下一轮再说（确认次数保留） */
 		if (twr_drv_btm_req(c->band, c->mac, &cand, 1, next_token()) == 0) {
 			real = 1;
 			g_btm_busy[bi] = now + 12;
 		} else {
-			event(0, "送 BTM 給 %s 失敗（驅動不接受）", name);
+			event(0, "送 BTM 给 %s 失败（驱动不接受）", name);
 		}
 	}
 	if (kind == K_BACK5)
-		roam_log("%s %s 在 2.4G 待了 %ld 秒，%s %d dBm → %s%s，今日第 %d 次", real ? "回5G" : "（觀察）會建議回5G",
-			 name, now - c->band_since, where, tdbm, where, real ? "" : "（沒有送出）", h->day_n + 1);
+		roam_log("%s %s 在 2.4G 待了 %ld 秒，%s %d dBm → %s%s，今日第 %d 次", real ? "回5G" : "（观察）会建议回5G",
+			 name, now - c->band_since, where, tdbm, where, real ? "" : "（没有送出）", h->day_n + 1);
 	else
-		roam_log("%s %s %s：目前 %s %d dBm → %s %d dBm（強 %d dB，第 %d 次確認）今日第 %d 次",
-			 real ? "建議" : "（觀察）會建議", name, kind_str(kind), band_str(c->band), cur, where, tdbm,
+		roam_log("%s %s %s：目前 %s %d dBm → %s %d dBm（强 %d dB，第 %d 次确认）今日第 %d 次",
+			 real ? "建议" : "（观察）会建议", name, kind_str(kind), band_str(c->band), cur, where, tdbm,
 			 tdbm - cur, h->cand_n, h->day_n + 1);
 	h->pend = 1;
 	h->pend_real = real;
@@ -1811,7 +1811,7 @@ suggest(struct twr_local *c, struct twr_hist *h, int kind, const unsigned char *
 	(void)tband;
 }
 
-/* 建議之後有沒有到目標：本機另一個頻段，或目標那台 AP 的 C 行 */
+/* 建议之后有没有到目标：本机另一个频段，或目标那台 AP 的 C 行 */
 static int
 arrived(const struct twr_hist *h, long now)
 {
@@ -1839,8 +1839,8 @@ check_result(struct twr_hist *h, long now)
 	if (!h->pend)
 		return;
 	if (arrived(h, now)) {
-		roam_log("結果 %s %ld 秒後到 %s（%s）%s", client_name(h->mac, name, sizeof(name)), now - h->pend_at,
-			 band_str(h->pend_band), kind_str(h->pend_kind), h->pend_real ? "" : "（觀察模式，裝置自己換的）");
+		roam_log("结果 %s %ld 秒后到 %s（%s）%s", client_name(h->mac, name, sizeof(name)), now - h->pend_at,
+			 band_str(h->pend_band), kind_str(h->pend_kind), h->pend_real ? "" : "（观察模式，设备自己换的）");
 		if (h->pend_real) {
 			h->ignore_n = 0;
 			h->backoff_until = 0;
@@ -1858,16 +1858,16 @@ check_result(struct twr_hist *h, long now)
 		return;
 	h->pend = 0;
 	if (!h->pend_real) {
-		/* 觀察模式：沒送出，不算不理會；10 分鐘內不再重複同樣的「會建議」 */
+		/* 观察模式：没送出，不算不理会；10 分钟内不再重复同样的「会建议」 */
 		h->backoff_until = now + 600;
 		return;
 	}
 	h->ignore_n++;
 	g_st.ign++;
 	h->backoff_until = now + (h->ignore_n == 1 ? 600 : h->ignore_n == 2 ? 3600 : 86400);
-	roam_log("結果 %s 不理會（第 %d 次）→ %s內不再建議%s", client_name(h->mac, name, sizeof(name)), h->ignore_n,
-		 h->ignore_n == 1 ? "10 分鐘" : h->ignore_n == 2 ? "1 小時" : "24 小時",
-		 h->ignore_n >= 3 ? "；這次開機期間不再建議它" : "");
+	roam_log("结果 %s 不理会（第 %d 次）→ %s内不再建议%s", client_name(h->mac, name, sizeof(name)), h->ignore_n,
+		 h->ignore_n == 1 ? "10 分钟" : h->ignore_n == 2 ? "1 小时" : "24 小时",
+		 h->ignore_n >= 3 ? "；这次开机期间不再建议它" : "");
 }
 
 static int
@@ -1876,7 +1876,7 @@ prio(int k)
 	return k == K_BACK5 ? 4 : k == K_CROSS ? 3 : k == K_TO5 ? 2 : k == K_TO24 ? 1 : 0;
 }
 
-/* 用裝置量到的數字比：回傳目標種類，target／tdbm／cur 填結果；沒有就回傳 0 */
+/* 用设备量到的数字比：回程目标种类，target／tdbm／cur 填结果；没有就回程 0 */
 static int
 compare(const struct twr_local *c, const struct twr_hist *h, unsigned char *target, int *tdbm, int *cur, long now)
 {
@@ -1886,7 +1886,7 @@ compare(const struct twr_local *c, const struct twr_hist *h, unsigned char *targ
 
 	if (!me)
 		return 0;
-	/* 目前連線的訊號：裝置量到自己這台的值優先，沒有就用 AP 聽到的 */
+	/* 目前连接的信号：设备量到自己这台的值优先，没有就用 AP 听到的 */
 	d = rep_dbm(h, me->bssid);
 	*cur = d ? d : c->ema;
 
@@ -1909,7 +1909,7 @@ compare(const struct twr_local *c, const struct twr_hist *h, unsigned char *targ
 		else if (own && c->band == 5 && r->band == 2 && *cur <= -75 && d >= *cur + 15 &&
 			 (now - h->back5_at >= 600 || *cur <= -78))
 			k = K_TO24;
-		/* 優先順序：回 5G ＞ 換 AP ＞ 2.4G→5G ＞ 5G→2.4G；同一種選裝置量到最強的 */
+		/* 优先级：回 5G ＞ 换 AP ＞ 2.4G→5G ＞ 5G→2.4G；同一种选设备量到最强的 */
 		if (k && (best_k == 0 || prio(k) > prio(best_k) || (k == best_k && d > best_d))) {
 			best_k = k;
 			best_d = d;
@@ -1920,7 +1920,7 @@ compare(const struct twr_local *c, const struct twr_hist *h, unsigned char *targ
 	return best_k;
 }
 
-/* 選這次要量的頻道：確認中的目標優先；2.4G 上連過 5G 的量 5G；其他輪流 */
+/* 选这次要量的频道：确认中的目标优先；2.4G 上连过 5G 的量 5G；其他轮流 */
 static int
 pick_channel(const struct twr_local *c, struct twr_hist *h, const struct twr_nbr *cand, int n, long now)
 {
@@ -1969,7 +1969,7 @@ decide_one(struct twr_local *c, long now)
 	if (!h)
 		return;
 	sig_note(h, c->ema);
-	h->gone_at = 0;		/* 還在（或又回來了） */
+	h->gone_at = 0;		/* 还在（或又回来了） */
 	if (h->k < 0 || h->v < 0) {
 		int kk = -1, vv = -1;
 		twr_drv_sta_caps(c->band, c->mac, &kk, &vv);
@@ -1987,7 +1987,7 @@ decide_one(struct twr_local *c, long now)
 		return;
 	}
 
-	/* 有新回報：比 */
+	/* 有新回报：比 */
 	if (h->rep_new) {
 		h->rep_new = 0;
 		k = compare(c, h, target, &tdbm, &cur, now);
@@ -2008,24 +2008,24 @@ decide_one(struct twr_local *c, long now)
 			return;
 	}
 
-	/* 問了沒回：同一個頻段連續 3 次就先不在這個頻段問；兩個頻段都這樣才當作不支援 11k
-	 * （只在這顆驅動收得到回報時才判斷）。2026-11-21 實測：Mi 10T 在 D3 的 2.4G 每次都回，
-	 * 在 5G（MT7612）問 3 次都沒回；以前整台當作不支援，回到 2.4G 後也不再問，回 5G 的建議就沒了 */
+	/* 问了没回：同一个频段连续 3 次就先不在这个频段问；两个频段都这样才当作不支持 11k
+	 * （只在这颗驱动收得到回报时才判断）。2026-11-21 实测：Mi 10T 在 D3 的 2.4G 每次都回，
+	 * 在 5G（MT7612）问 3 次都没回；以前整台当作不支持，回到 2.4G 后也不再问，回 5G 的建议就没了 */
 	if (h->ask_at && !h->ask_counted && now - h->ask_at >= 10 && h->rep_at < h->ask_at && g_caps.bcn_rep[bidx(h->ask_band)]) {
 		int ab = bidx(h->ask_band);
 		h->ask_counted = 1;
 		if (++h->k_noreply[ab] >= 3 && h->k < 0 && !h->k_dead[ab]) {
 			h->k_dead[ab] = 1;
-			event(0, "%s 在 %s 問了 3 次都沒回 Beacon Report，這個頻段先不問（另一個頻段照常）",
+			event(0, "%s 在 %s 问了 3 次都没回 Beacon Report，这个频段先不问（另一个频段照常）",
 				client_name(c->mac, name, sizeof(name)), ab ? "5G" : "2.4G");
 		}
 		if (h->k < 0 && h->k_dead[0] && h->k_dead[1]) {
 			h->k = 0;
-			event(0, "%s 兩個頻段都沒回 Beacon Report，當作不支援 11k", client_name(c->mac, name, sizeof(name)));
+			event(0, "%s 两个频段都没回 Beacon Report，当作不支持 11k", client_name(c->mac, name, sizeof(name)));
 		}
 	}
 
-	/* 備案（裝置不回 Beacon Report、驅動收不到回報）：只做回 5G，用 AP 聽到的 2.4G 訊號估 */
+	/* 备案（设备不回 Beacon Report、驱动收不到回报）：只做回 5G，用 AP 听到的 2.4G 信号估 */
 	if ((h->k == 0 || h->k_dead[bi] || !g_caps.bcn_rep[bi]) && c->band == 2 && seen5_ago(c->mac, now) >= 0 &&
 	    now - c->band_since >= 60 && !c->psm) {
 		const struct twr_radio *r5 = own_radio(5);
@@ -2045,7 +2045,7 @@ decide_one(struct twr_local *c, long now)
 		return;
 	}
 
-	/* 問（送 Beacon Request） */
+	/* 问（送 Beacon Request） */
 	if (h->k == 0 || h->k_dead[bi] || !g_caps.bcn_req[bi] || c->psm || h->ignore_n >= 3 || now < h->backoff_until)
 		return;
 	min_conn = (c->band == 2 && seen5_ago(c->mac, now) >= 0) ? 60 : 120;
@@ -2055,7 +2055,7 @@ decide_one(struct twr_local *c, long now)
 	    !(now - h->ask_at >= 60 && (!h->ask_at || abs(c->ema - h->ask_rssi) >= 6 || now - h->ask_at >= 600)))
 		return;
 	if (g_mode == TWR_MODE_SUGGEST && now < g_ask_busy[bi])
-		return;		/* 這個頻段有一個 Beacon Request 還在等，下一輪再問 */
+		return;		/* 这个频段有一个 Beacon Request 还在等，下一轮再问 */
 	{
 		int ch = pick_channel(c, h, cand, n, now);
 		if (!ch)
@@ -2069,7 +2069,7 @@ decide_one(struct twr_local *c, long now)
 			if (twr_drv_bcn_req(c->band, c->mac, ch, NULL, next_token()) == 0) {
 				g_ask_busy[bi] = now + 6;
 				g_st.ask++;
-				event(0, "問：%s 目前 %s %d dBm，量頻道 %d", client_name(c->mac, name, sizeof(name)),
+				event(0, "问：%s 目前 %s %d dBm，量频道 %d", client_name(c->mac, name, sizeof(name)),
 				      band_str(c->band), c->ema, ch);
 			}
 		}
@@ -2077,15 +2077,15 @@ decide_one(struct twr_local *c, long now)
 }
 
 /*
- * 每日自動選頻要重新啟動某個頻段前（tw-wifi-acs），先請這個頻段上支援 11v 的裝置移到本機另一個頻段，
- * 重啟時才不會斷線；之後由平常的「回 5G」把裝置請回來。只對同名（SSID 相同）的主網路有效，IoT 網路不動。
- * 驅動一次只能等一個 BTM 回覆（g_btm_busy），所以每輪送一台，最多 60 秒；做完寫 TWR_EVAC_DONE。
+ * 每日自动选频要重新启动某个频段前（tw-wifi-acs），先请这个频段上支持 11v 的设备移到本机另一个频段，
+ * 重启时才不会断线；之后由平常的「回 5G」把设备请回来。只对同名（SSID 相同）的主网络有效，IoT 网络不动。
+ * 驱动一次只能等一个 BTM 回复（g_btm_busy），所以每轮送一台，最多 60 秒；做完写 TWR_EVAC_DONE。
  */
 static int g_evac_band;
 static long g_evac_until;
 static unsigned char g_evac_sent[TWR_MAX_LOCAL][6];
 static int g_evac_n, g_evac_skip;
-/* g_evac_moved：請回 5G 的名單（宣告在 on_entry 前面） */
+/* g_evac_moved：请回 5G 的名单（声明在 on_entry 前面） */
 
 static void
 evacuate_step(long now)
@@ -2110,7 +2110,7 @@ evacuate_step(long now)
 		g_evac_band = band;
 		g_evac_until = now + 60;
 		g_evac_n = g_evac_skip = 0;
-		/* 同一輪 5G 掃描時掉到 2.4G 的已經在名單裡，保留（之後一起請回 5G） */
+		/* 同一轮 5G 扫描时掉到 2.4G 的已经在名单里，保留（之后一起请回 5G） */
 		if (!(band == 5 && g_evac_moved_band == 5 && now - g_scan5_at <= 600))
 			g_evac_moved_n = 0;
 		g_evac_moved_band = band;
@@ -2131,8 +2131,8 @@ evacuate_step(long now)
 				continue;
 			h = hist_find(c->mac, 0, now);
 			if (h && h->v == 0)
-				continue;		/* 確定不支援 11v：換頻道時會斷線幾秒，之後自己連回來 */
-			/* 不知道（-1）也送：MT7612 的驅動不回報裝置能力；BTM 只是建議，不支援的裝置會忽略 */
+				continue;		/* 确定不支持 11v：换频道时会断线几秒，之后自己连回来 */
+			/* 不知道（-1）也送：MT7612 的驱动不回报设备能力；BTM 只是建议，不支持的设备会忽略 */
 			left++;
 			if (now < g_btm_busy[bidx(g_evac_band)] || g_evac_n >= TWR_MAX_LOCAL)
 				continue;
@@ -2152,7 +2152,7 @@ evacuate_step(long now)
 				memcpy(g_evac_sent[g_evac_n++], c->mac, 6);
 				memcpy(g_evac_moved[g_evac_moved_n++], c->mac, 6);
 				left--;
-				roam_log("每日選頻：%s 要換頻道或重新啟動，請 %s 先移到 %s", band_str(g_evac_band), name, band_str(to->band));
+				roam_log("每日选频：%s 要换频道或重新启动，请 %s 先移到 %s", band_str(g_evac_band), name, band_str(to->band));
 			} else {
 				memcpy(g_evac_sent[g_evac_n++], c->mac, 6);
 				g_evac_skip++;
@@ -2160,9 +2160,9 @@ evacuate_step(long now)
 			}
 		}
 		if (left > 0)
-			return;		/* 還有裝置要送，下一輪再送 */
+			return;		/* 还有设备要送，下一轮再送 */
 	}
-	/* 做完、逾時，或兩個頻段不同名、驅動不能送：都算結束 */
+	/* 做完、逾时，或两个频段不同名、驱动不能送：都算结束 */
 	if ((fp = fopen(TWR_EVAC_DONE, "w"))) {
 		fprintf(fp, "done %d %d %d\n", g_evac_n - g_evac_skip, g_evac_skip, left);
 		fclose(fp);
@@ -2171,10 +2171,10 @@ evacuate_step(long now)
 }
 
 /*
- * 每日自動選頻把 5G 換好頻道（或重新啟動完）後（tw-wifi-acs 寫 TWR_RETURN_REQ），把剛才 evacuate_step 請到 2.4G
- * 的裝置請回 5G。平常的「回 5G」只在建議模式做，觀察模式（出廠預設）下被請走的裝置會一直留在 2.4G
- * （2026-12-01 D3：每天 04:01 之後手機、電腦都停在 2.4G）。不論模式都做，因為是我們自己請走的；
- * 只送給還在 2.4G 的，最多 90 秒，每台只送一次；裝置不理會也不再追。
+ * 每日自动选频把 5G 换好频道（或重新启动完）后（tw-wifi-acs 写 TWR_RETURN_REQ），把刚才 evacuate_step 请到 2.4G
+ * 的设备请回 5G。平常的「回 5G」只在建议模式做，观察模式（出厂默认）下被请走的设备会一直留在 2.4G
+ * （2026-12-01 D3：每天 04:01 之后手机、电脑都停在 2.4G）。不论模式都做，因为是我们自己请走的；
+ * 只送给还在 2.4G 的，最多 90 秒，每台只送一次；设备不理会也不再追。
  */
 static int g_ret_on;
 static long g_ret_until;
@@ -2202,7 +2202,7 @@ return_step(long now)
 		g_ret_on = 1;
 		g_ret_until = now + 90;
 		memset(g_ret_done, 0, sizeof(g_ret_done));
-		update_radios();	/* 5G 剛換頻道，建議裡要帶新的頻道 */
+		update_radios();	/* 5G 刚换频道，建议里要带新的频道 */
 	}
 	r2 = own_radio(2);
 	r5 = own_radio(5);
@@ -2213,7 +2213,7 @@ return_step(long now)
 				continue;
 			c = local_find(g_evac_moved[i], 0);
 			if (!c || !c->used || c->band != 2) {
-				g_ret_done[i] = 1;	/* 已經回 5G、或已經離開 */
+				g_ret_done[i] = 1;	/* 已经回 5G、或已经离开 */
 				continue;
 			}
 			left++;
@@ -2229,7 +2229,7 @@ return_step(long now)
 			client_name(c->mac, name, sizeof(name));
 			if (twr_drv_btm_req(2, c->mac, &cand, 1, next_token()) == 0) {
 				g_btm_busy[bidx(2)] = now + 6;
-				roam_log("每日選頻：5G 換好頻道了（%d），請 %s 回 5G", r5->ch, name);
+				roam_log("每日选频：5G 换好频道了（%d），请 %s 回 5G", r5->ch, name);
 			}
 			g_ret_done[i] = 1;
 			left--;
@@ -2251,7 +2251,7 @@ decide_all(long now)
 	for (i = 0; i < TWR_MAX_LOCAL; i++)
 		if (g_local[i].used)
 			decide_one(&g_local[i], now);
-	/* 離開這台的裝置也要看建議結果（換到別台 AP 的情況）；離開 20 秒後確認是斷線還是漫遊 */
+	/* 离开这台的设备也要看建议结果（换到别台 AP 的情况）；离开 20 秒后确认是断线还是漫游 */
 	for (i = 0; i < TWR_MAX_HIST; i++) {
 		if (!g_hist[i].used)
 			continue;
@@ -2261,7 +2261,7 @@ decide_all(long now)
 	}
 }
 
-/* 11k 鄰居清單：有變動才送給驅動（建議模式才做） */
+/* 11k 邻居清单：有变动才送给驱动（建议模式才做） */
 static void
 feed_neighbors(long now)
 {
@@ -2282,7 +2282,7 @@ feed_neighbors(long now)
 			continue;
 		if (twr_drv_set_nbr(g_radio[i].band, list, n) == 0) {
 			last_sum[bi] = sum;
-			event(0, "%s 的鄰居清單更新：%d 個", band_str(g_radio[i].band), n);
+			event(0, "%s 的邻居清单更新：%d 个", band_str(g_radio[i].band), n);
 		}
 	}
 }
@@ -2300,7 +2300,7 @@ drv_events(long now)
 	}
 }
 
-/* ---------- 狀態檔 ---------- */
+/* ---------- 状态档 ---------- */
 
 #ifndef TWR_TEST
 #define TWR_NEIGHBORS_FILE	"/tmp/tw-roamd.neighbors"
@@ -2313,12 +2313,12 @@ radio_line(FILE *fp, const char *indent, const struct twr_radio *r)
 {
 	char m[18];
 	mac2str(r->bssid, m);
-	fprintf(fp, "%s%-4s %s  頻道 %3d  %3d MHz  %2d 台  SSID %08x  能力 %s\n",
+	fprintf(fp, "%s%-4s %s  频道 %3d  %3d MHz  %2d 台  SSID %08x  能力 %s\n",
 		indent, band_str(r->band), m, r->ch, r->bw, r->ncli, r->ssid_hash, r->cap);
 }
 
-/* 11k 鄰居清單（docs/ROAM-COOP.md 第 5 節）：每個自己的頻段，列出同一個 SSID 的其他頻段與別台 AP。
- * 格式：<這台的頻段> <候選 BSSID> <頻道> <候選頻段> <頻寬> <來源>；之後由驅動的鄰居報告使用 */
+/* 11k 邻居清单（docs/ROAM-COOP.md 第 5 节）：每个自己的频段，列出同一个 SSID 的其他频段与别台 AP。
+ * 格式：<这台的频段> <候选 BSSID> <频道> <候选频段> <带宽> <来源>；之后由驱动的邻居报告使用 */
 static void
 write_neighbors(long now)
 {
@@ -2334,7 +2334,7 @@ write_neighbors(long now)
 			if (j == i || g_radio[j].ssid_hash != me->ssid_hash)
 				continue;
 			mac2str(g_radio[j].bssid, m);
-			fprintf(fp, "%d %s %d %d %d 本機\n", me->band, m, g_radio[j].ch, g_radio[j].band, g_radio[j].bw);
+			fprintf(fp, "%d %s %d %d %d 本机\n", me->band, m, g_radio[j].ch, g_radio[j].band, g_radio[j].bw);
 		}
 		for (j = 0; j < TWR_MAX_PEERS; j++) {
 			const struct twr_peer *p = &g_peer[j];
@@ -2353,7 +2353,7 @@ write_neighbors(long now)
 	rename(TWR_NEIGHBORS_FILE ".tmp", TWR_NEIGHBORS_FILE);
 }
 
-/* 裝置清單（AP 拓樸圖點開看的） */
+/* 设备清单（AP 拓扑图点开看的） */
 static void
 json_dev(FILE *fp, int *first, const unsigned char *mac, int band, int rssi)
 {
@@ -2367,7 +2367,7 @@ json_dev(FILE *fp, int *first, const unsigned char *mac, int band, int rssi)
 	*first = 0;
 }
 
-/* 一台 AP 的角色與接回方式。parent＝接到哪一台（Wi-Fi 用 BSSID 對照得出來；有線看不出來，不寫） */
+/* 一台 AP 的角色与接回方式。parent＝接到哪一台（Wi-Fi 用 BSSID 对照得出来；有线看不出来，不写） */
 static void
 json_info(FILE *fp, const unsigned char *node, const struct twr_info *v, const struct twr_radio *r, int nr, long failover)
 {
@@ -2427,7 +2427,7 @@ json_info(FILE *fp, const unsigned char *node, const struct twr_info *v, const s
 	}
 }
 
-/* 漫遊頁的資料（/tw_api.asp?q=roam，欄位見 docs/HANDOFF-UI.md 第 6 節） */
+/* 漫游页的数据（/tw_api.asp?q=roam，字段见 docs/HANDOFF-UI.md 第 6 节） */
 static void
 write_json(long now)
 {
@@ -2461,7 +2461,7 @@ write_json(long now)
 	if (g_info.inet >= 0)
 		fprintf(fp, "\"internet\":%s,", g_info.inet ? "true" : "false");
 	tw_sync_json(fp, now);
-	/* AP 清單：這台在最前面 */
+	/* AP 清单：这台在最前面 */
 	fprintf(fp, ",\"aps\":[{\"name\":");
 	json_str(fp, g_name);
 	fprintf(fp, ",\"model\":\"%s\",\"ip\":\"%s\",\"online\":true,\"self\":true,\"clients_24\":%d,\"clients_5\":%d,\"steer_capable\":%s,\"ft\":%s",
@@ -2521,27 +2521,27 @@ write_json(long now)
 		first = 0;
 	}
 
-	/* 建議（設定面的提醒） */
+	/* 建议（设置面的提醒） */
 	fprintf(fp, "],\"advice\":[");
 	first = 1;
 	if (r2 && r5 && r2->ssid_hash != r5->ssid_hash) {
-		fprintf(fp, "{\"level\":\"warn\",\"title\":\"2.4G 和 5G 的名稱不一樣\",\"detail\":\"頻段引導與「回 5G」只對同名同密碼的網路有效；名稱不同時手機會把建議當成換網路而不理會。\"}");
+		fprintf(fp, "{\"level\":\"warn\",\"title\":\"2.4G 和 5G 的名称不一样\",\"detail\":\"频段引导与「回 5G」只对同名同密码的网络有效；名称不同时手机会把建议当成换网络而不理会。\"}");
 		first = 0;
 	}
 	if (g_mode_cfg != TWR_MODE_SUGGEST && (g_caps.btm[0] || g_caps.btm[1])) {
-		fprintf(fp, "%s{\"level\":\"info\",\"title\":\"可以改成建議模式\",\"detail\":\"這台的驅動能用 11k 請手機量附近的 AP、用 11v 建議它換過去（不會踢人）。目前是觀察模式，只記錄。\"}", first ? "" : ",");
+		fprintf(fp, "%s{\"level\":\"info\",\"title\":\"可以改成建议模式\",\"detail\":\"这台的驱动能用 11k 请手机量附近的 AP、用 11v 建议它换过去（不会踢人）。目前是观察模式，只记录。\"}", first ? "" : ",");
 		first = 0;
 	}
 	if (g_mode != g_mode_cfg) {
-		fprintf(fp, "%s{\"level\":\"warn\",\"title\":\"已自動退回觀察模式\",\"detail\":\"這一小時建議次數超過 %d 次；重新啟動 tw-roamd（或改一次模式）才會恢復。\"}", first ? "" : ",", TWR_HOUR_MAX);
+		fprintf(fp, "%s{\"level\":\"warn\",\"title\":\"已自动退回观察模式\",\"detail\":\"这一小时建议次数超过 %d 次；重新启动 tw-roamd（或改一次模式）才会恢复。\"}", first ? "" : ",", TWR_HOUR_MAX);
 		first = 0;
 	}
 	if (peers && !((r2 && strchr(r2->cap, 'r')) || (r5 && strchr(r5->cap, 'r')))) {
-		fprintf(fp, "%s{\"level\":\"info\",\"title\":\"家裡有 %d 台 AP，快速漫遊（802.11r）沒開\",\"detail\":\"開啟後換 AP 時省掉重新驗證；連不上的舊裝置請改連 IoT 網路。\"}", first ? "" : ",", peers + 1);
+		fprintf(fp, "%s{\"level\":\"info\",\"title\":\"家里有 %d 台 AP，快速漫游（802.11r）没开\",\"detail\":\"打开后换 AP 时省掉重新验证；连不上的旧设备请改连 IoT 网络。\"}", first ? "" : ",", peers + 1);
 		first = 0;
 	}
 
-	/* 連在這台的裝置與決定狀態 */
+	/* 连在这台的设备与决定状态 */
 	fprintf(fp, "],\"clients\":[");
 	for (i = 0, first = 1; i < TWR_MAX_LOCAL; i++) {
 		struct twr_local *c = &g_local[i];
@@ -2565,8 +2565,8 @@ write_json(long now)
 	rename(TWR_JSON_FILE ".tmp", TWR_JSON_FILE);
 }
 
-/* 裝置頁的資料：每台一行「MAC JSON」（/tw_api.asp?q=device&mac= 找到那一行就原樣送出）。
- * 欄位：signal{step,start,values[96]}（沒有資料的格子是 null）、disconnects[{ts,reason}]、roams[{ts,from,to,rssi_from,rssi_to}] */
+/* 设备页的数据：每台一行「MAC JSON」（/tw_api.asp?q=device&mac= 找到那一行就原样送出）。
+ * 字段：signal{step,start,values[96]}（没有数据的格子是 null）、disconnects[{ts,reason}]、roams[{ts,from,to,rssi_from,rssi_to}] */
 static void
 write_devices(void)
 {
@@ -2609,7 +2609,7 @@ write_devices(void)
 			json_str(fp, h->roam[j].to);
 			fprintf(fp, ",\"rssi_from\":%d,\"rssi_to\":%d}", h->roam[j].rf, h->roam[j].rt);
 		}
-		/* 改善建議：最近 2 小時的平均訊號、今天斷線次數、2.4G 上的 5G 裝置 */
+		/* 改善建议：最近 2 小时的平均信号、今天断线次数、2.4G 上的 5G 设备 */
 		fprintf(fp, "],\"advice\":[");
 		{
 			int sum = 0, cnt = 0, today = 0, first = 1, k;
@@ -2629,18 +2629,18 @@ write_devices(void)
 				if (wall - h->disc[j].ts < 86400)
 					today++;
 			if (cnt >= 2 && sum / cnt <= -75) {
-				fprintf(fp, "{\"title\":\"訊號偏弱（最近 2 小時平均 %d dBm）\",\"detail\":\"%s\",\"action\":\"看 Wi-Fi 設定\",\"href\":\"tw_wifi.asp#roam\"}",
-					sum / cnt, g_peer_count(mono_sec()) ? "家裡有其他 AP：可以把漫遊中控改成建議模式，支援 11v 的裝置會被建議換到比較近的 AP。" :
-					"把路由器放高、放在比較中間的位置，或在訊號弱的地方加一台 padavan-tw AP（同名同密碼）。");
+				fprintf(fp, "{\"title\":\"信号偏弱（最近 2 小时平均 %d dBm）\",\"detail\":\"%s\",\"action\":\"看 Wi-Fi 设置\",\"href\":\"tw_wifi.asp#roam\"}",
+					sum / cnt, g_peer_count(mono_sec()) ? "家里有其他 AP：可以把漫游中控改成建议模式，支持 11v 的设备会被建议换到比较近的 AP。" :
+					"把路由器放高、放在比较中间的位置，或在信号弱的地方加一台 padavan-tw AP（同名同密码）。");
 				first = 0;
 			}
 			if (today >= 3) {
-				fprintf(fp, "%s{\"title\":\"今天斷線 %d 次\",\"detail\":\"常在訊號弱的地方斷線時，先改善訊號；舊裝置看到 802.11r 連不上時，請改連 IoT 網路。\",\"action\":\"看 Wi-Fi 設定\",\"href\":\"tw_wifi.asp\"}",
+				fprintf(fp, "%s{\"title\":\"今天断线 %d 次\",\"detail\":\"常在信号弱的地方断线时，先改善信号；旧设备看到 802.11r 连不上时，请改连 IoT 网络。\",\"action\":\"看 Wi-Fi 设置\",\"href\":\"tw_wifi.asp\"}",
 					first ? "" : ",", today);
 				first = 0;
 			}
 			if (c && !c->missing && !c->guest && c->band == 2 && seen5_ago(h->mac, mono_sec()) >= 0 && c->ema >= -55) {
-				fprintf(fp, "%s{\"title\":\"可以用 5G\",\"detail\":\"這台裝置連過 5G，現在在 2.4G 而且訊號很好（%d dBm）；5G 通常快很多。建議模式會自動建議它回 5G。\",\"action\":\"看漫遊設定\",\"href\":\"tw_wifi.asp#roam\"}",
+				fprintf(fp, "%s{\"title\":\"可以用 5G\",\"detail\":\"这台设备连过 5G，现在在 2.4G 而且信号很好（%d dBm）；5G 通常快很多。建议模式会自动建议它回 5G。\",\"action\":\"看漫游设置\",\"href\":\"tw_wifi.asp#roam\"}",
 					first ? "" : ",", c->ema);
 				first = 0;
 			}
@@ -2662,55 +2662,55 @@ write_status(long now)
 	if (!fp)
 		return;
 	mac2str(g_node, m);
-	fprintf(fp, "這台 AP：%s（%s，%s）\n", g_name, g_ip, m);
+	fprintf(fp, "这台 AP：%s（%s，%s）\n", g_name, g_ip, m);
 	if (g_mode == TWR_MODE_SUGGEST)
-		fprintf(fp, "建議模式：用 11k 問裝置、11v 建議換 AP／頻段，永遠不踢人\n");
+		fprintf(fp, "建议模式：用 11k 问设备、11v 建议换 AP／频段，永远不踢人\n");
 	else if (g_mode_cfg == TWR_MODE_SUGGEST)
-		fprintf(fp, "觀察模式（設定是建議模式，但%s）\n", (g_caps.btm[0] || g_caps.btm[1]) ? "這一小時建議次數超過上限，已自動退回" : "驅動還不能送 11v 建議");
+		fprintf(fp, "观察模式（设置是建议模式，但%s）\n", (g_caps.btm[0] || g_caps.btm[1]) ? "这一小时建议次数超过上限，已自动退回" : "驱动还不能送 11v 建议");
 	else
-		fprintf(fp, "觀察模式：只記錄，不引導裝置。弱訊號門檻 %d dBm\n", g_weak_dbm);
-	fprintf(fp, "驅動：%s｜2.4G 問 %s 回報 %s 建議 %s 鄰居清單 %s｜5G 問 %s 回報 %s 建議 %s 鄰居清單 %s\n", g_caps.name,
-		g_caps.bcn_req[0] ? "✓" : "✗", g_caps.bcn_rep[0] ? "✓" : "✗", g_caps.btm[0] ? "✓" : "✗", g_caps.nbr[0] ? "✓" : g_caps.btm[0] ? "驅動自動" : "✗",
-		g_caps.bcn_req[1] ? "✓" : "✗", g_caps.bcn_rep[1] ? "✓" : "✗", g_caps.btm[1] ? "✓" : "✗", g_caps.nbr[1] ? "✓" : g_caps.btm[1] ? "驅動自動" : "✗");
-	fprintf(fp, "開機以來：問 %d 次、收到回報 %d 筆、建議 %d 次、換過去 %d 次（回 5G %d 次）、不理會 %d 次、拒絕 %d 次；這一小時建議 %d／%d 次\n",
+		fprintf(fp, "观察模式：只记录，不引导设备。弱信号门槛 %d dBm\n", g_weak_dbm);
+	fprintf(fp, "驱动：%s｜2.4G 问 %s 回报 %s 建议 %s 邻居清单 %s｜5G 问 %s 回报 %s 建议 %s 邻居清单 %s\n", g_caps.name,
+		g_caps.bcn_req[0] ? "✓" : "✗", g_caps.bcn_rep[0] ? "✓" : "✗", g_caps.btm[0] ? "✓" : "✗", g_caps.nbr[0] ? "✓" : g_caps.btm[0] ? "驱动自动" : "✗",
+		g_caps.bcn_req[1] ? "✓" : "✗", g_caps.bcn_rep[1] ? "✓" : "✗", g_caps.btm[1] ? "✓" : "✗", g_caps.nbr[1] ? "✓" : g_caps.btm[1] ? "驱动自动" : "✗");
+	fprintf(fp, "开机以来：问 %d 次、收到回报 %d 次、建议 %d 次、换过去 %d 次（回 5G %d 次）、不理会 %d 次、拒绝 %d 次；这一小时建议 %d／%d 次\n",
 		g_st.ask, g_st.rep, g_st.sug, g_st.ok, g_st.back5, g_st.ign, g_st.rej, g_hour_n, TWR_HOUR_MAX);
 	for (i = 0; i < g_nradio; i++)
 		radio_line(fp, "  ", &g_radio[i]);
 	fprintf(fp, "\n");
-	fprintf(fp, "連在這台的裝置：\n");
+	fprintf(fp, "连在这台的设备：\n");
 	for (i = 0; i < TWR_MAX_LOCAL; i++) {
 		struct twr_local *c = &g_local[i];
 		if (!c->used || c->missing)
 			continue;
 		n++;
-		fprintf(fp, "  %-40s %-4s%s  %4d dBm  已連線 %u 秒%s%s%s",
+		fprintf(fp, "  %-40s %-4s%s  %4d dBm  已连接 %u 秒%s%s%s",
 			client_name(c->mac, name, sizeof(name)), band_str(c->band), c->guest ? "（IoT）" : "",
-			c->ema, c->conn, c->psm ? "  省電中" : "", c->weak_since ? "  ⚠ 訊號弱" : "",
-			(c->band == 2 && seen5_ago(c->mac, now) >= 0) ? "  24 小時內連過 5G" : "");
+			c->ema, c->conn, c->psm ? "  省电中" : "", c->weak_since ? "  ⚠ 信号弱" : "",
+			(c->band == 2 && seen5_ago(c->mac, now) >= 0) ? "  24 小时内连过 5G" : "");
 		{
 			struct twr_hist *h = hist_find(c->mac, 0, now);
 			if (h && !c->guest)
 				fprintf(fp, "  11k %s 11v %s%s", h->k > 0 ? "✓" : h->k == 0 ? "✗" : "?", h->v > 0 ? "✓" : h->v == 0 ? "✗" : "?",
-					h->pend ? "  等建議結果" : h->ignore_n >= 3 ? "  不再建議" : now < h->backoff_until ? "  退避中" : "");
+					h->pend ? "  等建议结果" : h->ignore_n >= 3 ? "  不再建议" : now < h->backoff_until ? "  退避中" : "");
 			if (h && !c->guest && h->k != 0 && (h->k_dead[0] || h->k_dead[1]))
-				fprintf(fp, "（%s不回）", h->k_dead[0] ? (h->k_dead[1] ? "兩邊都" : "2.4G ") : "5G ");
+				fprintf(fp, "（%s不回）", h->k_dead[0] ? (h->k_dead[1] ? "两边都" : "2.4G ") : "5G ");
 			if (h && h->n_sug)
-				fprintf(fp, "  建議 %d 次、換過去 %d 次", h->n_sug, h->n_ok);
+				fprintf(fp, "  建议 %d 次、换过去 %d 次", h->n_sug, h->n_ok);
 		}
 		fprintf(fp, "\n");
 	}
 	if (!n)
-		fprintf(fp, "  （無）\n");
+		fprintf(fp, "  （无）\n");
 
-	fprintf(fp, "\n區網內的其他 AP：\n");
+	fprintf(fp, "\n局域网内的其他 AP：\n");
 	n = 0;
 	for (i = 0; i < TWR_MAX_PEERS; i++) {
 		struct twr_peer *p = &g_peer[i];
 		if (!p->used || now - p->last_seen > TWR_PEER_EXPIRE)
 			continue;
 		n++;
-		fprintf(fp, "  %s（%s）2.4G 頻道 %d、5G 頻道 %d，%d 台裝置%s\n", p->name, p->ip, p->ch2, p->ch5, p->ncli,
-			p->ver < 2 ? "（舊版，沒有頻段資料）" : "");
+		fprintf(fp, "  %s（%s）2.4G 频道 %d、5G 频道 %d，%d 台设备%s\n", p->name, p->ip, p->ch2, p->ch5, p->ncli,
+			p->ver < 2 ? "（旧版，没有频段数据）" : "");
 		for (j = 0; j < p->nradio; j++)
 			radio_line(fp, "    ", &p->radio[j]);
 		for (j = 0; j < p->ncli; j++)
@@ -2718,13 +2718,13 @@ write_status(long now)
 				client_name(p->cli[j].mac, name, sizeof(name)), band_str(p->cli[j].band), p->cli[j].rssi);
 	}
 	if (!n)
-		fprintf(fp, "  （沒有找到；其他 AP 也要是 padavan-tw 並開啟漫遊中控）\n");
+		fprintf(fp, "  （没有找到；其他 AP 也要是 padavan-tw 并打开漫游中控）\n");
 
 	n = 0;
 	for (i = 0; i < TWR_SEEN5_MAX; i++)
 		if (g_seen5[i].at && now - g_seen5[i].at <= TWR_SEEN5_KEEP)
 			n++;
-	fprintf(fp, "\n最近 24 小時連過 5G 的裝置：%d 台\n", n);
+	fprintf(fp, "\n最近 24 小时连过 5G 的设备：%d 台\n", n);
 	fclose(fp);
 	rename(TWR_STATUS_FILE ".tmp", TWR_STATUS_FILE);
 	write_neighbors(now);
@@ -2738,9 +2738,9 @@ write_status(long now)
 	}
 }
 
-/* ---------- 主程式 ---------- */
+/* ---------- 主程序 ---------- */
 
-/* tw_sync.c 的訊息記到同一份事件 */
+/* tw_sync.c 的消息记到同一份事件 */
 void
 twr_note(const char *msg)
 {
@@ -2772,7 +2772,7 @@ cat_file(const char *path)
 }
 
 #ifndef TWR_TEST
-/* 有沒有別的常駐 tw-roamd（命令列只有程式名稱的；tw-roamd status 不算） */
+/* 有没有别的常驻 tw-roamd（命令行只有程序名称的；tw-roamd status 不算） */
 static int
 other_instance(void)
 {
@@ -2825,14 +2825,14 @@ tw_roamd_main(int argc, char **argv)
 		return 0;
 	}
 	if (argc > 1) {
-		fprintf(stderr, "用法：tw-roamd status（看狀態）；常駐程式由 watchdog 依 tw_roam_enable 啟動\n");
+		fprintf(stderr, "用法：tw-roamd status（看状态）；常驻程序由 watchdog 依 tw_roam_enable 启动\n");
 		return 1;
 	}
 #ifndef TWR_TEST
-	/* 2026-11-22 實機：直接打 tw-roamd（或打錯參數）以前會多開一個，兩個搶著寫狀態檔、重複送 11k 請求，
-	 * 多開的那個結束時還把 pid 檔刪掉 */
+	/* 2026-11-22 实机：直接打 tw-roamd（或打错参数）以前会多开一个，两个抢着写状态档、重复送 11k 请求，
+	 * 多开的那个结束时还把 pid 档删掉 */
 	if (other_instance()) {
-		fprintf(stderr, "tw-roamd 已經在執行；看狀態用 tw-roamd status\n");
+		fprintf(stderr, "tw-roamd 已经在运行；看状态用 tw-roamd status\n");
 		return 0;
 	}
 #endif
@@ -2841,11 +2841,11 @@ tw_roamd_main(int argc, char **argv)
 	if (getenv("TWR_NODE")) str2mac(getenv("TWR_NODE"), g_node); else
 #endif
 	if (read_br_mac(g_node) != 0) {
-		fprintf(stderr, "tw-roamd：讀不到 %s 的 MAC\n", IFNAME_BR);
+		fprintf(stderr, "tw-roamd：读不到 %s 的 MAC\n", IFNAME_BR);
 		return 1;
 	}
 	br_addr(g_ip, g_bcast);
-	/* 名稱：「多台 AP」頁取的名字（可用中文）優先；computer_name 會拿去當主機名稱，只能用英文 */
+	/* 名称：「多台 AP」页取的名字（可用中文）优先；computer_name 会拿去当主机名称，只能用英文 */
 	load_name();
 	i = nvram_get_int("tw_roam_weak");
 	if (i <= -50 && i >= -95)
@@ -2871,10 +2871,10 @@ tw_roamd_main(int argc, char **argv)
 	g_mode = g_mode_cfg;
 	if (g_mode == TWR_MODE_SUGGEST && !g_caps.btm[0] && !g_caps.btm[1]) {
 		g_mode = TWR_MODE_OBSERVE;
-		event(1, "這台的驅動（%s）還不能送 11v 建議，先用觀察模式", g_caps.name);
+		event(1, "这台的驱动（%s）还不能送 11v 建议，先用观察模式", g_caps.name);
 	}
 	g_hour_start = mono_sec();
-	event(0, "漫遊中控（%s模式）啟動：%s %s；驅動 %s", g_mode == TWR_MODE_SUGGEST ? "建議" : "觀察", g_name, g_ip, g_caps.name);
+	event(0, "漫游中控（%s模式）启动：%s %s；驱动 %s", g_mode == TWR_MODE_SUGGEST ? "建议" : "观察", g_name, g_ip, g_caps.name);
 
 	while (!g_stop) {
 		struct pollfd pfd[2] = { { s, POLLIN, 0 }, { twr_drv_event_fd(), POLLIN, 0 } };
@@ -2904,7 +2904,7 @@ tw_roamd_main(int argc, char **argv)
 
 			br_addr(ip, bc);
 			if (ip[0] && strcmp(ip, g_ip) != 0) {
-				event(0, "這台的位址換成 %s", ip);
+				event(0, "这台的地址换成 %s", ip);
 				snprintf(g_ip, sizeof(g_ip), "%s", ip);
 				close(s);
 				s = make_socket();
@@ -2925,7 +2925,7 @@ tw_roamd_main(int argc, char **argv)
 		}
 		if (s < 0) {
 			sleep(1);
-			s = make_socket();	/* br0 還沒有位址時稍後再試 */
+			s = make_socket();	/* br0 还没有地址时稍后再试 */
 			continue;
 		}
 		if (poll(pfd, pfd[1].fd >= 0 ? 2 : 1, 1000) > 0) {

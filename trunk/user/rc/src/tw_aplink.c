@@ -1,20 +1,20 @@
 /*
- * padavan-tw：AP 模式的無線中繼防迴圈
+ * padavan-tw：AP 模式的无线中继防循环
  *
- * 問題：AP 模式把有線（LAN＋WAN）全部放進 br0，無線中繼（ApCli）原本也一定放進 br0，而且 AP 模式不開 STP。
- *   先設過中繼、再切到 AP 模式並接上網路線時，有線和中繼常常是同一台上層路由器，
- *   廣播封包會一直繞（二層迴圈），裝置拿不到 IP、一直重連（2026-11-16 恩山 thread-8483322）。
+ * 问题：AP 模式把有线（LAN＋WAN）全部放进 br0，无线中继（ApCli）原本也一定放进 br0，而且 AP 模式不开 STP。
+ *   先设过中继、再切到 AP 模式并接上网线时，有线和中继常常是同一台上层路由器，
+ *   广播数据包会一直绕（二层循环），设备拿不到 IP、一直重连（2026-11-16 恩山 thread-8483322）。
  *
- * 做法：AP 模式下 ApCli 先不放進 br0，watchdog 約每 10 秒檢查一次：
- *   - 從有線埠送 3 個小廣播封包（EtherType 0x88B5，IEEE 保留給自訂用途），在 ApCli 上聽 0.7 秒。
- *     收得到 → 有線和中繼是同一個網路 → 不放進 br0（已經放了就拿掉）；
- *     連續 2 次收不到 → 是不同的網路，或根本沒接有線上層（無線橋接的正常用法）→ 放進 br0。
- *   - 2.4G 與 5G 都開中繼、連到同一台上層也會成環：5G 優先，2.4G 收到 5G 送的探測就不放。
- * 不用 STP：上層可能不轉送 BPDU（本韌體的 Wi-Fi 介面預設就擋，見 tw_wifibpdu.c），看不到迴圈。
+ * 做法：AP 模式下 ApCli 先不放进 br0，watchdog 约每 10 秒检查一次：
+ *   - 从有线端口送 3 个小广播数据包（EtherType 0x88B5，IEEE 保留给自定义用途），在 ApCli 上听 0.7 秒。
+ *     收得到 → 有线和中继是同一个网络 → 不放进 br0（已经放了就拿掉）；
+ *     连续 2 次收不到 → 是不同的网络，或根本没接有在线层（无线桥接的正常用法）→ 放进 br0。
+ *   - 2.4G 与 5G 都开中继、连到同一台上层也会成环：5G 优先，2.4G 收到 5G 送的探测就不放。
+ * 不用 STP：上层可能不转送 BPDU（本固件的 Wi-Fi 接口默认就挡，见 tw_wifibpdu.c），看不到循环。
  *
- * nvram tw_apcli_guard：0＝關閉（照原本，一律放進 br0）；其他或空白＝開啟（預設）
- * nvram tw_uplink：both＝有線為主、Wi-Fi 備援；wire＝只用有線；wifi＝只用 Wi-Fi（空白＝沒用新頁面設定過）
- * nvram tw_apcli_loop（暫存，給後台看）：bit0＝2.4G、bit1＝5G 因為會成環而沒放進 br0
+ * nvram tw_apcli_guard：0＝关闭（照原本，一律放进 br0）；其他或空白＝打开（默认）
+ * nvram tw_uplink：both＝有线为主、Wi-Fi 备用；wire＝只用有线；wifi＝只用 Wi-Fi（空白＝没用新页面设置过）
+ * nvram tw_apcli_loop（暂存，给后台看）：bit0＝2.4G、bit1＝5G 因为会成环而没放进 br0
  */
 
 #include <stdio.h>
@@ -41,15 +41,15 @@
 #endif
 
 #define TWA_ETHERTYPE	0x88B5
-#define TWA_MAGIC	"TWLOOP1"	/* 含結尾 0 共 8 bytes */
+#define TWA_MAGIC	"TWLOOP1"	/* 含结尾 0 共 8 bytes */
 #define TWA_FRAME_LEN	60
 #define TWA_SENDS	3
 #define TWA_GAP_MS	150
 #define TWA_LISTEN_MS	700
-#define TWA_CLEAN_NEED	2	/* 連續幾次收不到才放進 br0 */
+#define TWA_CLEAN_NEED	2	/* 连续几次收不到才放进 br0 */
 #define TWA_MAX_TX	8
 
-/* 探測封包 14 之後：magic[8]、id[8]、寄件介面編號 1 byte（0xff＝有線，其他＝ApCli 順位） */
+/* 探测数据包 14 之后：magic[8]、id[8]、寄件接口编号 1 byte（0xff＝有线，其他＝ApCli 顺位） */
 #define TWA_OFF_ID	(14 + 8)
 #define TWA_OFF_SRC	(14 + 16)
 #define TWA_SRC_WIRED	0xff
@@ -77,11 +77,11 @@ twa_init_id(void)
 	}
 	if (fp)
 		fclose(fp);
-	twa_id[0] |= 1;		/* 不會是全 0，全 0 當作還沒產生 */
+	twa_id[0] |= 1;		/* 不会是全 0，全 0 当作还没产生 */
 }
 
-/* 綁在介面上的原始 socket。rx：只收探測封包（BPF 在核心先濾掉其他封包）。
- * 要用 ETH_P_ALL：介面在 br0 裡時，封包在橋接之前只會交給 ETH_P_ALL 的監聽者 */
+/* 绑在接口上的原始 socket。rx：只收探测数据包（BPF 在内核先滤掉其他数据包）。
+ * 要用 ETH_P_ALL：接口在 br0 里时，数据包在桥接之前只会交给 ETH_P_ALL 的监听者 */
 static int
 twa_open(const char *ifname, int rx, unsigned char *mac)
 {
@@ -96,7 +96,7 @@ twa_open(const char *ifname, int rx, unsigned char *mac)
 	struct ifreq ifr;
 	int fd;
 
-	fd = socket(AF_PACKET, SOCK_RAW, 0);	/* 0：綁定前不收任何封包 */
+	fd = socket(AF_PACKET, SOCK_RAW, 0);	/* 0：绑定前不收任何数据包 */
 	if (fd < 0)
 		return -1;
 
@@ -138,14 +138,14 @@ twa_send(int fd, const unsigned char *mac, int src)
 	memcpy(f + TWA_OFF_ID, twa_id, sizeof(twa_id));
 	f[TWA_OFF_SRC] = src;
 	if (send(fd, f, sizeof(f), MSG_DONTWAIT) < 0)
-		return;		/* 介面沒起來等：下一輪再試 */
+		return;		/* 接口没起来等：下一轮再试 */
 }
 
 /*
- * 送探測並收聽。
- * tx[]／ntx：有線介面。ap[]／nap：ApCli，依優先順序（NULL＝沒在用）。
- * 回傳 seen[i]：bit7＝收到有線送的；bit j＝收到 ap[j] 送的
- * 回傳 0 正常；-1 有 ApCli 開不起來（這輪不下結論）
+ * 送探测并收听。
+ * tx[]／ntx：有线接口。ap[]／nap：ApCli，依优先级（NULL＝没在用）。
+ * 回程 seen[i]：bit7＝收到有线送的；bit j＝收到 ap[j] 送的
+ * 回程 0 正常；-1 有 ApCli 开不起来（这轮不下结论）
  */
 static int
 twa_probe(char tx[][IFNAMSIZ], int ntx, const char *ap[], int nap, unsigned char *seen)
@@ -191,7 +191,7 @@ twa_probe(char tx[][IFNAMSIZ], int ntx, const char *ap[], int nap, unsigned char
 		if (wait_ms < 1)
 			wait_ms = 1;
 		if (poll(pfd, n, wait_ms) <= 0)
-			continue;	/* 逾時或被訊號中斷：看時間決定要不要結束 */
+			continue;	/* 逾时或被信号中断：看时间决定要不要结束 */
 
 		for (i = 0; i < n; i++) {
 			unsigned char b[128];
@@ -201,7 +201,7 @@ twa_probe(char tx[][IFNAMSIZ], int ntx, const char *ap[], int nap, unsigned char
 
 			if (!(pfd[i].revents & (POLLIN | POLLERR)))
 				continue;
-			/* 迴圈時封包很多，一次最多讀 32 個，時間到就結束 */
+			/* 循环时数据包很多，一次最多读 32 个，时间到就结束 */
 			for (k = 0; k < 32; k++) {
 				len = recvfrom(pfd[i].fd, b, sizeof(b), MSG_DONTWAIT, (struct sockaddr *)&from, &fl);
 				if (len < 0)
@@ -241,12 +241,12 @@ tw_apcli_guard(void)
 	return !nvram_match("tw_apcli_guard", "0");
 }
 
-/* start_wifi_apcli_wl/rt()：現在要不要直接放進 br0 */
+/* start_wifi_apcli_wl/rt()：现在要不要直接放进 br0 */
 int
 tw_apcli_bridge_now(int is_wisp)
 {
 	if (get_ap_mode())
-		return !tw_apcli_guard();	/* 先不放，等 tw_apcli_check() 確認不會成環 */
+		return !tw_apcli_guard();	/* 先不放，等 tw_apcli_check() 确认不会成环 */
 	return !is_wisp;
 }
 
@@ -259,7 +259,7 @@ twa_is_bridged(const char *ifname)
 	return access(path, F_OK) == 0;
 }
 
-/* br0 裡的有線介面 */
+/* br0 里的有线接口 */
 static int
 twa_wired_ports(char tx[][IFNAMSIZ])
 {
@@ -279,7 +279,7 @@ twa_wired_ports(char tx[][IFNAMSIZ])
 	return n;
 }
 
-/* watchdog 每輪（約 10 秒）呼叫。沒開中繼或沒連上時幾乎不花時間 */
+/* watchdog 每轮（约 10 秒）调用。没开中继或没连上时几乎不花时间 */
 void
 tw_apcli_check(void)
 {
@@ -313,7 +313,7 @@ tw_apcli_check(void)
 				continue;
 			}
 		} else
-			twa_blocked[i] = 0;	/* 中繼關掉了 */
+			twa_blocked[i] = 0;	/* 中继关掉了 */
 		twa_clean[i] = 0;
 	}
 
@@ -328,10 +328,10 @@ tw_apcli_check(void)
 			if (!ap[i])
 				continue;
 			if (twa_clean[i] >= TWA_CLEAN_NEED && !twa_is_bridged(ap[i]))
-				twa_clean[i] = 0;	/* 剛插上網路線、被 tw_apcli_cable_up() 拿掉：重新確認 */
+				twa_clean[i] = 0;	/* 刚插上网线、被 tw_apcli_cable_up() 拿掉：重新确认 */
 			loop = (seen[i] & 0x80) != 0;
 			if (i == 1 && ap[0] && !twa_blocked[0] && (seen[1] & 0x01))
-				loop = 1;	/* 5G 中繼已經接到同一個上層 */
+				loop = 1;	/* 5G 中继已经接到同一个上层 */
 
 			if (loop) {
 				twa_clean[i] = 0;
@@ -357,15 +357,15 @@ tw_apcli_check(void)
 	if (nvram_get_int("tw_apcli_loop") != mask)
 		nvram_set_int_temp("tw_apcli_loop", mask);
 
-	/* 上層剛接通：請 DHCP 用戶端馬上要 IP，不等下一次重試 */
+	/* 上层刚接通：请 DHCP 客户端马上要 IP，不等下一次重试 */
 	if (added)
 		kill_pidfile_s("/var/run/udhcpc_lan.pid", SIGUSR1);
 }
 
 /*
- * AP 模式精簡（docs/MULTI-AP.md 第 6 節）：AP 只負責有線交換與 Wi-Fi，上網、DNS、統計、分享都交給主路由器。
- * 回傳 1＝非必要的背景程式一律不啟動（設定保留，改回主路由器就恢復）。
- * 要在 AP 模式用 USB 硬碟、印表機或自己裝的服務：nvram set tw_ap_lean=0; nvram commit; reboot
+ * AP 模式精简（docs/MULTI-AP.md 第 6 节）：AP 只负责有线交换与 Wi-Fi，上网、DNS、统计、分享都交给主路由器。
+ * 回程 1＝非必要的背景程序一律不启动（设置保留，改回主路由器就恢复）。
+ * 要在 AP 模式用 USB 硬盘、打印机或自己装的服务：nvram set tw_ap_lean=0; nvram commit; reboot
  */
 int
 tw_ap_lean(void)
@@ -374,13 +374,13 @@ tw_ap_lean(void)
 }
 
 /*
- * 上層 Wi-Fi 斷了就自己重新搜尋（watchdog 每輪約 10 秒呼叫，主路由器與 AP 模式都要）
+ * 上层 Wi-Fi 断了就自己重新搜索（watchdog 每轮约 10 秒调用，主路由器与 AP 模式都要）
  *
- * 上層換頻道（自動選頻、避讓雷達）或重開時，中繼會斷線。驅動裡「斷線後重新掃描」的程式只有開 MAC Repeater
- * 時才會跑（mt7915 的 RTMPRepeaterReconnectionCheck()），我們沒開，所以斷了就一直斷著。
- * 做法：斷線約 20 秒後請驅動重新掃描一次（所有頻道），接回去時自己的 AP 會跟著上層的頻道。
- * 掃描時自己的 AP 會離開頻道幾秒，所以一直找不到時越找越慢：20 秒→每 30 秒（5 次）→每分鐘（10 次）→每 5 分鐘；
- * 另一個頻段或網路線還通著時不急，直接用每 5 分鐘。
+ * 上层换频道（自动选频、避让雷达）或重启时，中继会断线。驱动里「断线后重新扫描」的程序只有开 MAC Repeater
+ * 时才会跑（mt7915 的 RTMPRepeaterReconnectionCheck()），我们没开，所以断了就一直断着。
+ * 做法：断线约 20 秒后请驱动重新扫描一次（所有频道），接回去时自己的 AP 会跟着上层的频道。
+ * 扫描时自己的 AP 会离开频道几秒，所以一直找不到时越找越慢：20 秒→每 30 秒（5 次）→每分钟（10 次）→每 5 分钟；
+ * 另一个频段或网线还通着时不急，直接用每 5 分钟。
  */
 void
 tw_apcli_keep(void)
@@ -404,8 +404,8 @@ tw_apcli_keep(void)
 		conn[i] = get_apcli_connected(ifn[i]);
 	}
 	/*
-	 * 一次只找一個頻段，5G 先：兩個頻段同一顆晶片，一邊重新搜尋會把另一邊剛連好的打斷。
-	 * 5G 掃完全部頻道（含要先聽的 DFS）約 25 秒，所以每次間隔至少 40 秒，不然會打斷自己（CR6608 實測 2026-12-22）
+	 * 一次只找一个频段，5G 先：两个频段同一颗芯片，一边重新搜索会把另一边刚连好的打断。
+	 * 5G 扫完全部频道（含要先听的 DFS）约 25 秒，所以每次间隔至少 40 秒，不然会打断自己（CR6608 实测 2026-12-22）
 	 */
 	if (hold > 0)
 		hold--;
@@ -442,8 +442,8 @@ tw_apcli_keep(void)
 }
 
 /*
- * AP 模式有孔剛接上網路線（detect_link 呼叫，另一個行程）：先把中繼移出 br0，不等下一輪檢查。
- * 這條線如果通往同一個上層，兩條一起在 br0 裡就會成環；確認不會之後 tw_apcli_check() 約 20 秒再放回來
+ * AP 模式有孔刚接上网线（detect_link 调用，另一个行程）：先把中继移出 br0，不等下一轮检查。
+ * 这条线如果通往同一个上层，两条一起在 br0 里就会成环；确认不会之后 tw_apcli_check() 约 20 秒再放回来
  */
 void
 tw_apcli_cable_up(void)
@@ -464,9 +464,9 @@ tw_apcli_cable_up(void)
 }
 
 /*
- * 切換角色後連不到主路由器就自動還原（docs/MULTI-AP.md 第 2 節）
- * httpd 套用時把原本的值存成 twp_<名稱>、tw_ap_try=1（tw_api_ap.c）。需要重開的切換：開機後 5 分鐘內要連到；
- * 不用重開的（只換上層 Wi-Fi）：tw_ap_try_until（暫存，開機秒數）之前要連到
+ * 切换角色后连不到主路由器就自动还原（docs/MULTI-AP.md 第 2 节）
+ * httpd 应用时把原本的值存成 twp_<名称>、tw_ap_try=1（tw_api_ap.c）。需要重启的切换：开机后 5 分钟内要连到；
+ * 不用重启的（只换上层 Wi-Fi）：tw_ap_try_until（暂存，开机秒数）之前要连到
  */
 void
 tw_ap_try_check(void)
@@ -481,11 +481,11 @@ tw_ap_try_check(void)
 		return;
 	until = nvram_get_int("tw_ap_try_until");
 	if (nvram_match("tw_ap_try_boot", "1"))
-		return;		/* 已經送出重開，等新的一次開機再看 */
+		return;		/* 已经送出重启，等新的一次开机再看 */
 
 	if (!get_ap_mode())
 		goto done;
-	/* 剛套用：無線要先重新啟動、連上，太早檢查會把舊的連線當成成功 */
+	/* 刚应用：无线要先重新启动、连上，太早检查会把旧的连接当成成功 */
 	if (until && uptime() < until - 300 + 40)
 		return;
 	gw = nvram_safe_get("lan_gateway_t");

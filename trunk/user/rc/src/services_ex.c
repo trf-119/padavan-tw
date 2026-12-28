@@ -34,7 +34,7 @@
 
 #include "rc.h"
 
-/* padavan-tw：dnsmasq 啟動中的標記（start_dns_dhcpd 放、restart_dns 等它消失才送 SIGHUP） */
+/* padavan-tw：dnsmasq 启动中的标记（start_dns_dhcpd 放、restart_dns 等它消失才送 SIGHUP） */
 #define DNSMASQ_STARTING	"/tmp/dnsmasq.starting"
 
 #define DHCPD_STATIC_MAX	64
@@ -226,18 +226,18 @@ fill_static_ethers(const char *lan_ip, const char *lan_mask)
 }
 
 #if defined (APP_KUROSHIO)
-/* padavan-tw：黑潮 DNS 開啟時 dnsmasq 用 no-resolv，上游只看 servers-file。
- * /tmp/kuroshio/use 由 kuroshio.sh 的保護程式維護：kuroshio＝轉給黑潮 DNS；
- * 其他（還沒啟動、沒有回應）＝業者 DNS（resolv.conf 裡的，都沒有時用 HiNet、TWNIC） */
+/* padavan-tw：黑潮 DNS 打开时 dnsmasq 用 no-resolv，上游只看 servers-file。
+ * /tmp/kuroshio/use 由 kuroshio.sh 的保护程序维护：kuroshio＝转给黑潮 DNS；
+	 * 其他（还没启动、无响应）＝运营商 DNS（resolv.conf 里的，都没有时用阿里 DNS、腾讯 DNS） */
 static int
 is_kuroshio_on(void)
 {
 	return (nvram_get_int("kuroshio_enable") == 1 && !get_ap_mode()) ? 1 : 0;
 }
 
-/* padavan-tw：積極劫持（黑潮 DNS 設定頁的「DNS 接管方式」，nvram kuroshio_takeover=hijack；照黑潮 OpenWrt 的 hijack 模式）。
- * 區網裝置送往任何 DNS 的 53 埠都轉回路由器（IPv4 → 區網 IP，IPv6 → 區網 ULA，見 tw_nat66.c），DHCP／RA 也只發路由器當 DNS。
- * 跟 OpenWrt 不同：轉到的是路由器的 dnsmasq（53 埠）再轉給黑潮，黑潮沒有回應時保護程式照樣改用業者 DNS，不會斷網 */
+/* padavan-tw：积极劫持（黑潮 DNS 设置页的「DNS 接管方式」，nvram kuroshio_takeover=hijack；照黑潮 OpenWrt 的 hijack 模式）。
+ * 局域网设备送往任何 DNS 的 53 端口都转回路由器（IPv4 → 局域网 IP，IPv6 → 局域网 ULA，见 tw_nat66.c），DHCP／RA 也只发路由器当 DNS。
+ * 跟 OpenWrt 不同：转到的是路由器的 dnsmasq（53 端口）再转给黑潮，黑潮无响应时保护程序照样改用运营商 DNS，不会断网 */
 int
 is_kuroshio_hijack(void)
 {
@@ -274,7 +274,7 @@ write_kuroshio_servers(FILE *fp)
 		fclose(f);
 	}
 	if (!n)
-		fprintf(fp, "server=%s\nserver=%s\n", "168.95.1.1", "101.101.101.101");
+		fprintf(fp, "server=%s\nserver=%s\n", "223.5.5.5", "119.29.29.29");
 }
 #endif
 
@@ -394,7 +394,7 @@ start_dns_dhcpd(int is_ap_mode)
 		    SYS_USER_NOBODY,
 		    IFNAME_BR);
 #if defined (APP_KUROSHIO)
-	/* padavan-tw：黑潮開著時下面會寫 no-resolv，resolv-file 不會被用到，寫了 dnsmasq 每次啟動都警告一次 */
+	/* padavan-tw：黑潮开着时下面会写 no-resolv，resolv-file 不会被用到，写了 dnsmasq 每次启动都警告一次 */
 	if (is_ap_mode || !is_kuroshio_on())
 #endif
 	fprintf(fp, "resolv-file=%s\n", DNS_RESOLV_CONF);
@@ -428,7 +428,7 @@ start_dns_dhcpd(int is_ap_mode)
 		fprintf(fp, "min-port=%d\n", 4096);
 #if defined (APP_KUROSHIO)
 		if (is_kuroshio_on()) {
-			/* 快取與預取交給黑潮 DNS；上游只看 servers-file（見 write_kuroshio_servers） */
+			/* 缓存与预取交给黑潮 DNS；上游只看 servers-file（见 write_kuroshio_servers） */
 			fprintf(fp, "cache-size=%d\n", 0);
 			fprintf(fp, "no-resolv\n");
 		} else
@@ -463,7 +463,7 @@ start_dns_dhcpd(int is_ap_mode)
 		fprintf(fp, "dhcp-range=set:%s,%s,%s,%s,%d\n",
 			DHCPD_RANGE_DEF_TAG, dhcp_start, dhcp_end, netmask, nvram_get_int("dhcp_lease"));
 		
-		/* padavan-tw：中華電信 MOD 機上盒要直接跟中華電信拿位址，路由器不能搶著發（tw_mod.c 會轉送它的封包） */
+		/* padavan-tw：运营商 MOD 机顶盒要直接跟运营商拿地址，路由器不能抢着发（tw_mod.c 会转送它的数据包） */
 		if (!is_ap_mode && nvram_get_int("tw_mod_auto") == 1 && access("/usr/bin/tw-modbr", X_OK) == 0) {
 			fprintf(fp, "dhcp-vendorclass=set:twmod,CHT-\n");
 			fprintf(fp, "dhcp-ignore=tag:twmod\n");
@@ -495,7 +495,7 @@ start_dns_dhcpd(int is_ap_mode)
 			strcat(dns_all, dns3);
 		}
 #if defined (APP_KUROSHIO)
-		/* 積極劫持：只發路由器（DHCP 頁自訂的 DNS 這時不發，否則裝置一開始就去問別人） */
+		/* 积极劫持：只发路由器（DHCP 页自定义的 DNS 这时不发，否则设备一开始就去问别人） */
 		if (is_kuroshio_hijack())
 			dns_all[0] = 0;
 #endif
@@ -534,8 +534,8 @@ start_dns_dhcpd(int is_ap_mode)
 		fprintf(fp, "enable-ra\n");
 		if (i_verbose == 0 || i_verbose == 1)
 			fprintf(fp, "quiet-ra\n");
-		/* padavan-tw：WAN 是 PPPoE 時在 RA 裡通告 MTU（跟 PPPoE MTU 一樣），
-		 * 裝置一開始就用正確的大小，不用依賴常被擋掉的 ICMPv6「封包太大」訊息 */
+		/* padavan-tw：WAN 是 PPPoE 时在 RA 里通告 MTU（跟 PPPoE MTU 一样），
+		 * 设备一开始就用正确的大小，不用依赖常被挡掉的 ICMPv6「数据包太大」消息 */
 		if (get_wan_proto(0) == IPV4_WAN_PROTO_PPPOE) {
 			int ra_mtu = get_wan_unit_value_int(0, "pppoe_mtu");
 			if (ra_mtu < 1280 || ra_mtu > 1492)
@@ -582,7 +582,7 @@ start_dns_dhcpd(int is_ap_mode)
 			memset(dnsv6, 0, sizeof(dnsv6));
 			dns6 = nvram_safe_get("dhcp_dnsv6_x");
 #if defined (APP_KUROSHIO)
-			/* 積極劫持：RA（RDNSS）與 DHCPv6 都發路由器的 ULA（不用 2001: 公網位址：業者換前綴就失效） */
+			/* 积极劫持：RA（RDNSS）与 DHCPv6 都发路由器的 ULA（不用 2001: 公网地址：运营商换前缀就失效） */
 			if (is_kuroshio_hijack6() && kuroshio_ula6(dnsv6, sizeof(dnsv6))) {
 				tw_kuro_ula_check();
 				fprintf(fp, "dhcp-option=tag:%s,option6:%d,[%s]\n", DHCPD_RANGE_DEF_TAG, 23, dnsv6);
@@ -622,7 +622,7 @@ start_dns_dhcpd(int is_ap_mode)
 #endif
 
 #if defined (APP_KUROSHIO)
-	/* DDR（網域指向路由器）、DNR（DHCP 選項 162），由 kuroshio.sh 產生 */
+	/* DDR（域名指向路由器）、DNR（DHCP 选项 162），由 kuroshio.sh 产生 */
 	if (is_kuroshio_on() && check_if_file_exist("/tmp/kuroshio/dnsmasq.conf"))
 		fprintf(fp, "conf-file=%s\n", "/tmp/kuroshio/dnsmasq.conf");
 #endif
@@ -632,17 +632,17 @@ start_dns_dhcpd(int is_ap_mode)
 		fill_dnsmasq_servers();
 
 	if (is_dns_used || is_dhcp_used) {
-		/* padavan-tw：開機時黑潮 DNS 接管後的 restart_dhcpd 偶爾起不來（2026-11-22、23 兩次開機都是，
-		 * 要等 watchdog 約 16 秒後補啟動，這段時間區網沒有 DNS／DHCP）。dnsmasq 在綁定埠或讀設定失敗時
-		 * 會在背景化之前以非 0 結束：記下結束碼與設定檢查結果，1 秒後再試一次 */
-		/* 2026-12-01 找到原因：開機時黑潮 DNS 的 restart_dhcpd 剛把 dnsmasq 叫起來，接著「接管 DNS」的 restart_dns
-		 * 就送 SIGHUP；dnsmasq 還沒裝好訊號處理就被 SIGHUP 結束，_eval 回傳原始狀態 1（訊號 1，不是結束碼），
-		 * 所以沒有任何錯誤訊息。啟動期間放一個標記檔，restart_dns 等它啟動完才送 SIGHUP（見 restart_dns）。
-		 * stderr 仍收進檔案，真的是設定錯誤時寫進系統記錄 */
+		/* padavan-tw：开机时黑潮 DNS 接管后的 restart_dhcpd 偶尔起不来（2026-11-22、23 两次开机都是，
+		 * 要等 watchdog 约 16 秒后补启动，这段时间局域网没有 DNS／DHCP）。dnsmasq 在绑定端口或读设置失败时
+		 * 会在背景化之前以非 0 结束：记下结束码与设置检查结果，1 秒后再试一次 */
+		/* 2026-12-01 找到原因：开机时黑潮 DNS 的 restart_dhcpd 刚把 dnsmasq 叫起来，接着「接管 DNS」的 restart_dns
+		 * 就送 SIGHUP；dnsmasq 还没装好信号处理就被 SIGHUP 结束，_eval 回程原始状态 1（信号 1，不是结束码），
+		 * 所以没有任何错误消息。启动期间放一个标记档，restart_dns 等它启动完才送 SIGHUP（见 restart_dns）。
+		 * stderr 仍收进文件，真的是设置错误时写进系统记录 */
 		char *dnsmasq_argv[] = { "/usr/sbin/dnsmasq", NULL };
 		int ret;
 		{
-			/* 內容放開機後的秒數（單調時鐘）：開機時 NTP 對時會讓牆上時間跳好幾年，不能用 mtime 判斷新舊 */
+			/* 内容放开机后的秒数（单调时钟）：开机时 NTP 对时会让墙上时间跳好几年，不能用 mtime 判断新旧 */
 			FILE *fp = fopen(DNSMASQ_STARTING, "w");
 			if (fp) {
 				fprintf(fp, "%ld\n", (long)uptime());
@@ -651,13 +651,13 @@ start_dns_dhcpd(int is_ap_mode)
 		}
 		ret = _eval(dnsmasq_argv, ">/tmp/dnsmasq.start.err", 0, NULL);
 		if (ret != 0) {
-			logmessage("dnsmasq", "啟動失敗（結束碼 %d），1 秒後再試", ret);
+			logmessage("dnsmasq", "启动失败（结束码 %d），1 秒后再试", ret);
 			doSystem("logger -t dnsmasq < /tmp/dnsmasq.start.err");
 			doSystem("/usr/sbin/dnsmasq --test 2>&1 | logger -t dnsmasq");
 			sleep(1);
 			ret = eval("/usr/sbin/dnsmasq");
 			if (ret != 0)
-				logmessage("dnsmasq", "再試一次還是失敗（結束碼 %d），交給 watchdog", ret);
+				logmessage("dnsmasq", "再试一次还是失败（结束码 %d），交给 watchdog", ret);
 		}
 		unlink(DNSMASQ_STARTING);
 		return ret;
@@ -688,11 +688,11 @@ restart_dns(void)
 {
 	int i;
 
-	/* dnsmasq 正在啟動（start_dns_dhcpd 放的標記）：等它啟動完再送 SIGHUP，最多 5 秒。
-	 * 啟動中的 dnsmasq 還沒裝訊號處理，SIGHUP 會直接把它結束（2026-12-01 開機時每次都這樣） */
+	/* dnsmasq 正在启动（start_dns_dhcpd 放的标记）：等它启动完再送 SIGHUP，最多 5 秒。
+	 * 启动中的 dnsmasq 还没装信号处理，SIGHUP 会直接把它结束（2026-12-01 开机时每次都这样） */
 	for (i = 0; i < 50 && check_if_file_exist(DNSMASQ_STARTING); i++) {
-		/* 啟動流程中途被砍掉時標記會留著，之後每次 restart_dns 都白等 5 秒；啟動最多約 1～2 秒，
-		 * 標記超過 15 秒（開機後秒數，見 start_dns_dhcpd）當成殘留 */
+		/* 启动流程中途被砍掉时标记会留着，之后每次 restart_dns 都白等 5 秒；启动最多约 1～2 秒，
+		 * 标记超过 15 秒（开机后秒数，见 start_dns_dhcpd）当成残留 */
 		if (i == 0) {
 			FILE *fp = fopen(DNSMASQ_STARTING, "r");
 			long t0 = -1;
@@ -712,7 +712,7 @@ restart_dns(void)
 	if (!is_dns_dhcpd_run())
 		return -1;
 
-	/* padavan-tw：先重寫 servers-file（黑潮 DNS 切換上游時用），SIGHUP 時 dnsmasq 會重新讀 */
+	/* padavan-tw：先重写 servers-file（黑潮 DNS 切换上游时用），SIGHUP 时 dnsmasq 会重新读 */
 	fill_dnsmasq_servers();
 
 	return doSystem("killall %s %s", "-SIGHUP", "dnsmasq");

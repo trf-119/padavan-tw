@@ -125,7 +125,8 @@ function mh_refresh(manual) {
 		});
 		mh_render_groups(p);
 		mh_render_connections(c);
-		if (!MH.timer) MH.timer = setInterval(mh_poll_connections, 5000);
+		/* 连接列表可能很大；10 秒刷新一次足够显示流量，也减少小内存路由器的序列化开销。 */
+		if (!MH.timer) MH.timer = setInterval(mh_poll_connections, 10000);
 	}).catch(function (e) {
 		if (box) box.innerHTML = '<span class="tw-chip bad">未运行或无法连接</span><div class="tw-small" style="margin-top:8px">' + TW.esc(e.message || '连接失败') + '。请确认 Mihomo 已启动，并在“系统”页重启路由器后再试。</div>';
 		var g = TW.$('mh-groups'); if (g) g.textContent = '控制接口暂无响应。';

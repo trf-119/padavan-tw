@@ -1,29 +1,29 @@
 /*
- * padavan-tw：自動超頻（tw-oc）的使用者空間部分。設計見 docs/AUTO-OC.md。
+ * padavan-tw：自动超频（tw-oc）的用户空间部分。设计见 docs/AUTO-OC.md。
  *
- * 核心（arch/mips/ralink/tw-oc.c）負責開機很早的「這次用哪個頻率」，靠一頁保留記憶體（/proc/tw_oc）跟這裡交接：
- * 熱重開機時記憶體內容還在，斷電後是亂的（核心認不出簽章就當冷開機，一律用基準 1000 MHz）。
+ * 内核（arch/mips/ralink/tw-oc.c）负责开机很早的「这次用哪个频率」，靠一页保留内存（/proc/tw_oc）跟这里交接：
+ * 热重启时内存内容还在，断电后是乱的（内核认不出签章就当冷开机，一律用基准 1000 MHz）。
  *
- * 規則（最後計畫）：
- *   - 基準 1000 MHz 也是下限，冷開機直接用 1000；校準過、高於 1000 的機器冷開機後熱重開一次套用目標頻率。
- *   - 一級＝PLL 的一個倍頻（40 MHz 晶振 20 MHz、25 MHz 晶振 25 MHz），沒有人為上限。
- *   - 校準：從 1000 往上一級一級試，每級熱重開進「校準模式」（精簡開機：不掛 rwfs、不跑自訂腳本、黑潮不啟動），
- *     熱機 3 分鐘＋壓力測試與驗算 10 分鐘。第一個出問題的頻率 F：算錯 → 候選 F−1 級；當機 → 候選 F−2 級。
- *     候選確認 1 小時：算錯再降 1 級、當機再降 2 級，最低 1000。
- *     校準期間不寫 Flash（核心直接擋住 MTD 寫入），進度只放保留頁；最後回到 1000 MHz 才寫 nvram。
- *     例外：每一級熱重開去試下一個頻率之前，在剛通過測試的頻率（或基準頻率）短暫解鎖，把進度記到 nvram 的 tw_oc_cald。
- *     頻率太高時 CPU 整個停住、看門狗也跟著停（CR6608 實測 1120 MHz），只能拔電；冷開機後靠這份紀錄知道是哪一級，
- *     記成當機、降兩級自動繼續確認（cal_resume_after_power）。
- *   - 日常：每 10 分鐘背景驗算一次（低優先權、約 4 秒），算錯一次降 1 級；開機 10 分鐘內連續當機 2 次降 2 級；
- *     斷電冷開機不算當機，除非是在換頻率後 10 分鐘內。只往下降，不會自己往上；要重新找頻率請按「再次完整測試」。
+ * 规则（最后计划）：
+ *   - 基准 1000 MHz 也是下限，冷开机直接用 1000；校准过、高于 1000 的机器冷开机后热重启一次应用目标频率。
+ *   - 一级＝PLL 的一个倍频（40 MHz 晶振 20 MHz、25 MHz 晶振 25 MHz），没有人为上限。
+ *   - 校准：从 1000 往上一级一级试，每级热重启进「校准模式」（精简开机：不挂 rwfs、不跑自定义脚本、黑潮不启动），
+ *     热机 3 分钟＋压力测试与验算 10 分钟。第一个出问题的频率 F：算错 → 候选 F−1 级；死机 → 候选 F−2 级。
+ *     候选确认 1 小时：算错再降 1 级、死机再降 2 级，最低 1000。
+ *     校准期间不写 Flash（内核直接挡住 MTD 写入），进度只放保留页；最后回到 1000 MHz 才写 nvram。
+ *     例外：每一级热重启去试下一个频率之前，在刚通过测试的频率（或基准频率）短暂解锁，把进度记到 nvram 的 tw_oc_cald。
+ *     频率太高时 CPU 整个停住、看门狗也跟着停（CR6608 实测 1120 MHz），只能拔电；冷开机后靠这份纪录知道是哪一级，
+ *     记成死机、降两级自动继续确认（cal_resume_after_power）。
+ *   - 日常：每 10 分钟背景验算一次（低优先权、约 4 秒），算错一次降 1 级；开机 10 分钟内连续死机 2 次降 2 级；
+ *     断电冷开机不算死机，除非是在换频率后 10 分钟内。只往下降，不会自己往上；要重新找频率请按「再次完整测试」。
  *
- *   tw-oc status-json        網頁用的狀態（tw_api.asp?q=cpuoc）
- *   tw-oc api-start [quick]  網頁按「開始」：背景執行 start，馬上回 JSON
- *   tw-oc api-cancel         網頁按「取消」
- *   tw-oc start [--quick] [--inject calc@1060,crash@1080]   開始校準（--inject 只給實機測試狀態機用）
+ *   tw-oc status-json        网页用的状态（tw_api.asp?q=cpuoc）
+ *   tw-oc api-start [quick]  网页按「开始」：背景运行 start，马上回 JSON
+ *   tw-oc api-cancel         网页按「取消」
+ *   tw-oc start [--quick] [--inject calc@1060,crash@1080]   开始校准（--inject 只给实机测试状态机用）
  *   tw-oc cancel             同 api-cancel
- *   tw-oc bgcheck [inject]   背景驗算一次（rc watchdog 每 10 分鐘叫；inject＝假裝算錯，測試用）
- *   tw-oc calrun             校準模式開機後由 init 啟動，跑這一級的測試然後熱重開
+ *   tw-oc bgcheck [inject]   背景验算一次（rc watchdog 每 10 分钟叫；inject＝假装算错，测试用）
+ *   tw-oc calrun             校准模式开机后由 init 启动，跑这一级的测试然后热重启
  */
 
 #include <stdio.h>
@@ -47,26 +47,26 @@
 
 #define OC_PROC		"/proc/tw_oc"
 #define OC_DIR		"/tmp/tw_oc"
-#define OC_CAL_FLAG	OC_DIR "/cal"		/* 這次是校準模式開機（看門狗、定時重開、LAN 自我修復看這個） */
-#define OC_CANCEL	OC_DIR "/cancel"	/* 使用者按了取消 */
-#define OC_START_JSON	OC_DIR "/start.json"	/* 開始前的檢查進度 */
-#define OC_TEST_JSON	OC_DIR "/test.json"	/* tw-octest 每 2 秒寫的狀態 */
-#define OC_BG_JSON	OC_DIR "/bg.json"	/* 上次背景驗算結果 */
-#define OC_EARLY_LOG	OC_DIR "/early.log"	/* syslogd 起來之前的紀錄 */
-#define OC_NOPAGE	OC_DIR "/nopage"	/* 保留頁熱重開後沒有留下來：這台暫時不能超頻 */
+#define OC_CAL_FLAG	OC_DIR "/cal"		/* 这次是校准模式开机（看门狗、定时重启、LAN 自我修复看这个） */
+#define OC_CANCEL	OC_DIR "/cancel"	/* 用户按了取消 */
+#define OC_START_JSON	OC_DIR "/start.json"	/* 开始前的检查进度 */
+#define OC_TEST_JSON	OC_DIR "/test.json"	/* tw-octest 每 2 秒写的状态 */
+#define OC_BG_JSON	OC_DIR "/bg.json"	/* 上次背景验算结果 */
+#define OC_EARLY_LOG	OC_DIR "/early.log"	/* syslogd 起来之前的纪录 */
+#define OC_NOPAGE	OC_DIR "/nopage"	/* 保留页热重启后没有留下来：这台暂时不能超频 */
 #define OC_LOCK		OC_DIR "/lock"
 #define OC_OCTEST	"/sbin/tw-octest"
-#define OC_LOG		"自動超頻"
+#define OC_LOG		"自动超频"
 
-#define OC_UP_WARM	180	/* 每級熱機 */
-#define OC_UP_DUR	600	/* 每級壓力測試與驗算 */
-#define OC_CF_DUR	3600	/* 候選確認 */
-#define OC_Q_WARM	30	/* --quick（實機測試狀態機用） */
+#define OC_UP_WARM	180	/* 每级热机 */
+#define OC_UP_DUR	600	/* 每级压力测试与验算 */
+#define OC_CF_DUR	3600	/* 候选确认 */
+#define OC_Q_WARM	30	/* --quick（实机测试状态机用） */
 #define OC_Q_UP		90
 #define OC_Q_CF		240
-#define OC_GOOD_UP	600	/* 開機 10 分鐘內當機才算「開機後當機」 */
-#define OC_BG_EVERY	600	/* 背景驗算間隔 */
-#define OC_DOWN_MAX	8	/* 降頻紀錄最多留幾筆 */
+#define OC_GOOD_UP	600	/* 开机 10 分钟内死机才算「开机后死机」 */
+#define OC_BG_EVERY	600	/* 背景验算间隔 */
+#define OC_DOWN_MAX	8	/* 降频纪录最多留几笔 */
 
 struct oc_info {
 	int enabled, usable, xtal, step, base, max, applied, cpu, cold, locked, wdt_early;
@@ -75,7 +75,7 @@ struct oc_info {
 	char data[4100];
 };
 
-static int oc_early;	/* 1＝init 早期（syslogd 還沒起來，紀錄先寫檔） */
+static int oc_early;	/* 1＝init 早期（syslogd 还没起来，纪录先写档） */
 
 /* ---------- 小工具 ---------- */
 
@@ -149,7 +149,7 @@ static int oc_cmd(const char *fmt, ...)
 	return ok ? 0 : -1;
 }
 
-/* 保留頁的 rc 資料：「k=v;k=v」 */
+/* 保留页的 rc 数据：「k=v;k=v」 */
 static int kv_get(const char *d, const char *k, char *out, size_t len)
 {
 	size_t kl = strlen(k);
@@ -221,12 +221,12 @@ static void kv_append(char *d, size_t len, const char *k, const char *item)
 	kv_set(d, len, k, nv);
 }
 
-/* 這個時間可不可信（還沒對時的話是 1970 或編譯日期附近） */
+/* 这个时间可不可信（还没对时的话是 1970 或编译日期附近） */
 static long oc_now(void)
 {
 	time_t t = time(NULL);
 
-	return t > 1735689600L ? (long)t : 0;	/* 2025-01-01 以後才算 */
+	return t > 1735689600L ? (long)t : 0;	/* 2025-01-01 以后才算 */
 }
 
 static void write_text(const char *path, const char *s)
@@ -266,17 +266,17 @@ static void start_status(const char *stage, const char *msg)
 	write_text(OC_START_JSON, b);
 }
 
-/* 不經過 rc 的關機流程直接熱重開（關機流程會存設定到 Flash；在還沒證明算得對的頻率不寫）。
- * 走 kernel_restart，核心的重開通知會把嘗試次數歸零（這是「正常重開」，不算當機） */
+/* 不经过 rc 的关机流程直接热重启（关机流程会存设置到 Flash；在还没证明算得对的频率不写）。
+ * 走 kernel_restart，内核的重启通知会把尝试次数归零（这是「正常重启」，不算死机） */
 static void oc_reboot_now(void)
 {
-	oc_log("熱重開機以套用新的頻率設定");
+	oc_log("热重启以应用新的频率设置");
 	sleep(1);
 	reboot(RB_AUTOBOOT);
 	_exit(0);
 }
 
-/* nvram 的降頻紀錄：「時間:從:到:原因」以空白分隔，最新的在後面，最多 OC_DOWN_MAX 筆 */
+/* nvram 的降频纪录：「时间:从:到:原因」以空白分隔，最新的在后面，最多 OC_DOWN_MAX 次 */
 static void down_append(long t, int from, int to, const char *why)
 {
 	char *old = nvram_safe_get("tw_oc_down"), buf[512], item[64];
@@ -296,7 +296,7 @@ static void down_append(long t, int from, int to, const char *why)
 	nvram_set("tw_oc_down", buf);
 }
 
-/* 時間不明（0）的降頻紀錄補上大約的時間（開機當下還沒對時） */
+/* 时间不明（0）的降频纪录补上大约的时间（开机当下还没对时） */
 static int down_fix_time(void)
 {
 	char tmp[512], buf[512], item[64];
@@ -324,7 +324,7 @@ static int down_fix_time(void)
 	return changed;
 }
 
-/* nvram 裡要用的頻率（不合理就回基準） */
+/* nvram 里要用的频率（不合理就回基准） */
 static int oc_desired(const struct oc_info *o)
 {
 	int d = nvram_get_int("tw_cpu_mhz");
@@ -334,7 +334,7 @@ static int oc_desired(const struct oc_info *o)
 	return d;
 }
 
-/* 熱重開到某個頻率（日常） */
+/* 热重启到某个频率（日常） */
 static int oc_arm_daily(const struct oc_info *o, int mhz, int tries)
 {
 	if (mhz <= o->base)
@@ -356,12 +356,12 @@ static void oc_reset_results(const char *why)
 	nvram_unset("tw_oc_cald");
 }
 
-/* ---------- 校準的狀態推進（保留頁資料） ---------- */
+/* ---------- 校准的状态推进（保留页数据） ---------- */
 
 /*
- * 這一級測完之後：kind 0＝通過、1＝算錯類（驗算不符、效能異常、核心錯誤訊息）、2＝當機類（當機、看門狗、子程序異常結束）、
- * 3＝整台停住（看門狗也沒救回來，使用者拔電重插後才知道；規則同當機，降兩級）
- * 決定下一步並寫回 d。回傳下一次要開機的「用途」與頻率
+ * 这一级测完之后：kind 0＝通过、1＝算错类（验算不符、性能异常、内核错误消息）、2＝死机类（死机、看门狗、子进程异常结束）、
+ * 3＝整台停住（看门狗也没救回来，用户拔电重插后才知道；规则同死机，降两级）
+ * 决定下一步并写回 d。回程下一次要开机的「用途」与频率
  */
 enum { NX_STEP, NX_CONFIRM, NX_FINISH };
 enum { K_OK, K_CALC, K_CRASH, K_HANG };
@@ -391,7 +391,7 @@ static int cal_next(const struct oc_info *o, char *d, size_t len, int kind, int 
 		if (kind == 0) {
 			kv_seti(d, len, "pass", F);
 			if (F + o->step > o->max) {
-				/* 到了 PLL 能表示的上限都沒出錯（實際上不會發生）：直接確認這個頻率 */
+				/* 到了 PLL 能表示的上限都没出错（实际上不会发生）：直接确认这个频率 */
 				cand = F;
 			} else {
 				kv_seti(d, len, "cur", F + o->step);
@@ -401,7 +401,7 @@ static int cal_next(const struct oc_info *o, char *d, size_t len, int kind, int 
 		} else
 			cand = F - (kind == 1 ? 1 : 2) * o->step;
 	} else {
-		/* 確認階段 */
+		/* 确认阶段 */
 		if (kind == 0) {
 			kv_seti(d, len, "res", F);
 			kv_set(d, len, "end", "ok");
@@ -436,9 +436,9 @@ static int cal_arm(int nx, int mhz)
 }
 
 /*
- * 把校準進度（保留頁資料：ph＝階段、cur＝接下來要試的頻率、log＝已經測過的各級）記到 nvram 的 tw_oc_cald。
- * 保留頁斷電就沒了；頻率太高時 CPU 整個停住、看門狗也跟著停，只能拔電，這份紀錄讓冷開機後知道是哪一級出事。
- * 只在「剛通過測試的頻率」或基準頻率呼叫（算錯的頻率不寫 Flash）。校準模式下核心鎖住 Flash，寫入那一刻暫時解鎖，寫完鎖回去
+ * 把校准进度（保留页数据：ph＝阶段、cur＝接下来要试的频率、log＝已经测过的各级）记到 nvram 的 tw_oc_cald。
+ * 保留页断电就没了；频率太高时 CPU 整个停住、看门狗也跟着停，只能拔电，这份纪录让冷开机后知道是哪一级出事。
+ * 只在「刚通过测试的频率」或基准频率调用（算错的频率不写 Flash）。校准模式下内核锁住 Flash，写入那一刻暂时解锁，写完锁回去
  */
 static int cal_record(const struct oc_info *o, const char *d)
 {
@@ -454,13 +454,13 @@ static int cal_record(const struct oc_info *o, const char *d)
 	if (o->locked)
 		oc_cmd("lock");
 	if (r < 0)
-		oc_log("校準：進度寫不進 nvram（%d），斷電的話只能回到原本的頻率", r);
+		oc_log("校准：进度写不进 nvram（%d），断电的话只能回到原本的频率", r);
 	return r;
 }
 
 /*
- * 校準結束（已經在基準頻率，證明算得對、Flash 沒鎖）：寫 nvram，再決定日常頻率。
- * 回傳 1＝已經熱重開（不會回來）、0＝繼續正常開機
+ * 校准结束（已经在基准频率，证明算得对、Flash 没锁）：写 nvram，再决定日常频率。
+ * 回程 1＝已经热重启（不会回来）、0＝继续正常开机
  */
 static int cal_finish(const struct oc_info *o, const char *d)
 {
@@ -486,12 +486,12 @@ static int cal_finish(const struct oc_info *o, const char *d)
 		nvram_set("tw_oc_hist", hist);
 		nvram_set("tw_oc_state", "done");
 		nvram_set("tw_oc_last", "ok");
-		oc_log("校準完成：穩定極限 %d MHz%s，之後使用 %d MHz", res,
-		       err ? "" : "（沒有找到出錯的頻率）", use);
+		oc_log("校准完成：稳定极限 %d MHz%s，之后使用 %d MHz", res,
+		       err ? "" : "（没有找到出错的频率）", use);
 		if (err)
-			oc_log("從 %d MHz 開始出錯", err);
+			oc_log("从 %d MHz 开始出错", err);
 	} else {
-		/* 取消或出錯：回到原本的頻率；這次測到出錯的頻率比原本還低的話，用比較低的候選 */
+		/* 取消或出错：回到原本的频率；这次测到出错的频率比原本还低的话，用比较低的候选 */
 		use = prev;
 		if (F && cand && cand < use)
 			use = cand < o->base ? o->base : cand;
@@ -500,11 +500,11 @@ static int cal_finish(const struct oc_info *o, const char *d)
 		nvram_set_int("tw_cpu_mhz", use);
 		if (!strcmp(end, "cancel")) {
 			nvram_set("tw_oc_last", "cancel");
-			oc_log("校準已取消，回到 %d MHz", use);
+			oc_log("校准已取消，回到 %d MHz", use);
 		} else {
 			snprintf(hist, sizeof(hist), "error:%s", why[0] ? why : "unknown");
 			nvram_set("tw_oc_last", hist);
-			oc_log("校準沒有完成（%s），回到 %d MHz", why[0] ? why : "原因不明", use);
+			oc_log("校准没有完成（%s），回到 %d MHz", why[0] ? why : "原因不明", use);
 		}
 		nvram_set("tw_oc_state", nvram_get_int("tw_oc_stablemax") ? "done" : "");
 	}
@@ -526,7 +526,7 @@ static int cal_finish(const struct oc_info *o, const char *d)
 	return 0;
 }
 
-/* 校準中在目標頻率當機（核心判定 FAILED，現在在基準頻率）：推進到下一步 */
+/* 校准中在目标频率死机（内核判定 FAILED，现在在基准频率）：推进到下一步 */
 static int cal_after_crash(const struct oc_info *o)
 {
 	char d[4100];
@@ -535,12 +535,12 @@ static int cal_after_crash(const struct oc_info *o)
 
 	snprintf(d, sizeof(d), "%s", o->data);
 	el = kv_int(d, "el");
-	kv_seti(d, sizeof(d), "el", el + 90);	/* 當機前跑了多久不知道，大約算一次開機 */
-	oc_log("校準：%ld MHz 當機或卡住（看門狗重開），開機後改用 %d MHz", kv_int(d, "cur"), o->base);
+	kv_seti(d, sizeof(d), "el", el + 90);	/* 死机前跑了多久不知道，大约算一次开机 */
+	oc_log("校准：%ld MHz 死机或卡住（看门狗重启），开机后改用 %d MHz", kv_int(d, "cur"), o->base);
 	nx = cal_next(o, d, sizeof(d), K_CRASH, &next);
 	if (nx == NX_FINISH)
 		return cal_finish(o, d);
-	cal_record(o, d);	/* 現在在基準頻率、Flash 沒鎖 */
+	cal_record(o, d);	/* 现在在基准频率、Flash 没锁 */
 	oc_cmd("data %s", d);
 	cal_arm(nx, next);
 	oc_reboot_now();
@@ -548,8 +548,8 @@ static int cal_after_crash(const struct oc_info *o)
 }
 
 /*
- * 算錯之後要進確認階段：算錯的頻率不寫 Flash，先熱重開回基準頻率（cal_finish＋relay=1），
- * 在這裡把「接下來確認哪個頻率」記到 nvram，再熱重開進確認階段
+ * 算错之后要进确认阶段：算错的频率不写 Flash，先热重启回基准频率（cal_finish＋relay=1），
+ * 在这里把「接下来确认哪个频率」记到 nvram，再热重启进确认阶段
  */
 static int cal_relay(const struct oc_info *o)
 {
@@ -566,15 +566,15 @@ static int cal_relay(const struct oc_info *o)
 		kv_set(d, sizeof(d), "why", "relay");
 		return cal_finish(o, d);
 	}
-	oc_log("校準：進度已記錄，熱重開進確認階段（%d MHz）", cur);
+	oc_log("校准：进度已记录，热重启进确认阶段（%d MHz）", cur);
 	oc_reboot_now();
 	return 1;
 }
 
 /*
- * 冷開機（保留頁沒了）但 nvram 還在校準中，而且有進度紀錄：
- * 紀錄的 cur 是斷電前正在試（或正要試）的頻率。照「當機斷電降兩級」：記成整台停住，接著自動繼續（確認階段或結束）。
- * 回傳 1＝已處理（可能已經熱重開）、0＝沒有可用的紀錄（照舊回到 tw_oc_prev）
+ * 冷开机（保留页没了）但 nvram 还在校准中，而且有进度纪录：
+ * 纪录的 cur 是断电前正在试（或正要试）的频率。照「死机断电降两级」：记成整台停住，接着自动继续（确认阶段或结束）。
+ * 回程 1＝已处理（可能已经热重启）、0＝没有可用的纪录（照旧回到 tw_oc_prev）
  */
 static int cal_resume_after_power(const struct oc_info *o)
 {
@@ -585,14 +585,14 @@ static int cal_resume_after_power(const struct oc_info *o)
 	kv_get(d, "ph", ph, sizeof(ph));
 	F = kv_int(d, "cur");
 	if (!strcmp(ph, "finish")) {
-		/* 確認已經通過、正要回基準頻率寫結果時斷電：直接寫結果 */
-		oc_log("校準：確認階段已經通過，開機後補寫結果");
+		/* 确认已经通过、正要回基准频率写结果时断电：直接写结果 */
+		oc_log("校准：确认阶段已经通过，开机后补写结果");
 		cal_finish(o, d);
 		return 1;
 	}
 	/*
-	 * 還沒測完任何一級（第一次熱重開就斷電）：分不出是第一級就整台停住，還是這台的開機程式會清掉保留頁，
-	 * 照舊當成被打斷（回到原本的頻率），不把第一級記成當機
+	 * 还没测完任何一级（第一次热重启就断电）：分不出是第一级就整台停住，还是这台的开机程序会清掉保留页，
+	 * 照旧当成被打断（回到原本的频率），不把第一级记成死机
 	 */
 	if (strcmp(ph, "up") && strcmp(ph, "confirm"))
 		return 0;
@@ -601,13 +601,13 @@ static int cal_resume_after_power(const struct oc_info *o)
 	if (!strcmp(ph, "up") && !kv_get(d, "log", lg, sizeof(lg)))
 		return 0;
 
-	oc_log("校準：測試 %d MHz 時整台停住（看門狗沒有救回來，是拔電重插後才開機），記成當機", F);
+	oc_log("校准：测试 %d MHz 时整台停住（看门狗没有救回来，是拔电重插后才开机），记成死机", F);
 	nx = cal_next(o, d, sizeof(d), K_HANG, &next);
 	if (nx == NX_FINISH) {
 		cal_finish(o, d);
 		return 1;
 	}
-	cal_record(o, d);	/* 冷開機一律是基準頻率、Flash 沒鎖 */
+	cal_record(o, d);	/* 冷开机一律是基准频率、Flash 没锁 */
 	oc_cmd("data %s", d);
 	if (cal_arm(nx, next)) {
 		kv_set(d, sizeof(d), "end", "error");
@@ -615,16 +615,16 @@ static int cal_resume_after_power(const struct oc_info *o)
 		cal_finish(o, d);
 		return 1;
 	}
-	oc_log("校準：自動繼續，熱重開確認 %d MHz（%s）", next, nx == NX_CONFIRM ? "1 小時" : "往上找");
+	oc_log("校准：自动继续，热重启确认 %d MHz（%s）", next, nx == NX_CONFIRM ? "1 小时" : "往上找");
 	oc_reboot_now();
 	return 1;
 }
 
-/* ---------- 開機早期（init_router，syslogd 之前） ---------- */
+/* ---------- 开机早期（init_router，syslogd 之前） ---------- */
 
 /*
- * 回傳 1＝校準模式開機（init 要精簡開機、之後啟動 tw-oc calrun）；0＝正常開機。
- * 需要換頻率時直接熱重開，不會回來
+ * 回程 1＝校准模式开机（init 要精简开机、之后启动 tw-oc calrun）；0＝正常开机。
+ * 需要换频率时直接热重启，不会回来
  */
 int tw_oc_boot_early(void)
 {
@@ -640,9 +640,9 @@ int tw_oc_boot_early(void)
 	}
 	if (!o.enabled) {
 		if (!o.usable)
-			oc_log("這次開機不能調整 CPU 頻率（%s），使用開機程式設定的頻率", o.reason);
+			oc_log("这次开机不能调整 CPU 频率（%s），使用开机程序设置的频率", o.reason);
 		else
-			oc_log("沒有可用的保留記憶體頁（dts 的 tw_oc_addr），只用 %d MHz", o.base);
+			oc_log("没有可用的保留内存页（dts 的 tw_oc_addr），只用 %d MHz", o.base);
 		oc_early = 0;
 		return 0;
 	}
@@ -650,11 +650,11 @@ int tw_oc_boot_early(void)
 	is_step = !strcmp(o.purpose, "cal_step") || !strcmp(o.purpose, "cal_confirm");
 	is_finish = !strcmp(o.purpose, "cal_finish");
 
-	/* 1. 校準進行中 */
+	/* 1. 校准进行中 */
 	if (is_step) {
 		if (!strcmp(o.state, "running") && o.applied == o.target && o.target > o.base) {
 			create_file(OC_CAL_FLAG);
-			oc_log("校準模式開機：測試 %d MHz（Flash 寫入已鎖住、精簡開機、黑潮暫停）", o.applied);
+			oc_log("校准模式开机：测试 %d MHz（Flash 写入已锁住、精简开机、黑潮暂停）", o.applied);
 			oc_early = 0;
 			return 1;
 		}
@@ -663,7 +663,7 @@ int tw_oc_boot_early(void)
 			oc_early = 0;
 			return 0;
 		}
-		/* 其他（頻率超出範圍等）：結束校準 */
+		/* 其他（频率超出范围等）：结束校准 */
 		{
 			char d[4100];
 
@@ -684,7 +684,7 @@ int tw_oc_boot_early(void)
 		return 0;
 	}
 
-	/* 2. nvram 說在校準，保留頁卻不是：中途斷電或被打斷。冷開機而且有進度紀錄 → 記下是哪一級、自動繼續 */
+	/* 2. nvram 说在校准，保留页却不是：中途断电或被打断。冷开机而且有进度纪录 → 记下是哪一级、自动继续 */
 	if (nvram_match("tw_oc_state", "cal") && o.cold && nvram_safe_get("tw_oc_cald")[0] &&
 	    cal_resume_after_power(&o)) {
 		oc_early = 0;
@@ -702,20 +702,20 @@ int tw_oc_boot_early(void)
 		nvram_unset("tw_oc_prev");
 		nvram_unset("tw_oc_cald");
 		nvram_commit();
-		oc_log("上次的校準在中途被打斷（斷電或重開），回到原本的 %d MHz", prev);
+		oc_log("上次的校准在中途被打断（断电或重启），回到原本的 %d MHz", prev);
 	}
 
-	/* 3. 設定是從別台路由器還原的：結果不適用這台 */
+	/* 3. 设置是从别台路由器还原的：结果不适用这台 */
 	if (nvram_get_int("tw_cpu_mhz") > o.base &&
 	    strcasecmp(nvram_safe_get("tw_oc_dev"), nvram_safe_get("il0macaddr"))) {
 		oc_reset_results("moved");
 		nvram_commit();
-		oc_log("超頻結果是別台路由器的（設定是還原來的），這台改用 %d MHz，需要重新校準", o.base);
+		oc_log("超频结果是别台路由器的（设置是还原来的），这台改用 %d MHz，需要重新校准", o.base);
 	}
 
 	desired = oc_desired(&o);
 	if (nvram_get_int("tw_cpu_mhz") > o.base && desired == o.base) {
-		oc_log("設定的 %d MHz 不在這台能用的範圍（每級 %d MHz、最高 %d MHz），改用 %d MHz",
+		oc_log("设置的 %d MHz 不在这台能用的范围（每级 %d MHz、最高 %d MHz），改用 %d MHz",
 		       nvram_get_int("tw_cpu_mhz"), o.step, o.max, o.base);
 		oc_reset_results("range");
 		nvram_commit();
@@ -723,14 +723,14 @@ int tw_oc_boot_early(void)
 	newfreq = nvram_get_int("tw_oc_newfreq");
 	bounce = nvram_get_int("tw_oc_bounce");
 
-	/* 4. 冷開機（斷電、第一次）：一律先用基準頻率 */
+	/* 4. 冷开机（断电、第一次）：一律先用基准频率 */
 	if (o.cold) {
 		if (bounce) {
-			/* 上次冷開機後熱重開要套用目標頻率，結果保留頁沒留下來：開機程式會清記憶體，這台不能用 */
+			/* 上次冷开机后热重启要应用目标频率，结果保留页没留下来：开机程序会清内存，这台不能用 */
 			nvram_set("tw_oc_bounce", "0");
 			nvram_commit();
 			create_file(OC_NOPAGE);
-			oc_log("保留記憶體頁在熱重開後沒有留下來（開機程式可能會清記憶體），這次維持 %d MHz", o.base);
+			oc_log("保留内存页在热重启后没有留下来（开机程序可能会清内存），这次维持 %d MHz", o.base);
 			oc_early = 0;
 			return 0;
 		}
@@ -740,9 +740,9 @@ int tw_oc_boot_early(void)
 		}
 		to = desired;
 		if (newfreq == 1) {
-			/* 換頻率後 10 分鐘內就斷電：算一次當機；再一次（核心嘗試次數 1）就降頻 */
+			/* 换频率后 10 分钟内就断电：算一次死机；再一次（内核尝试次数 1）就降频 */
 			nvram_set("tw_oc_newfreq", "2");
-			oc_log("換成 %d MHz 後 10 分鐘內就斷電重開，算一次當機", desired);
+			oc_log("换成 %d MHz 后 10 分钟内就断电重启，算一次死机", desired);
 		} else if (newfreq >= 2) {
 			to = desired - 2 * o.step;
 			if (to < o.base)
@@ -750,7 +750,7 @@ int tw_oc_boot_early(void)
 			down_append(0, desired, to, "power");
 			nvram_set_int("tw_cpu_mhz", to);
 			nvram_set("tw_oc_newfreq", to > o.base ? "1" : "0");
-			oc_log("換成 %d MHz 後又在 10 分鐘內斷電或當機，自動降到 %d MHz", desired, to);
+			oc_log("换成 %d MHz 后又在 10 分钟内断电或死机，自动降到 %d MHz", desired, to);
 		}
 		if (to <= o.base) {
 			nvram_commit();
@@ -761,12 +761,12 @@ int tw_oc_boot_early(void)
 		nvram_commit();
 		oc_cmd("data ");
 		oc_arm_daily(&o, to, newfreq == 1 ? 1 : 2);
-		oc_log("冷開機用 %d MHz，熱重開一次套用 %d MHz", o.base, to);
+		oc_log("冷开机用 %d MHz，热重启一次应用 %d MHz", o.base, to);
 		oc_reboot_now();
 		return 0;
 	}
 
-	/* 5. 熱開機 */
+	/* 5. 热开机 */
 	if (!strcmp(o.state, "failed")) {
 		if (!strcmp(o.purpose, "daily") && !strcmp(o.fail, "tries") && o.target > o.base) {
 			to = o.target - 2 * o.step;
@@ -777,7 +777,7 @@ int tw_oc_boot_early(void)
 			nvram_set("tw_oc_newfreq", to > o.base ? "1" : "0");
 			nvram_set("tw_oc_bounce", "0");
 			nvram_commit();
-			oc_log("%d MHz 在開機 10 分鐘內連續當機，自動降到 %d MHz", o.target, to);
+			oc_log("%d MHz 在开机 10 分钟内连续死机，自动降到 %d MHz", o.target, to);
 			oc_cmd("data ");
 			if (to > o.base) {
 				oc_arm_daily(&o, to, 2);
@@ -785,7 +785,7 @@ int tw_oc_boot_early(void)
 			}
 			oc_cmd("idle");
 		} else {
-			oc_log("核心沒有套用 %d MHz（%s），改用 %d MHz", o.target, o.fail, o.base);
+			oc_log("内核没有应用 %d MHz（%s），改用 %d MHz", o.target, o.fail, o.base);
 			if (nvram_get_int("tw_cpu_mhz") > o.base) {
 				oc_reset_results(o.fail);
 				nvram_commit();
@@ -796,23 +796,23 @@ int tw_oc_boot_early(void)
 		return 0;
 	}
 
-	/* 保留頁有效但 nvram 的熱重開旗標還在：等第一次背景驗算通過再清（現在的頻率還沒證明） */
+	/* 保留页有效但 nvram 的热重启旗标还在：等第一次背景验算通过再清（现在的频率还没证明） */
 	if (o.applied == desired || kv_int(o.data, "dnto") == o.applied) {
 		if (o.applied > o.base)
-			oc_log("使用 %d MHz（熱開機）", o.applied);
+			oc_log("使用 %d MHz（热开机）", o.applied);
 		oc_early = 0;
 		return 0;
 	}
-	/* 現在的頻率跟設定不同（剛冷開機後的熱重開以外，例如設定被改、還原預設） */
+	/* 现在的频率跟设置不同（刚冷开机后的热重启以外，例如设置被改、还原默认） */
 	if (desired > o.base) {
 		oc_cmd("data ");
 		oc_arm_daily(&o, desired, 2);
-		oc_log("設定是 %d MHz，現在是 %d MHz，熱重開套用", desired, o.applied);
+		oc_log("设置是 %d MHz，现在是 %d MHz，热重启应用", desired, o.applied);
 		oc_reboot_now();
 	} else if (o.applied > o.base) {
 		oc_cmd("idle");
 		oc_cmd("data ");
-		oc_log("設定是 %d MHz，現在是 %d MHz，熱重開回到 %d MHz", desired, o.applied, o.base);
+		oc_log("设置是 %d MHz，现在是 %d MHz，热重启回到 %d MHz", desired, o.applied, o.base);
 		oc_reboot_now();
 	}
 	oc_cmd("idle");
@@ -820,7 +820,7 @@ int tw_oc_boot_early(void)
 	return 0;
 }
 
-/* syslogd 起來之後補記開機早期的紀錄 */
+/* syslogd 起来之后补记开机早期的纪录 */
 void tw_oc_early_log(void)
 {
 	char line[600];
@@ -842,7 +842,7 @@ int tw_oc_cal_mode(void)
 	return access(OC_CAL_FLAG, F_OK) == 0;
 }
 
-/* init 在校準模式開機、服務都起來之後呼叫 */
+/* init 在校准模式开机、服务都起来之后调用 */
 void tw_oc_start_calrun(void)
 {
 	doSystem("/sbin/tw-oc calrun >/dev/null 2>&1 &");
@@ -850,7 +850,7 @@ void tw_oc_start_calrun(void)
 
 /* ---------- 跑 tw-octest ---------- */
 
-/* 回傳 tw-octest 的結束碼；被訊號殺掉回傳 100＋訊號。out（outlen ≥ 2）收到 key=value 輸出 */
+/* 回程 tw-octest 的结束码；被信号杀掉回程 100＋信号。out（outlen ≥ 2）收到 key=value 输出 */
 static int run_octest(char *const argv[], char *out, size_t outlen, int watch_cancel)
 {
 	int pfd[2], st = 0;
@@ -927,7 +927,7 @@ static void out_get(const char *out, const char *k, char *v, size_t len)
 	}
 }
 
-/* 核心訊息裡「CPU 可能算錯」的強烈訊號數（不含驅動的一般警告，避免誤判） */
+/* 内核消息里「CPU 可能算错」的强烈信号数（不含驱动的一般警告，避免误判） */
 static int klog_bad_count(void)
 {
 	static const char *const pat[] = { "Oops", "BUG:", "Unhandled kernel unaligned access", "Cache error",
@@ -950,7 +950,7 @@ static int klog_bad_count(void)
 	return cnt;
 }
 
-/* ---------- 日常背景驗算 ---------- */
+/* ---------- 日常背景验算 ---------- */
 
 static int oc_lock(void)
 {
@@ -964,10 +964,10 @@ static int oc_lock(void)
 		close(fd);
 		return -1;
 	}
-	return fd;	/* 程式結束自動解鎖 */
+	return fd;	/* 程序结束自动解锁 */
 }
 
-/* 目前頻率算錯：降一級（只改保留頁，熱重開；新頻率開機後第一次驗算通過才寫 nvram） */
+/* 目前频率算错：降一级（只改保留页，热重启；新频率开机后第一次验算通过才写 nvram） */
 static void daily_calc_error(const struct oc_info *o, const char *detail)
 {
 	char d[200];
@@ -975,11 +975,11 @@ static void daily_calc_error(const struct oc_info *o, const char *detail)
 
 	if (to < o->base)
 		to = o->base;
-	oc_log("背景檢查發現計算錯誤（%s），自動從 %d 降到 %d MHz", detail, o->applied, to);
+	oc_log("背景检查发现计算错误（%s），自动从 %d 降到 %d MHz", detail, o->applied, to);
 	snprintf(d, sizeof(d), "dnfrom=%d;dnto=%d;dnt=%ld;dnwhy=calc", o->applied, to, oc_now());
 	oc_cmd("data %s", d);
 	oc_arm_daily(o, to, 2);
-	/* 不經過關機流程（不在算錯的頻率寫 Flash） */
+	/* 不经过关机流程（不在算错的频率写 Flash） */
 	oc_reboot_now();
 }
 
@@ -1008,16 +1008,16 @@ static int cmd_bgcheck(int inject)
 
 	if (rc == 1 || rc == 2 || rc == 4 || (rc >= 100 && rc != 100 + SIGTERM && rc != 100 + SIGKILL)) {
 		if (o.applied > o.base)
-			daily_calc_error(&o, rc >= 100 ? "測試程式異常結束" : detail);
+			daily_calc_error(&o, rc >= 100 ? "测试程序异常结束" : detail);
 		else
-			oc_log("背景檢查在 %d MHz 發現錯誤（%s）。已經是最低頻率，沒有再降；若一直出現，可能是硬體問題",
-			       o.applied, rc >= 100 ? "測試程式異常結束" : detail);
+			oc_log("背景检查在 %d MHz 发现错误（%s）。已经是最低频率，没有再降；若一直出现，可能是硬件问题",
+			       o.applied, rc >= 100 ? "测试程序异常结束" : detail);
 		return 1;
 	}
 	if (rc != 0)
-		return 0;	/* 記憶體不足等：這次不算 */
+		return 0;	/* 内存不足等：这次不算 */
 
-	/* 通過：這個頻率證明算得對，待寫的 nvram 現在寫 */
+	/* 通过：这个频率证明算得对，待写的 nvram 现在写 */
 	if (kv_int(o.data, "dnto") == o.applied && o.applied != nvram_get_int("tw_cpu_mhz")) {
 		down_append(kv_int(o.data, "dnt"), kv_int(o.data, "dnfrom"), o.applied, "calc");
 		nvram_set_int("tw_cpu_mhz", o.applied);
@@ -1044,7 +1044,7 @@ static int cmd_bgcheck(int inject)
 	return 0;
 }
 
-/* rc watchdog 每 10 秒呼叫 */
+/* rc watchdog 每 10 秒调用 */
 void tw_oc_check(void)
 {
 	static long next_at = -1;
@@ -1056,7 +1056,7 @@ void tw_oc_check(void)
 		return;
 	up = uptime();
 	if (!checked) {
-		/* 開機後第一次：有待確認的降頻或冷開機旗標，1 分鐘後就驗算；否則只有超頻時才需要 */
+		/* 开机后第一次：有待确认的降频或冷开机旗标，1 分钟后就验算；否则只有超频时才需要 */
 		if (oc_read(&o) < 0 || !o.enabled) {
 			checked = 1;
 			need = 0;
@@ -1073,12 +1073,12 @@ void tw_oc_check(void)
 		next_at = need == 2 ? 60 : OC_GOOD_UP;
 	if (up < next_at)
 		return;
-	/* 第一次在 60 秒跑的話，10 分鐘時要再跑一次（確認開機成功）；之後每 10 分鐘 */
+	/* 第一次在 60 秒跑的话，10 分钟时要再跑一次（确认开机成功）；之后每 10 分钟 */
 	next_at = up < OC_GOOD_UP ? OC_GOOD_UP : up + OC_BG_EVERY;
 	doSystem("/sbin/tw-oc bgcheck >/dev/null 2>&1 &");
 }
 
-/* ---------- 開始校準 ---------- */
+/* ---------- 开始校准 ---------- */
 
 static int cmd_start(int quick, const char *inj)
 {
@@ -1106,9 +1106,9 @@ static int cmd_start(int quick, const char *inj)
 		return 1;
 	}
 
-	/* 1. 目前的頻率先快速檢查一次（也量效能基準） */
+	/* 1. 目前的频率先快速检查一次（也量性能基准） */
 	start_status("check", "");
-	oc_log("開始自動超頻校準：先檢查目前的 %d MHz", o.applied);
+	oc_log("开始自动超频校准：先检查目前的 %d MHz", o.applied);
 	argv[0] = OC_OCTEST;
 	argv[1] = "--quick";
 	argv[2] = NULL;
@@ -1116,13 +1116,13 @@ static int cmd_start(int quick, const char *inj)
 	if (access(OC_CANCEL, F_OK) == 0) {
 		unlink(OC_CANCEL);
 		start_status("cancel", "");
-		oc_log("校準在開始前取消，什麼都沒改");
+		oc_log("校准在开始前取消，什么都没改");
 		return 1;
 	}
 	if (rc != 0) {
 		out_get(out, "detail", v, sizeof(v));
 		start_status("error", rc == 1 || rc == 2 || rc == 4 || rc >= 100 ? "precheck" : "setup");
-		oc_log("開始前的檢查沒通過（%s），不開始校準", v[0] ? v : "測試程式無法執行");
+		oc_log("开始前的检查没通过（%s），不开始校准", v[0] ? v : "测试程序无法运行");
 		if ((rc == 1 || rc == 4) && o.applied > o.base) {
 			close(lockfd);
 			daily_calc_error(&o, v);
@@ -1133,7 +1133,7 @@ static int cmd_start(int quick, const char *inj)
 	hb = atol(v);
 	bpm = o.applied > 0 ? hb / o.applied : 0;
 
-	/* 2. 停黑潮（它停的時候會存快取，現在的頻率證明算得對，可以寫） */
+	/* 2. 停黑潮（它停的时候会存缓存，现在的频率证明算得对，可以写） */
 	start_status("stop", "");
 	if (access("/usr/bin/kuroshio.sh", X_OK) == 0)
 		doSystem("/usr/bin/kuroshio.sh stop >/dev/null 2>&1");
@@ -1141,13 +1141,13 @@ static int cmd_start(int quick, const char *inj)
 	if (access(OC_CANCEL, F_OK) == 0) {
 		unlink(OC_CANCEL);
 		start_status("cancel", "");
-		oc_log("校準在開始前取消，什麼都沒改");
+		oc_log("校准在开始前取消，什么都没改");
 		if (access("/usr/bin/kuroshio.sh", X_OK) == 0)
 			doSystem("/usr/bin/kuroshio.sh start >/dev/null 2>&1 &");
 		return 1;
 	}
 
-	/* 3. 記下原本的頻率與「校準中」，寫 nvram（現在的頻率證明算得對） */
+	/* 3. 记下原本的频率与「校准中」，写 nvram（现在的频率证明算得对） */
 	desired = oc_desired(&o);
 	first = o.base + o.step;
 	snprintf(d, sizeof(d), "m=%s;ph=up;cur=%d;pass=%d;t0=%ld;el=%ld;bpm=%ld;prev=%d%s%s",
@@ -1155,7 +1155,7 @@ static int cmd_start(int quick, const char *inj)
 		 inj && *inj ? ";inj=" : "", inj && *inj ? inj : "");
 	nvram_set_int("tw_oc_prev", desired);
 	nvram_set("tw_oc_state", "cal");
-	nvram_set("tw_oc_cald", d);	/* 斷電後知道正在試哪一級（cal_record） */
+	nvram_set("tw_oc_cald", d);	/* 断电后知道正在试哪一级（cal_record） */
 	nvram_commit();
 
 	if (oc_cmd("data %s", d) || oc_cmd("arm cal_step %d 1", first)) {
@@ -1164,18 +1164,18 @@ static int cmd_start(int quick, const char *inj)
 		nvram_unset("tw_oc_cald");
 		nvram_commit();
 		start_status("error", "kernel");
-		oc_log("核心不接受校準設定，不開始校準");
+		oc_log("内核不接受校准设置，不开始校准");
 		return 1;
 	}
 	start_status("reboot", "");
-	oc_log("校準開始：熱重開進校準模式，測試 %d MHz（每級約 15 分鐘，找到極限後再確認 1 小時）", first);
+	oc_log("校准开始：热重启进校准模式，测试 %d MHz（每级约 15 分钟，找到极限后再确认 1 小时）", first);
 	close(lockfd);
-	sleep(2);	/* 讓網頁拿到「重開中」 */
-	sys_exit();	/* 正常關機（存設定）後重開 */
+	sleep(2);	/* 让网页拿到「重启中」 */
+	sys_exit();	/* 正常关机（存设置）后重启 */
 	return 0;
 }
 
-/* ---------- 校準模式：測這一級 ---------- */
+/* ---------- 校准模式：测这一级 ---------- */
 
 static int cmd_calrun(void)
 {
@@ -1197,7 +1197,7 @@ static int cmd_calrun(void)
 	quick = !strcmp(f, "quick");
 	kv_get(d, "inj", inj, sizeof(inj));
 
-	/* 開機 40 秒內服務可能還在起來，等一下再開始熱機（壓力測試本身是低優先權） */
+	/* 开机 40 秒内服务可能还在起来，等一下再开始热机（压力测试本身是低优先权） */
 	while (uptime() < 40)
 		sleep(2);
 
@@ -1217,7 +1217,7 @@ static int cmd_calrun(void)
 	argv[i++] = bpm_s;
 	argv[i++] = "--status";
 	argv[i++] = OC_TEST_JSON;
-	/* 故障注入（實機測試狀態機用）：inj=calc@1060,crash@1080 */
+	/* 故障注入（实机测试状态机用）：inj=calc@1060,crash@1080 */
 	{
 		char pat[24];
 
@@ -1232,13 +1232,13 @@ static int cmd_calrun(void)
 	}
 	argv[i] = NULL;
 
-	oc_log("校準：開始測試 %d MHz（%s，熱機 %s 秒＋測試 %s 秒）", F, strcmp(ph, "confirm") ? "往上找" : "確認候選", warm_s, dur_s);
+	oc_log("校准：开始测试 %d MHz（%s，热机 %s 秒＋测试 %s 秒）", F, strcmp(ph, "confirm") ? "往上找" : "确认候选", warm_s, dur_s);
 	k0 = klog_bad_count();
 	if (crash_inj) {
 		cp = fork();
 		if (cp == 0) {
 			sleep(atoi(warm_s) + 10);
-			oc_log("故障注入：在 %d MHz 模擬當機", F);
+			oc_log("故障注入：在 %d MHz 仿真死机", F);
 			sleep(1);
 			write_text("/proc/sys/kernel/sysrq", "1");
 			write_text("/proc/sysrq-trigger", "c");
@@ -1252,14 +1252,14 @@ static int cmd_calrun(void)
 	}
 	k1 = klog_bad_count();
 
-	/* 累計經過時間（沒對時的時候網頁用這個）：這次開機到現在 */
+	/* 累计经过时间（没对时的时候网页用这个）：这次开机到现在 */
 	kv_seti(d, sizeof(d), "el", kv_int(d, "el") + uptime());
 
 	why[0] = 0;
 	if (access(OC_CANCEL, F_OK) == 0) {
 		kv_set(d, sizeof(d), "end", "cancel");
 		kv_set(d, sizeof(d), "ph", "finish");
-		oc_log("校準已取消（測試 %d MHz 時），熱重開回到 %d MHz", F, o.base);
+		oc_log("校准已取消（测试 %d MHz 时），热重启回到 %d MHz", F, o.base);
 		oc_cmd("data %s", d);
 		cal_arm(NX_FINISH, o.base);
 		oc_reboot_now();
@@ -1267,7 +1267,7 @@ static int cmd_calrun(void)
 	}
 	if (rc == 0 && k1 > k0) {
 		kind = 1;
-		snprintf(why, sizeof(why), "核心出現錯誤訊息");
+		snprintf(why, sizeof(why), "内核出现错误消息");
 	} else if (rc == 0)
 		kind = 0;
 	else if (rc == 1 || rc == 2 || rc == 3) {
@@ -1275,35 +1275,35 @@ static int cmd_calrun(void)
 		out_get(out, "detail", why, sizeof(why));
 	} else if (rc == 4 || rc == 100 + SIGSEGV || rc == 100 + SIGILL || rc == 100 + SIGBUS || rc == 100 + SIGFPE) {
 		kind = 2;
-		snprintf(why, sizeof(why), "程式異常結束");
+		snprintf(why, sizeof(why), "程序异常结束");
 	} else {
-		/* 測試程式無法執行：結束校準（回到原本的頻率） */
+		/* 测试程序无法运行：结束校准（回到原本的频率） */
 		kv_set(d, sizeof(d), "end", "error");
 		kv_set(d, sizeof(d), "why", "setup");
 		kv_set(d, sizeof(d), "ph", "finish");
-		oc_log("校準：測試程式無法執行（%d），結束校準", rc);
+		oc_log("校准：测试程序无法运行（%d），结束校准", rc);
 		oc_cmd("data %s", d);
 		cal_arm(NX_FINISH, o.base);
 		oc_reboot_now();
 		return 1;
 	}
 	if (kind)
-		oc_log("校準：%d MHz %s（%s）", F, kind == 1 ? "算錯" : "當機類錯誤", why);
+		oc_log("校准：%d MHz %s（%s）", F, kind == 1 ? "算错" : "死机类错误", why);
 	else
-		oc_log("校準：%d MHz 通過", F);
+		oc_log("校准：%d MHz 通过", F);
 	nx = cal_next(&o, d, sizeof(d), kind, &next);
 	if (kind == K_OK) {
-		/* 剛通過測試的頻率：把「接下來要試的頻率」記到 nvram（斷電型當機後才知道是哪一級） */
+		/* 刚通过测试的频率：把「接下来要试的频率」记到 nvram（断电型死机后才知道是哪一级） */
 		cal_record(&o, d);
 	} else if (nx == NX_CONFIRM) {
-		/* 算錯的頻率不寫 Flash：先回基準頻率記錄進度，再進確認階段（cal_relay） */
+		/* 算错的频率不写 Flash：先回基准频率记录进度，再进确认阶段（cal_relay） */
 		kv_set(d, sizeof(d), "relay", "1");
 		nx = NX_FINISH;
 		next = o.base;
 	}
 	if (oc_cmd("data %s", d) || cal_arm(nx, next)) {
-		/* 核心不接受（不應該發生）：回到基準頻率；下次開機發現 nvram 還是「校準中」會當成被打斷，回到原本的頻率 */
-		oc_log("校準：核心不接受下一步的設定，結束校準");
+		/* 内核不接受（不应该发生）：回到基准频率；下次开机发现 nvram 还是「校准中」会当成被打断，回到原本的频率 */
+		oc_log("校准：内核不接受下一步的设置，结束校准");
 		oc_cmd("idle");
 	}
 	oc_reboot_now();
@@ -1324,7 +1324,7 @@ static int cmd_cancel(void)
 	return 1;
 }
 
-/* ---------- 網頁用的狀態 ---------- */
+/* ---------- 网页用的状态 ---------- */
 
 static void js_str(FILE *fp, const char *k, const char *v)
 {
@@ -1357,7 +1357,7 @@ static int cmd_status_json(void)
 		js_str(fp, "pstate", o.state);
 		js_str(fp, "purpose", o.purpose);
 		if (cal || !strncmp(o.purpose, "cal_", 4)) {
-			/* 校準進度（保留頁）：cur、ph、pass、F、Ft、err、cand、log、el、t0、m */
+			/* 校准进度（保留页）：cur、ph、pass、F、Ft、err、cand、log、el、t0、m */
 			static const char *const keys[] = { "ph", "cur", "pass", "F", "Ft", "err", "cand", "log", "el", "t0", "m", "prev", NULL };
 			int i;
 
@@ -1391,7 +1391,7 @@ static int cmd_status_json(void)
 	return 0;
 }
 
-/* ---------- 進入點 ---------- */
+/* ---------- 进入点 ---------- */
 
 static int api_out(int ok, const char *err)
 {

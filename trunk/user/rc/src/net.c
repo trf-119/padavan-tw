@@ -446,13 +446,13 @@ start_igmpproxy(char *wan_ifname)
 	if (nvram_invmatch("mr_enable_x", "1"))
 		return;
 
-	/* padavan-tw：上游沒有 IPv4 位址時 igmpproxy 一定起不來（"There must be at least 1 Vif as upstream"），
-	 * 以前還會留下 IGMPPROXY_WANT，watchdog 就一直重新啟動它。2026-11-24 D3：PPPoE 時 MAN（eth2.2）
-	 * 從數據機拿到的位址跟區網同一段而沒有套用，從 restart_iptv 啟動就是這樣。
-	 * 先不啟動；MAN 拿到位址時 man_up 會再呼叫這裡。PPPoE 的群播照原本設計只走 MAN，不改走 ppp0
-	 * （中華電信 PPPoE 沒有群播，MOD 走交換器橋接；出廠預設 IGMP 代理開，改走 ppp0 會讓每台都多跑一個） */
+	/* padavan-tw：上游没有 IPv4 地址时 igmpproxy 一定起不来（"There must be at least 1 Vif as upstream"），
+	 * 以前还会留下 IGMPPROXY_WANT，watchdog 就一直重新启动它。2026-11-24 D3：PPPoE 时 MAN（eth2.2）
+	 * 从光猫拿到的地址跟局域网同一段而没有应用，从 restart_iptv 启动就是这样。
+	 * 先不启动；MAN 拿到地址时 man_up 会再调用这里。PPPoE 的组播照原本设计只走 MAN，不改走 ppp0
+	 * （运营商 PPPoE 没有组播，MOD 走交换机桥接；出厂默认 IGMP 代理开，改走 ppp0 会让每台都多跑一个） */
 	if (get_interface_addr4(wan_ifname) == INADDR_ANY) {
-		logmessage("igmpproxy", "上游 %s 沒有 IPv4 位址，先不啟動 IGMP 代理（拿到位址後會自動啟動）", wan_ifname);
+		logmessage("igmpproxy", "上游 %s 没有 IPv4 地址，先不启动 IGMP 代理（拿到地址后会自动启动）", wan_ifname);
 		return;
 	}
 
@@ -475,7 +475,7 @@ start_igmpproxy(char *wan_ifname)
 	}
 
 	eval("/bin/igmpproxy", igmpproxy_conf);
-	/* padavan-tw：igmpproxy 0.3 會當掉（D3 實測 SIGSEGV），watchdog 看到這個檔案、igmpproxy 卻不在時重新啟動 */
+	/* padavan-tw：igmpproxy 0.3 会当掉（D3 实测 SIGSEGV），watchdog 看到这个文件、igmpproxy 却不在时重新启动 */
 	fp = fopen(IGMPPROXY_WANT, "w");
 	if (fp)
 		fclose(fp);
@@ -578,17 +578,17 @@ is_hwnat_allow(void)
 static void
 hwnat_configure(void)
 {
-	const char *hwnat_status = "關閉";
+	const char *hwnat_status = "关闭";
 
 	if (!is_module_loaded("hw_nat")) {
-		logmessage(LOGNAME, "%s：%s", "硬體 NAT", hwnat_status);
+		logmessage(LOGNAME, "%s：%s", "硬件 NAT", hwnat_status);
 		return;
 	}
 
 	module_param_set_int("hw_nat", "wan_vid", get_vlan_vid_wan());
 
-	hwnat_status = (nvram_get_int("hw_nat_mode") == 1) ? "開啟，卸載網際網路↔有線與 Wi-Fi（IPoE／PPPoE）" : "開啟，卸載網際網路↔有線（IPoE／PPPoE），Wi-Fi 走 CPU";
-	logmessage(LOGNAME, "%s：%s", "硬體 NAT", hwnat_status);
+	hwnat_status = (nvram_get_int("hw_nat_mode") == 1) ? "打开，卸载互联网↔有线与 Wi-Fi（IPoE／PPPoE）" : "打开，卸载互联网↔有线（IPoE／PPPoE），Wi-Fi 走 CPU";
+	logmessage(LOGNAME, "%s：%s", "硬件 NAT", hwnat_status);
 }
 #endif /* USE_HW_NAT */
 
@@ -614,13 +614,13 @@ hw_vlan_tx_map(int idx, int vid)
 
 #if defined (USE_HW_NAT)
 /*
- * padavan-tw：開機時先把 hw_nat 載入再卸載一次，讓硬體 NAT 表格（4K 條目，512 KB 連續、order 7）
- * 在記憶體還沒碎掉時配置好。MT7621 開了 ER35，一致性 DMA 一律從 16 MB 的 DMA 區拿；表格配置後
- * 卸載也不釋放（ra_nat.c foe_free_tbl 是 #if 0），之後再載入會從 PPE_FOE_BASE 認回原本的表格。
- * 硬體 NAT 開機時是關的（例如從舊版 padavan 升級、使用者原本就關）、之後在後台打開時，DMA 區早就碎了，
- * 模組載入失敗（「modprobe: page allocation failure: order:7」），硬體 NAT 默默維持關閉
- * （2026-12-16 CR6608 實測：DMA 區最大只剩 256 KB；drop_caches 也湊不出來）。
- * 要在無線驅動載入前做（無線驅動的 DMA 環也從 DMA 區拿）。開機時本來就會開硬體 NAT 的，這裡只是提早配置
+ * padavan-tw：开机时先把 hw_nat 加载再卸载一次，让硬件 NAT 表格（4K 条目，512 KB 连续、order 7）
+ * 在内存还没碎掉时配置好。MT7621 开了 ER35，一致性 DMA 一律从 16 MB 的 DMA 区拿；表格配置后
+ * 卸载也不释放（ra_nat.c foe_free_tbl 是 #if 0），之后再加载会从 PPE_FOE_BASE 认回原本的表格。
+ * 硬件 NAT 开机时是关的（例如从旧版 padavan 升级、用户原本就关）、之后在后台打开时，DMA 区早就碎了，
+ * 模块加载失败（「modprobe: page allocation failure: order:7」），硬件 NAT 默默维持关闭
+ * （2026-12-16 CR6608 实测：DMA 区最大只剩 256 KB；drop_caches 也凑不出来）。
+ * 要在无线驱动加载前做（无线驱动的 DMA 环也从 DMA 区拿）。开机时本来就会开硬件 NAT 的，这里只是提早配置
  */
 void
 hwnat_prealloc_at_boot(void)
@@ -810,7 +810,7 @@ set_nf_conntrack(void)
 #endif
 
 	i_nf_val = nvram_safe_get_int("nf_max_conn", 16384, 4096, i_nf_lim);
-	/* padavan-tw：鎖定只能調高（rc.h 的 TW_NF_CONN_MIN，跟出廠值一致） */
+	/* padavan-tw：锁定只能调高（rc.h 的 TW_NF_CONN_MIN，跟出厂值一致） */
 	if (i_nf_val < TW_NF_CONN_MIN && TW_NF_CONN_MIN <= i_nf_lim)
 		i_nf_val = TW_NF_CONN_MIN;
 	fput_int("/proc/sys/net/nf_conntrack_max", i_nf_val);

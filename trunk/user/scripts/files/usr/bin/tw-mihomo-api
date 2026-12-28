@@ -66,7 +66,7 @@ BEGIN {
 	print "allow-lan: true"
 	print "bind-address: '*'"
 	print "mode: rule"
-	print "log-level: warning"
+	print "log-level: error"
 	print "ipv6: false"
 	print "unified-delay: true"
 	print "tcp-concurrent: true"

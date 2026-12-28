@@ -29,10 +29,10 @@
 #include "rc.h"
 
 /*
- * padavan-tw：下面的表用的是 GIC 硬體中斷號（hwirq）。4.4 的中斷號剛好等於 hwirq，
- * 5.10 的 irq domain 會另外配號，直接寫 /proc/irq/<hwirq> 會綁錯或寫不進去。
- * 從 /proc/interrupts 找「MIPS GIC <hwirq>」那一行的中斷號。
- * 有 GIC 的行但沒有這個 hwirq（裝置沒註冊中斷）就回 -1 不設；讀不到 /proc/interrupts 才照原本的號碼。
+ * padavan-tw：下面的表用的是 GIC 硬件中断号（hwirq）。4.4 的中断号刚好等于 hwirq，
+ * 5.10 的 irq domain 会另外配号，直接写 /proc/irq/<hwirq> 会绑错或写不进去。
+ * 从 /proc/interrupts 找「MIPS GIC <hwirq>」那一行的中断号。
+ * 有 GIC 的行但没有这个 hwirq（设备没注册中断）就回 -1 不设；读不到 /proc/interrupts 才照原本的号码。
  */
 static int
 irq_from_gic_hwirq(int hwirq)

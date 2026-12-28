@@ -531,7 +531,7 @@ ipup_main(int argc, char **argv)
 
 	set_pppoe_balancing();
 
-	logmessage(get_wan_unit_value(unit, "proto_t"), "已連線");
+	logmessage(get_wan_unit_value(unit, "proto_t"), "已连接");
 
 	return 0;
 }
@@ -557,7 +557,7 @@ ipdown_main(int argc, char **argv)
 
 	preset_wan_ppp_routes(ppp_ifname, unit);
 
-	logmessage(get_wan_unit_value(unit, "proto_t"), "已中斷");
+	logmessage(get_wan_unit_value(unit, "proto_t"), "已中断");
 
 	return 0;
 }

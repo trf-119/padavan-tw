@@ -320,9 +320,9 @@ get_eeprom_params(void)
 		
 		sprintf(fwver, "%d.%d.%d.%d", buffer[0], buffer[1], buffer[2], buffer[3]);
 
-		/* padavan-tw：5.x 核心的版本號照實際核心顯示（例如 5.10.276）。
-		 * 標頭每一段只有一個位元組（最大 255），放不下 276；後兩段又是 4.4.198 留下的 198.9，
-		 * 照舊會顯示成 5.10.198.9，看起來像核心 5.10.198。4.4 照舊。 */
+		/* padavan-tw：5.x 内核的版本号照实际内核显示（例如 5.10.276）。
+		 * 标头每一段只有一个字节（最大 255），放不下 276；后两段又是 4.4.198 留下的 198.9，
+		 * 照旧会显示成 5.10.198.9，看起来像内核 5.10.198。4.4 照旧。 */
 		if (buffer[0] >= 5) {
 			struct utsname un;
 			if (uname(&un) == 0 && un.release[0]) {
@@ -539,8 +539,8 @@ load_user_config(FILE *fp, const char *dir_name, const char *file_name, const ch
 			if (forbid_list && is_param_forbidden(line, forbid_list))
 				continue;
 			
-			/* padavan-tw：原本 fprintf(fp, line)，設定行裡有 % 會被當格式字串；
-			 * 最後一行沒有換行時還會把最後一個字換成換行 */
+			/* padavan-tw：原本 fprintf(fp, line)，设置行里有 % 会被当格式字符串；
+			 * 最后一行没有换行时还会把最后一个字换成换行 */
 			{
 				size_t n = strlen(line);
 				if (line[n - 1] != '\n' && n < sizeof(line) - 1) {

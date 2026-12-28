@@ -1,14 +1,14 @@
 /*
- * padavan-tw：壓縮記憶體（zram）開關，5.10 才有（/usr/bin/tw-zram）
+ * padavan-tw：压缩内存（zram）开关，5.10 才有（/usr/bin/tw-zram）
  *
- * nvram tw_zram：0 關、1 一直開、2 自動（預設）：記憶體快滿才開
- * 自動模式怎麼避免反覆開關（看門狗每 10 秒看一次）：
- *   開  可用記憶體低於 10%，連續 3 次（約 30 秒）
- *   關  先算「壓縮的資料全部搬回來之後還剩多少」，剩 20% 以上而且一直維持 10 分鐘才關。
- *       只看現在的可用記憶體不行：關掉那一刻資料要放回來，剛空出來的又會被吃光，馬上又要開
- *   關掉不到 1 小時又要開：表示這台真的不夠用，下次要維持的時間加倍，最長 6 小時
- * 使用者改成「關」時也一樣先算，放得下（剩 10% 以上）才關，放不下就等到放得下。
- * 目前有沒有開寫在暫存 nvram tw_zram_st（1＝開），網頁顯示用
+ * nvram tw_zram：0 关、1 一直开、2 自动（默认）：内存快满才开
+ * 自动模式怎么避免反复开关（看门狗每 10 秒看一次）：
+ *   开  可用内存低于 10%，连续 3 次（约 30 秒）
+ *   关  先算「压缩的数据全部搬回来之后还剩多少」，剩 20% 以上而且一直维持 10 分钟才关。
+ *       只看现在的可用内存不行：关掉那一刻数据要放回来，刚空出来的又会被吃光，马上又要开
+ *   关掉不到 1 小时又要开：表示这台真的不够用，下次要维持的时间加倍，最长 6 小时
+ * 用户改成「关」时也一样先算，放得下（剩 10% 以上）才关，放不下就等到放得下。
+ * 目前有没有开写在暂存 nvram tw_zram_st（1＝开），网页显示用
  */
 #include <stdio.h>
 #include <string.h>
@@ -36,7 +36,7 @@ zr_now(void)
 {
 	struct timespec ts;
 
-	clock_gettime(CLOCK_MONOTONIC, &ts);	/* 不用 time()：校時會跳 */
+	clock_gettime(CLOCK_MONOTONIC, &ts);	/* 不用 time()：校时会跳 */
 	return (long)ts.tv_sec + 1;
 }
 
@@ -56,7 +56,7 @@ zr_is_on(void)
 	return on;
 }
 
-/* 單位 KB；讀不到回 -1 */
+/* 单位 KB；读不到回 -1 */
 static int
 zr_mem(long *total, long *avail)
 {
@@ -75,7 +75,7 @@ zr_mem(long *total, long *avail)
 	return (*total > 0 && *avail >= 0) ? 0 : -1;
 }
 
-/* 關掉之後會多用掉多少 KB：原始大小減掉現在壓縮著佔的 */
+/* 关掉之后会多用掉多少 KB：原始大小减掉现在压缩着占的 */
 static long
 zr_back(void)
 {
@@ -97,7 +97,7 @@ zr_publish(int on)
 		nvram_set_temp("tw_zram_st", on ? "1" : "0");
 }
 
-/* 看門狗每 10 秒呼叫 */
+/* 看门狗每 10 秒调用 */
 void
 tw_zram_check(void)
 {
@@ -128,7 +128,7 @@ tw_zram_check(void)
 			hold = (closed_at && now - closed_at < ZR_AGAIN) ? hold * 2 : ZR_WAIT;
 			if (hold > ZR_WAIT_MAX)
 				hold = ZR_WAIT_MAX;
-			logmessage("tw-zram", "可用記憶體剩 %ld MB，自動打開壓縮記憶體", avail / 1024);
+			logmessage("tw-zram", "可用内存剩 %ld MB，自动打开压缩内存", avail / 1024);
 			doSystem(ZR_BIN " on");
 			on = zr_is_on();
 			failed_at = on ? 0 : now;
@@ -141,7 +141,7 @@ tw_zram_check(void)
 		else if (!room_since)
 			room_since = now;
 		if (room_since && now - room_since >= (mode == 2 ? hold : 0)) {
-			logmessage("tw-zram", "搬回壓縮的資料後還有 %ld MB，關閉壓縮記憶體", left / 1024);
+			logmessage("tw-zram", "搬回压缩的数据后还有 %ld MB，关闭压缩内存", left / 1024);
 			doSystem(ZR_BIN " off");
 			room_since = 0;
 			on = zr_is_on();
@@ -152,7 +152,7 @@ tw_zram_check(void)
 	zr_publish(on);
 }
 
-/* 開機、改設定時（rc）。自動模式交給看門狗判斷 */
+/* 开机、改设置时（rc）。自动模式交给看门狗判断 */
 void
 tw_zram_apply(void)
 {

@@ -180,8 +180,8 @@ dl_handle_link_wisp(void)
 	if (dl_status_wisp_old != dl_status_wisp) {
 		dl_status_wisp_old = dl_status_wisp;
 
-		/* padavan-tw：用 Wi-Fi 上網，剛接上（或換了一台 AP）就馬上要位址，
-		 * 不然要等 DHCP 用戶端下次重試，最久 30 秒 */
+		/* padavan-tw：用 Wi-Fi 上网，刚接上（或换了一台 AP）就马上要地址，
+		 * 不然要等 DHCP 客户端下次重试，最久 30 秒 */
 		if (dl_status_wisp)
 			renew_udhcpc_wan(0);
 
@@ -250,7 +250,7 @@ dl_on_timer(void)
 			int p, up = 0;
 
 			dl_status_lan |= dl_status_wan;
-			/* padavan-tw：有孔剛接上線（接著的孔變多）→ 先把無線中繼移出 br0（tw_aplink.c） */
+			/* padavan-tw：有孔刚接上线（接着的孔变多）→ 先把无线中继移出 br0（tw_aplink.c） */
 			for (p = 0; p < 5; p++) {
 				unsigned int on = 0;
 				if (phy_status_port_link(p, &on) == 0 && on)

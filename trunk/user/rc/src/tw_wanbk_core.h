@@ -1,10 +1,10 @@
 /*
- * padavan-tw：斷線自動處理的排程（docs/WAN-BACKUP.md）。只有判斷，不碰硬體，tests/tw-wanbk-host-test.sh 在電腦上測。
+ * padavan-tw：断线自动处理的调度（docs/WAN-BACKUP.md）。只有判断，不碰硬件，tests/tw-wanbk-host-test.sh 在电脑上测。
  *
- * 確認斷線後三件事同時進行：
- *   修網路線：重新連線 → 重開網路孔 → 重開 ONU → 重開路由器，一次一件
- *   監控恢復：上網走手機時每 30 秒在背景測網路線；走網路線時由主程式直接看能不能連外
- *   找手機  ：約每 40 秒找一次，直到接上或網路線恢復
+ * 确认断线后三件事同时进行：
+ *   修网线：重新连接 → 重启网口 → 重启 ONU → 重启路由器，一次一件
+ *   监控恢复：上网走手机时每 30 秒在背景测网线；走网线时由主程序直接看能不能连外
+ *   找手机  ：约每 40 秒找一次，直到接上或网线恢复
  */
 #ifndef _TW_WANBK_CORE_H_
 #define _TW_WANBK_CORE_H_
@@ -16,46 +16,46 @@ enum { WB_REDIAL, WB_PORT, WB_ONU, WB_BOOT, WB_NSTEP, WB_IDLE = WB_NSTEP, WB_END
 enum { WB_S_NONE, WB_S_RUN, WB_S_FAIL, WB_S_OK, WB_S_SKIP };
 enum { WB_ONU_OK, WB_ONU_FAIL, WB_ONU_SKIP };
 
-/* wb_step() 要主程式開始做的事 */
+/* wb_step() 要主程序开始做的事 */
 #define WB_DO_REDIAL	0x001
 #define WB_DO_PORT	0x002
 #define WB_DO_ONU	0x004
 #define WB_DO_BOOT	0x008
-#define WB_DO_PROBE	0x010	/* 背景測網路線 */
+#define WB_DO_PROBE	0x010	/* 背景测网线 */
 #define WB_DO_SCAN	0x020
-#define WB_DO_SCAN5	0x040	/* 這次連 5G 也找 */
-#define WB_DO_PHONE	0x080	/* 上網改走手機 */
-#define WB_DO_WIRE	0x100	/* 上網改走網路線 */
-#define WB_DO_CLEAN	0x200	/* 放掉手機、停止尋找 */
+#define WB_DO_SCAN5	0x040	/* 这次连 5G 也找 */
+#define WB_DO_PHONE	0x080	/* 上网改走手机 */
+#define WB_DO_WIRE	0x100	/* 上网改走网线 */
+#define WB_DO_CLEAN	0x200	/* 放掉手机、停止寻找 */
 
 #define WB_T_PROBE	30
 #define WB_T_SCAN	40
 #define WB_T_VERIFY	90
-#define WB_T_BLOCK	600	/* 切回後不通：這段時間不再自動切回 */
-#define WB_T_STABLE	1800	/* 穩定多久次數才歸零 */
-#define WB_T_ONUGAP	1800	/* 兩次重開 ONU 至少隔多久 */
-#define WB_T_BOOTED	600	/* 開機後多久內不重開 ONU（復電時 ONU 自己也在開機） */
+#define WB_T_BLOCK	600	/* 切回后不通：这段时间不再自动切回 */
+#define WB_T_STABLE	1800	/* 稳定多久次数才归零 */
+#define WB_T_ONUGAP	1800	/* 两次重启 ONU 至少隔多久 */
+#define WB_T_BOOTED	600	/* 开机后多久内不重启 ONU（复电时 ONU 自己也在开机） */
 #define WB_ROUNDS	3
 
 struct wb_cfg {
 	int sw_wire, sw_phone, sw_onu, sw_boot;
 	int phone_after;	/* 秒 */
-	int hold;		/* 接上手機後至少用幾秒才切回；0＝立刻，-1＝不自動切回 */
-	int onu_after, onu_len;	/* onu_len＝斷電＋最多等開機的秒數 */
+	int hold;		/* 接上手机后至少用几秒才切回；0＝立刻，-1＝不自动切回 */
+	int onu_after, onu_len;	/* onu_len＝断电＋最多等开机的秒数 */
 	int onu_max;
 };
 
 struct wb_in {
-	long now;		/* 開機後秒數 */
-	int down;		/* 平常狀態下：確認斷線 */
-	int main_ok;		/* 目前走的這條能連外（切換後要重新量過才算） */
-	int link;		/* 網路孔有訊號 */
-	int wire_busy;		/* 正在做修復動作或背景測試 */
-	int phone_busy;		/* 正在找或接手機 */
-	int phone_ready;	/* 事件：手機接上了，可以改走手機 */
-	int phone_lost;		/* 事件：手機斷了或不能上網 */
-	int wire_ok, wire_bad;	/* 事件：背景測試的結果 */
-	int go_back;		/* 使用者按「現在就切回」 */
+	long now;		/* 开机后秒数 */
+	int down;		/* 平常状态下：确认断线 */
+	int main_ok;		/* 目前走的这条能连外（切换后要重新量过才算） */
+	int link;		/* 网口有信号 */
+	int wire_busy;		/* 正在做修复动作或背景测试 */
+	int phone_busy;		/* 正在找或接手机 */
+	int phone_ready;	/* 事件：手机接上了，可以改走手机 */
+	int phone_lost;		/* 事件：手机断了或不能上网 */
+	int wire_ok, wire_bad;	/* 事件：背景测试的结果 */
+	int go_back;		/* 用户按「现在就切回」 */
 };
 
 struct wb {
@@ -63,7 +63,7 @@ struct wb {
 	long down_at, ok_at, used_at, verify_at, block_until;
 	long next_scan, next_probe;
 	int scans;
-	/* 修網路線 */
+	/* 修网线 */
 	int cur, round;
 	int st[WB_NSTEP];
 	long base, due, onu_at;
@@ -97,7 +97,7 @@ wb_end_run(struct wb *s, int r)
 			s->st[i] = r;
 }
 
-/* 主程式回報重開 ONU 的結果：FAIL＝插座控制不到；SKIP＝電信端有回應，ONU 沒壞 */
+/* 主程序回报重启 ONU 的结果：FAIL＝插座控制不到；SKIP＝电信端有响应，ONU 没坏 */
 static void
 wb_onu_result(struct wb *s, long now, int res)
 {
@@ -117,7 +117,7 @@ wb_onu_result(struct wb *s, long now, int res)
 	s->due = now;
 }
 
-/* 修網路線：回傳要開始的動作 */
+/* 修网线：回程要开始的动作 */
 static int
 wb_wire(struct wb *s, const struct wb_cfg *c, const struct wb_in *in)
 {
@@ -127,7 +127,7 @@ wb_wire(struct wb *s, const struct wb_cfg *c, const struct wb_in *in)
 	switch (s->cur) {
 	case WB_REDIAL:
 		s->cur = WB_PORT;
-		if (!c->sw_wire || !in->link) {	/* 網路孔沒訊號：重撥沒有意義，直接重開網路孔 */
+		if (!c->sw_wire || !in->link) {	/* 网口没信号：重拨没有意义，直接重启网口 */
 			s->st[WB_REDIAL] = WB_S_SKIP;
 			return 0;
 		}
@@ -164,7 +164,7 @@ wb_wire(struct wb *s, const struct wb_cfg *c, const struct wb_in *in)
 			s->due = s->onu_at + WB_T_ONUGAP;
 			return 0;
 		}
-		/* 正在接手機：接上時會換頻道，插座會短暫離線，最多等 1 分鐘 */
+		/* 正在接手机：接上时会换频道，插座会短暂脱机，最多等 1 分钟 */
 		if (in->phone_busy && in->now < s->due + 60)
 			return 0;
 		s->st[WB_ONU] = WB_S_RUN;
@@ -207,7 +207,7 @@ wb_recovered(struct wb *s, long now)
 	s->cur = WB_END;
 }
 
-/* 每秒呼叫一次 */
+/* 每秒调用一次 */
 static int
 wb_step(struct wb *s, const struct wb_cfg *c, const struct wb_in *in)
 {
@@ -265,7 +265,7 @@ wb_step(struct wb *s, const struct wb_cfg *c, const struct wb_in *in)
 			s->cur = WB_END;
 		} else if (in->wire_bad && s->state == WB_BACK) {
 			s->state = WB_UP;
-			s->cur = s->round < WB_ROUNDS ? WB_IDLE : WB_END;	/* 又斷了：下一輪再修 */
+			s->cur = s->round < WB_ROUNDS ? WB_IDLE : WB_END;	/* 又断了：下一轮再修 */
 			s->due = now + 300;
 		}
 		if (s->state == WB_BACK &&
@@ -282,7 +282,7 @@ wb_step(struct wb *s, const struct wb_cfg *c, const struct wb_in *in)
 		}
 		break;
 
-	case WB_VERIFY:	/* 剛切回網路線，手機先不放掉 */
+	case WB_VERIFY:	/* 刚切回网线，手机先不放掉 */
 		if (in->main_ok) {
 			wb_recovered(s, now);
 			return WB_DO_CLEAN;

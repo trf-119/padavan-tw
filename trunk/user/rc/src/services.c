@@ -47,7 +47,7 @@ start_syslogd(void)
 	char *syslogd_argv[] = {
 		"/sbin/syslogd",
 		log_rot,			/* max size before rotation */
-		"-b1",				/* padavan-tw：輪替時保留一份 syslog.log.0（原本 -b0 滿了就整份清掉，連開機記錄一起不見） */
+		"-b1",				/* padavan-tw：轮替时保留一份 syslog.log.0（原本 -b0 满了就整份清掉，连开机记录一起不见） */
 		"-S",				/* smaller output */
 		"-D",				/* drop duplicates */
 		"-O", "/tmp/syslog.log",	/* syslog file */
@@ -120,7 +120,7 @@ start_crond(void)
 	if (nvram_invmatch("crond_enable", "1"))
 		return 1;
 
-	/* padavan-tw：AP 模式沒有排程就不用開（定時重開、無線排程由 watchdog 負責） */
+	/* padavan-tw：AP 模式没有调度就不用开（定时重启、无线调度由 watchdog 负责） */
 	if (tw_ap_lean() && system("cat /etc/storage/cron/crontabs/* 2>/dev/null | grep -qv '^[[:space:]]*\\(#\\|$\\)'") != 0)
 		return 1;
 
@@ -143,7 +143,7 @@ int
 start_networkmap(int first_call)
 {
 	if (tw_ap_lean())
-		return 0;	/* 裝置清單看主路由器 */
+		return 0;	/* 设备清单看主路由器 */
 
 	if (first_call && pids("networkmap"))
 		return 0;
@@ -503,7 +503,7 @@ void stop_wireguard(void){
 }
 
 void start_wireguard(void){
-	/* padavan-tw：用戶端與伺服器各自檢查是否啟用 */
+	/* padavan-tw：客户端与服务器各自检查是否激活 */
 	if (nvram_get_int("wireguard_enable") == 1 || nvram_get_int("wgs_enable") == 1)
 		eval("/usr/bin/wireguard.sh","start");
 }
@@ -546,14 +546,14 @@ void start_kuroshio(void){
 }
 
 void restart_kuroshio(void){
-	/* padavan-tw：還在執行、也還是啟用 → 先試 kuroshio.sh reload（SIGHUP 在同一個行程裡重新載入，
-	 * 不必停掉改用業者 DNS）。結束碼 0＝已經套用；非 0（例如改了日誌等級，要重新啟動才會生效）才完整重新啟動 */
+	/* padavan-tw：还在运行、也还是激活 → 先试 kuroshio.sh reload（SIGHUP 在同一个行程里重新加载，
+	 * 不必停掉改用运营商 DNS）。结束码 0＝已经应用；非 0（例如改了日志等级，要重新启动才会生效）才完整重新启动 */
 	if (nvram_get_int("kuroshio_enable") == 1 && pids("kuroshio") &&
 	    eval("/usr/bin/kuroshio.sh", "reload") == 0)
 		return;
 	stop_kuroshio();
 	start_kuroshio();
-	/* no-resolv 是否加上要看開關，所以重寫 dnsmasq 設定 */
+	/* no-resolv 是否加上要看开关，所以重写 dnsmasq 设置 */
 	restart_dhcpd();
 }
 #endif
@@ -748,7 +748,7 @@ start_logger(int showinfo)
 		logmessage(LOGNAME, "bootloader version: %s", nvram_safe_get("blver"));
 #endif
 #endif
-		logmessage(LOGNAME, "韌體版本：%s", nvram_safe_get("firmver_sub"));
+		logmessage(LOGNAME, "固件版本：%s", nvram_safe_get("firmver_sub"));
 	}
 
 	start_klogd();
@@ -763,14 +763,14 @@ stop_logger(void)
 	kill_services(svcs, 3, 1);
 }
 
-/* padavan-tw：「CPU 看門狗」原本載入 rt_timer_wdg 模組，這版核心沒有這個模組，改用晶片的硬體看門狗（tw_wdt.c） */
+/* padavan-tw：「CPU 看门狗」原本加载 rt_timer_wdg 模块，这版内核没有这个模块，改用芯片的硬件看门狗（tw_wdt.c） */
 void
 start_watchdog_cpu(void)
 {
 	start_tw_wdt();
 }
 
-/* padavan-tw：看門狗鎖定開啟（tw_migrate.c 的鎖定表），後台改不到；這裡只負責確定它在跑 */
+/* padavan-tw：看门狗锁定打开（tw_migrate.c 的锁定表），后台改不到；这里只负责确定它在跑 */
 void
 restart_watchdog_cpu(void)
 {
@@ -798,7 +798,7 @@ start_services_once(int is_ap_mode)
 		
 		if (!nvram_match("lan_stp", "0")) {
 			br_set_stp(IFNAME_BR, 1);
-			tw_stp_timers();	/* padavan-tw：8 秒計時＋急速連線（tw_wifibpdu.c） */
+			tw_stp_timers();	/* padavan-tw：8 秒计时＋急速连接（tw_wifibpdu.c） */
 		}
 	} else if (!tw_ap_lean()) {
 		start_udpxy(IFNAME_BR);
@@ -806,7 +806,7 @@ start_services_once(int is_ap_mode)
 		start_xupnpd(IFNAME_BR);
 #endif
 	}
-	if (!tw_ap_lean()) {	/* padavan-tw：AP 模式精簡，這些都不啟動（tw_aplink.c） */
+	if (!tw_ap_lean()) {	/* padavan-tw：AP 模式精简，这些都不启动（tw_aplink.c） */
 		doSystem("/usr/sbin/skipd -d /etc/storage/db");
 #if defined(APP_SCUT)
 		start_scutclient();
@@ -899,7 +899,7 @@ stop_services(int stopall)
 	stop_smartdns();
 #endif
 #if defined(APP_KUROSHIO)
-	/* 先停黑潮 DNS（會把學習資料寫出），之後才儲存 /etc/storage */
+	/* 先停黑潮 DNS（会把学习数据写出），之后才保存 /etc/storage */
 	stop_kuroshio();
 #endif
 #if defined(APP_ALIDDNS)
