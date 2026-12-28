@@ -4,7 +4,9 @@ var MH = {
 	api: 'http://' + location.hostname + ':9091',
 	groups: [],
 	mode: 'rule',
-	timer: null
+	timer: null,
+	rateHist: [],
+	lastConn: null
 };
 
 function mh_request(method, path, body) {
@@ -69,7 +71,8 @@ function page_init() {
 		'<button type="button" class="tw-btn tw-btn-sm" id="mh-mode-direct" onclick="mh_mode(\'direct\')">直接连接</button>' +
 		'<button type="button" class="tw-btn tw-btn-sm" onclick="mh_reload()">重载运行配置</button></div>' +
 		'<div class="tw-small tw-muted" id="mh-action"></div>' +
-		'<p class="tw-small tw-muted">当前连接数：<b id="mh-conn-count">--</b>　累计上传：<b id="mh-upload">--</b>　累计下载：<b id="mh-download">--</b></p></div></section></div>' +
+		'<p class="tw-small tw-muted">当前连接数：<b id="mh-conn-count">--</b>　累计上传：<b id="mh-upload">--</b>　累计下载：<b id="mh-download">--</b></p>' +
+		'<div class="mh-mode-trends" id="mh-mode-trends"><span class="tw-chip info">采集中</span> 每 10 秒采样代理流量，采满 2 个点后显示趋势图。</div></div></section></div>' +
 		'<section class="tw-card" id="mh-sub-card"><div class="tw-card-head"><h2>订阅管理</h2></div><div class="tw-card-body">' +
 		'<p class="tw-small tw-muted">填写 Clash/Mihomo YAML 订阅地址。更新时由路由器下载并校验配置，成功后自动重启 Mihomo；下载或校验失败会保留旧配置。订阅地址只保存在这台路由器上，请勿把含令牌的地址分享给别人。</p>' +
 		'<div class="tw-field"><label for="mh-sub-url">订阅地址</label><div class="tw-inline"><input type="password" id="mh-sub-url" maxlength="2048" autocomplete="off" spellcheck="false" placeholder="https://…" style="flex:1;min-width:0">' +
@@ -147,6 +150,29 @@ function mh_render_connections(c) {
 	TW.set('mh-conn-count', String(list.length));
 	TW.set('mh-upload', mh_bytes(c.uploadTotal || 0));
 	TW.set('mh-download', mh_bytes(c.downloadTotal || 0));
+	var now = Date.now() / 1000, up = c.uploadTotal || 0, down = c.downloadTotal || 0, last = MH.lastConn;
+	if (!last || now - last.t >= 8) {
+		var dt = last ? Math.max(1, now - last.t) : 0;
+		var upRate = last ? Math.max(0, up - last.up) * 8 / 1000 / dt : 0;
+		var downRate = last ? Math.max(0, down - last.down) * 8 / 1000 / dt : 0;
+		MH.rateHist.push({ t: now, count: list.length, up: upRate, down: downRate });
+		while (MH.rateHist.length > 60) MH.rateHist.shift();
+		MH.lastConn = { t: now, up: up, down: down };
+	}
+	mh_render_mode_trend();
+}
+
+function mh_render_mode_trend() {
+	var el = TW.$('mh-mode-trends'), hist = MH.rateHist;
+	if (!el) return;
+	if (hist.length < 2) { el.innerHTML = '<span class="tw-chip info">采集中</span> 每 10 秒采样代理流量，约 10 秒后显示趋势图。'; return; }
+	var step = Math.max(1, Math.round((hist[hist.length - 1].t - hist[0].t) / (hist.length - 1)));
+	var h = TW.chart({ series: [
+		{ values: hist.map(function (x) { return x.down; }), color: 'var(--down)', label: '下载', area: true },
+		{ values: hist.map(function (x) { return x.up; }), color: 'var(--up)', label: '上传' }
+	], step: step, start: hist[0].t, height: 54, min: 0, fmt: function (v) { var r = TW.fmtRate(v); return r.v + ' ' + r.u; }, label: '代理实时流量趋势' });
+	h += '<div class="tw-small tw-muted">活跃连接趋势：' + hist.slice(-12).map(function (x) { return x.count; }).join(' → ') + '</div>';
+	el.innerHTML = h;
 }
 
 function mh_poll_connections() {
