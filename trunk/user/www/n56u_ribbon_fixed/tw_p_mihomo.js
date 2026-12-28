@@ -192,12 +192,18 @@ function mh_render_mode_trend() {
 	var el = TW.$('mh-mode-trends'), hist = MH.rateHist;
 	if (!el) return;
 	if (hist.length < 2) { el.innerHTML = '<span class="tw-chip info">采集中</span> 每 10 秒采样代理流量，约 10 秒后显示趋势图。'; return; }
+	var hasTraffic = hist.some(function (x) { return x.down > 0 || x.up > 0; });
+	var counts = hist.map(function (x) { return x.count; });
+	if (!hasTraffic) {
+		el.innerHTML = '<span class="tw-chip muted">当前空闲</span> 代理暂无实时流量，有流量后自动显示趋势。' + (Math.max.apply(null, counts) !== Math.min.apply(null, counts) ? '<div class="tw-small tw-muted">活跃连接趋势：' + hist.slice(-12).map(function (x) { return x.count; }).join(' → ') + '</div>' : '');
+		return;
+	}
 	var step = Math.max(1, Math.round((hist[hist.length - 1].t - hist[0].t) / (hist.length - 1)));
 	var h = TW.chart({ series: [
 		{ values: hist.map(function (x) { return x.down; }), color: 'var(--down)', label: '下载', area: true },
 		{ values: hist.map(function (x) { return x.up; }), color: 'var(--up)', label: '上传' }
 	], step: step, start: hist[0].t, height: 54, min: 0, fmt: function (v) { var r = TW.fmtRate(v); return r.v + ' ' + r.u; }, label: '代理实时流量趋势' });
-	h += '<div class="tw-small tw-muted">活跃连接趋势：' + hist.slice(-12).map(function (x) { return x.count; }).join(' → ') + '</div>';
+	if (Math.max.apply(null, counts) !== Math.min.apply(null, counts)) h += '<div class="tw-small tw-muted">活跃连接趋势：' + hist.slice(-12).map(function (x) { return x.count; }).join(' → ') + '</div>';
 	el.innerHTML = h;
 }
 
