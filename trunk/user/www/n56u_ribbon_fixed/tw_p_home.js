@@ -151,8 +151,8 @@ function hm_wan_now(r) {
 		if (hm_varies(downV) || hm_varies(upV)) h += U.chart({ series: [{ values: downV, color: 'var(--down)', label: '下载', area: true }, { values: upV, color: 'var(--up)', label: '上传' }],
 				step: s.step, start: s.start, height: 52, min: 0, guide: r.plan_down_kbps ? { value: r.plan_down_kbps / 1000, label: '方案 ' + U.rateText(r.plan_down_kbps) } : null,
 				fmt: function (v) { return U.num(v, v < 10 ? 1 : 0) + ' Mbps'; }, label: '24 小时互联网流量趋势' });
-		else h += '<div class="hm-trend-note"><b>流量平稳</b> · 当前没有变化趋势，有波动后自动显示曲线。</div>';
-	} else h += '<div class="tw-small tw-muted">24 小时流量趋势采集中</div>';
+		/* 无数据、全零或没有变化时不渲染趋势图，也不保留空白占位。 */
+	}
 	if (r.connected) {
 		var conn = '';
 		if (r.ip4) conn = (U.isPrivateIp(r.ip4) || U.isCgnatIp(r.ip4) ? '内网地址 ' : '公网 IP ') + r.ip4;
