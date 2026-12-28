@@ -1930,3 +1930,15 @@ body, body.body_iframe {
   #hm-dns-card .hm-dns-row { font-size: 13px; }
   .hm-common-grid .tw-notice-title { font-size: 14px; }
 }
+
+/* 桌面总览铺满视口：两行卡片按可用高度伸展，内部内容居中或均匀分布。 */
+@media (min-width: 1151px) and (min-height: 700px) {
+  .tw-page:has(.hm-dashboard) { min-height: calc(100vh - 80px); }
+  .hm-dashboard.hm-trends-row { flex: 1.04 1 0; min-height: 190px; }
+  .hm-dashboard.hm-common-grid { flex: 1 1 0; min-height: 204px; }
+  .hm-dashboard > .tw-card { height: 100%; }
+  #hm-trends > .tw-card-body, #hm-internet-card > .tw-card-body { align-content: center; }
+  #hm-wifi > .tw-card-body { justify-content: space-between; }
+  #hm-router-card > .tw-card-body { justify-content: center; }
+  #hm-dns-card > .tw-card-body { justify-content: center; }
+}
