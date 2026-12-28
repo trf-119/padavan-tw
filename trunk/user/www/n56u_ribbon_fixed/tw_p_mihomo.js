@@ -76,10 +76,10 @@ function page_init() {
 		'<button type="button" class="tw-btn tw-btn-sm" onclick="mh_reload()">重载运行配置</button></div>' +
 		'<div class="tw-small tw-muted" id="mh-action"></div>' +
 		'<p class="tw-small tw-muted">当前连接数：<b id="mh-conn-count">--</b>　累计上传：<b id="mh-upload">--</b>　累计下载：<b id="mh-download">--</b></p>' +
-		'<div class="mh-auto-box"><div class="mh-auto-head"><div><b>节点选择方式</b><small>自动模式由 Mihomo 定期检查延迟，自动使用最快的可用节点。</small></div></div>' +
+		'<div class="mh-auto-box"><div class="mh-auto-head"><div><b>节点选择方式</b><small>推荐：自动选择最快可用 · 不限制地区 · 每 5 分钟。自动模式会排除超时节点；国内网站仍按规则直连。</small></div></div>' +
 		'<div class="mh-auto-fields"><label>选择方式<select id="mh-auto-enabled"><option value="1">自动选择最快可用</option><option value="0">固定节点（手动）</option></select></label>' +
-		'<label>节点地区<select id="mh-auto-region"><option value="all">不限制地区</option><option value="hk">中国香港</option><option value="jp">日本</option><option value="sg">新加坡</option><option value="us">美国</option><option value="kr">韩国</option><option value="ca">加拿大</option><option value="uk">英国</option><option value="de">德国</option></select></label>' +
-		'<label>检测间隔<select id="mh-auto-interval"><option value="60">每 1 分钟</option><option value="180">每 3 分钟</option><option value="300">每 5 分钟</option><option value="600">每 10 分钟</option></select></label>' +
+		'<label>节点地区<select id="mh-auto-region"><option value="all">不限制地区（推荐）</option><option value="hk">仅中国香港</option><option value="jp">仅日本</option><option value="sg">仅新加坡</option><option value="us">仅美国</option><option value="kr">仅韩国</option><option value="ca">仅加拿大</option><option value="uk">仅英国</option><option value="de">仅德国</option></select></label>' +
+		'<label>检测间隔<select id="mh-auto-interval"><option value="60">每 1 分钟</option><option value="180">每 3 分钟</option><option value="300">每 5 分钟（推荐）</option><option value="600">每 10 分钟</option></select></label>' +
 		'<button type="button" class="tw-btn tw-btn-primary tw-btn-sm" id="mh-auto-save" onclick="mh_auto_save()">应用</button></div>' +
 		'<div class="tw-small tw-muted" id="mh-auto-state">正在读取设置…</div></div>' +
 		'<div class="mh-mode-trends" id="mh-mode-trends"><span class="tw-chip info">采集中</span> 每 10 秒采样代理流量，采满 2 个点后显示趋势图。</div></div></section>' +
