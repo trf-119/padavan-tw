@@ -60,7 +60,7 @@ function page_init() {
 	var h = TW.pageHead({ title: 'Mihomo 透明代理', sub: '星渠 Padavan · 作者 Niku · Mihomo Meta 局域网透明代理控制台',
 		actions: '<button type="button" class="tw-btn tw-btn-sm" onclick="mh_refresh(true)">刷新状态</button>' });
 	h += '<section class="tw-card mh-status-card" id="mh-card"><div id="mh-status" class="tw-muted">正在连接 Mihomo 控制接口…</div></section>';
-	h += '<div class="tw-grid-2"><section class="tw-card mh-guide-card"><div class="tw-card-head"><h2>透明代理怎么工作</h2></div><div class="tw-card-body">' +
+	h += '<section class="tw-card mh-guide-card"><div class="tw-card-head"><h2>透明代理怎么工作</h2></div><div class="tw-card-body">' +
 		'<div class="mh-flow"><div><span class="mh-flow-ico">'+TW.icon('devices',18)+'</span><b>你的设备</b><small>小米 Wi‑Fi / LAN</small></div><i>→</i>' +
 		'<div><span class="mh-flow-ico">'+TW.icon('router',18)+'</span><b>小米网关</b><small>自动接管</small></div><i>→</i>' +
 		'<div class="on"><span class="mh-flow-ico">'+TW.icon('globe',18)+'</span><b>Mihomo</b><small>智能分流</small></div><i>→</i>' +
@@ -79,7 +79,7 @@ function page_init() {
 		'<label>检测间隔<select id="mh-auto-interval"><option value="60">每 1 分钟</option><option value="180">每 3 分钟</option><option value="300">每 5 分钟</option><option value="600">每 10 分钟</option></select></label>' +
 		'<button type="button" class="tw-btn tw-btn-primary tw-btn-sm" id="mh-auto-save" onclick="mh_auto_save()">应用</button></div>' +
 		'<div class="tw-small tw-muted" id="mh-auto-state">正在读取设置…</div></div>' +
-		'<div class="mh-mode-trends" id="mh-mode-trends"><span class="tw-chip info">采集中</span> 每 10 秒采样代理流量，采满 2 个点后显示趋势图。</div></div></section></div>' +
+		'<div class="mh-mode-trends" id="mh-mode-trends"><span class="tw-chip info">采集中</span> 每 10 秒采样代理流量，采满 2 个点后显示趋势图。</div></div></section>' +
 		'<section class="tw-card" id="mh-sub-card"><div class="tw-card-head"><h2>订阅管理</h2></div><div class="tw-card-body">' +
 		'<p class="tw-small tw-muted">填写 Clash/Mihomo YAML 订阅地址。更新时由路由器下载并校验配置，成功后自动重启 Mihomo；下载或校验失败会保留旧配置。订阅地址只保存在这台路由器上，请勿把含令牌的地址分享给别人。</p>' +
 		'<div class="tw-field"><label for="mh-sub-url">订阅地址</label><div class="tw-inline"><input type="password" id="mh-sub-url" maxlength="2048" autocomplete="off" spellcheck="false" placeholder="https://…" style="flex:1;min-width:0">' +
