@@ -804,7 +804,7 @@ init_router(void)
 	if (log_remote)
 		start_logger(1);
 
-	/* padavan-tw：升级迁移的纪录（迁移时 syslogd 还没启动） */
+	/* padavan-tw：升级迁移的记录（迁移时 syslogd 还没启动） */
 	tw_migrate_log();
 	tw_oc_early_log();
 

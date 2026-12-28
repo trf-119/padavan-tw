@@ -16,7 +16,7 @@ var KURO = (function () {
 	var U = TW, esc = U.esc;
 
 	/* ---------- 管理 API（/kuroshio_api.cgi） ---------- */
-	/* q 是要转给管理 API 的查找字符串：每个值先编码、用 & 串起来，整串再编码一次（13.3） */
+	/* q 是要转给管理 API 的查询字符串：每个值先编码、用 & 串起来，整串再编码一次（13.3） */
 	/* 同时最多送 2 个（路由器每个请求都要启动一次进程），其余排队（同 LuCI common.js） */
 	var inflight = 0, waiting = [];
 	function pump() {
@@ -920,7 +920,7 @@ var KR_MORE = false, KR_MORE_CH = false, KR_MORE_POP = false, KR_MORE_HEALTH = f
 		else if (st.use == 'fallback') c = { state: 'warn', title: '智能 DNS 无响应，暂时改用运营商的 DNS', sub: '这段期间没有过滤与 CDN 加速；恢复回答后会自动切回。' };
 		else if (api && api.reload && api.reload.usingPrevious) c = { state: 'warn', title: '新设置无法应用，智能 DNS 继续用原本的设置', sub: esc(api.reload.error || '') + '（改好设置再存一次就会换上）' };
 		else c = { state: (api && api.warnings && api.warnings.length) ? 'warn' : 'ok', title: (api && api.warnings && api.warnings.length) ? '智能 DNS 运行中，但有需要注意的事' : '智能 DNS 运行中',
-			sub: '局域网的 DNS 查找由智能 DNS 回答' + (api && api.stats ? '，这一轮已运行 ' + uptime(api.stats.uptimeSec) : '') + '。' };
+			sub: '局域网的 DNS 查询由智能 DNS 回答' + (api && api.stats ? '，这一轮已运行 ' + uptime(api.stats.uptimeSec) : '') + '。' };
 		h += U.conclusion(c);
 		/* 3.3.2：清单下载失败、访问控制数据读不到、时间没对时、重新加载失败等都在 warnings */
 		if (api && api.warnings && api.warnings.length) h += K.note('<b>需要注意：</b><br>' + api.warnings.map(esc).join('<br>'), 'warn');
@@ -932,7 +932,7 @@ var KR_MORE = false, KR_MORE_CH = false, KR_MORE_POP = false, KR_MORE_HEALTH = f
 		var d = (api.stats && api.stats.today) || {}, q = d.query || 0, cdn = (api.cdn && api.cdn.stats) || {}, ra = 0, rn = 0;
 		Object.keys(d.route || {}).forEach(function (k) { ra += d.route[k].acc || 0; rn += d.route[k].n || 0; });
 		h += K.card('今天', K.tiles([
-			['查找', K.fmtNum(q), '缓存命中 ' + K.pct(d.hit || 0, q)],
+			['查询', K.fmtNum(q), '缓存命中 ' + K.pct(d.hit || 0, q)],
 			['拦截', K.fmtNum(d.blocked), '广告 ' + K.fmtNum(d.blockedAds) + ' · 遥测 ' + K.fmtNum(d.blockedTelemetry) + ' · 恶意 ' + K.fmtNum(d.blockedMalware)],
 			['拉回中国内地', K.fmtNum(ra), 'CDN 连接的 ' + K.pct(ra, rn)],
 			['CDN 置换', K.fmtNum(cdn.rewrites), 'ECS ' + K.fmtNum(cdn.ecsRewrites) + ' · 跨 CDN ' + K.fmtNum(cdn.crossRewrites)],
@@ -1273,7 +1273,7 @@ var KR_MORE = false, KR_MORE_CH = false, KR_MORE_POP = false, KR_MORE_HEALTH = f
 	var mounted = null;
 	K.page('dashboard', {
 		render: function () {
-			return '<p class="tw-lead">查找量、加速成效、上游、CDN 中国内地节点与域名数据库、过滤规则、调度工作。数据直接从路由器上的智能 DNS 读取（完整数据，不受公开页的人数门槛限制），不需要开任何端口。</p><div id="kr-dash" class="kd-theme kr-dash">' + U.stateBox('loading') + '</div>';
+			return '<p class="tw-lead">查询量、加速成效、上游、CDN 中国内地节点与域名数据库、过滤规则、调度工作。数据直接从路由器上的智能 DNS 读取（完整数据，不受公开页的人数门槛限制），不需要开任何端口。</p><div id="kr-dash" class="kd-theme kr-dash">' + U.stateBox('loading') + '</div>';
 		},
 		after: function () {
 			loadDash().then(function (ok) {

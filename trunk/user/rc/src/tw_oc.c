@@ -12,7 +12,7 @@
  *     候选确认 1 小时：算错再降 1 级、死机再降 2 级，最低 1000。
  *     校准期间不写 Flash（内核直接挡住 MTD 写入），进度只放保留页；最后回到 1000 MHz 才写 nvram。
  *     例外：每一级热重启去试下一个频率之前，在刚通过测试的频率（或基准频率）短暂解锁，把进度记到 nvram 的 tw_oc_cald。
- *     频率太高时 CPU 整个停住、看门狗也跟着停（CR6608 实测 1120 MHz），只能拔电；冷开机后靠这份纪录知道是哪一级，
+ *     频率太高时 CPU 整个停住、看门狗也跟着停（CR6608 实测 1120 MHz），只能拔电；冷开机后靠这份记录知道是哪一级，
  *     记成死机、降两级自动继续确认（cal_resume_after_power）。
  *   - 日常：每 10 分钟背景验算一次（低优先权、约 4 秒），算错一次降 1 级；开机 10 分钟内连续死机 2 次降 2 级；
  *     断电冷开机不算死机，除非是在换频率后 10 分钟内。只往下降，不会自己往上；要重新找频率请按「再次完整测试」。
@@ -52,7 +52,7 @@
 #define OC_START_JSON	OC_DIR "/start.json"	/* 开始前的检查进度 */
 #define OC_TEST_JSON	OC_DIR "/test.json"	/* tw-octest 每 2 秒写的状态 */
 #define OC_BG_JSON	OC_DIR "/bg.json"	/* 上次背景验算结果 */
-#define OC_EARLY_LOG	OC_DIR "/early.log"	/* syslogd 起来之前的纪录 */
+#define OC_EARLY_LOG	OC_DIR "/early.log"	/* syslogd 起来之前的记录 */
 #define OC_NOPAGE	OC_DIR "/nopage"	/* 保留页热重启后没有留下来：这台暂时不能超频 */
 #define OC_LOCK		OC_DIR "/lock"
 #define OC_OCTEST	"/sbin/tw-octest"
@@ -66,7 +66,7 @@
 #define OC_Q_CF		240
 #define OC_GOOD_UP	600	/* 开机 10 分钟内死机才算「开机后死机」 */
 #define OC_BG_EVERY	600	/* 背景验算间隔 */
-#define OC_DOWN_MAX	8	/* 降频纪录最多留几笔 */
+#define OC_DOWN_MAX	8	/* 降频记录最多留几笔 */
 
 struct oc_info {
 	int enabled, usable, xtal, step, base, max, applied, cpu, cold, locked, wdt_early;
@@ -75,7 +75,7 @@ struct oc_info {
 	char data[4100];
 };
 
-static int oc_early;	/* 1＝init 早期（syslogd 还没起来，纪录先写档） */
+static int oc_early;	/* 1＝init 早期（syslogd 还没起来，记录先写档） */
 
 /* ---------- 小工具 ---------- */
 
@@ -276,7 +276,7 @@ static void oc_reboot_now(void)
 	_exit(0);
 }
 
-/* nvram 的降频纪录：「时间:从:到:原因」以空白分隔，最新的在后面，最多 OC_DOWN_MAX 次 */
+/* nvram 的降频记录：「时间:从:到:原因」以空白分隔，最新的在后面，最多 OC_DOWN_MAX 次 */
 static void down_append(long t, int from, int to, const char *why)
 {
 	char *old = nvram_safe_get("tw_oc_down"), buf[512], item[64];
@@ -296,7 +296,7 @@ static void down_append(long t, int from, int to, const char *why)
 	nvram_set("tw_oc_down", buf);
 }
 
-/* 时间不明（0）的降频纪录补上大约的时间（开机当下还没对时） */
+/* 时间不明（0）的降频记录补上大约的时间（开机当下还没对时） */
 static int down_fix_time(void)
 {
 	char tmp[512], buf[512], item[64];
@@ -437,7 +437,7 @@ static int cal_arm(int nx, int mhz)
 
 /*
  * 把校准进度（保留页数据：ph＝阶段、cur＝接下来要试的频率、log＝已经测过的各级）记到 nvram 的 tw_oc_cald。
- * 保留页断电就没了；频率太高时 CPU 整个停住、看门狗也跟着停，只能拔电，这份纪录让冷开机后知道是哪一级出事。
+ * 保留页断电就没了；频率太高时 CPU 整个停住、看门狗也跟着停，只能拔电，这份记录让冷开机后知道是哪一级出事。
  * 只在「刚通过测试的频率」或基准频率调用（算错的频率不写 Flash）。校准模式下内核锁住 Flash，写入那一刻暂时解锁，写完锁回去
  */
 static int cal_record(const struct oc_info *o, const char *d)
@@ -572,9 +572,9 @@ static int cal_relay(const struct oc_info *o)
 }
 
 /*
- * 冷开机（保留页没了）但 nvram 还在校准中，而且有进度纪录：
- * 纪录的 cur 是断电前正在试（或正要试）的频率。照「死机断电降两级」：记成整台停住，接着自动继续（确认阶段或结束）。
- * 回程 1＝已处理（可能已经热重启）、0＝没有可用的纪录（照旧回到 tw_oc_prev）
+ * 冷开机（保留页没了）但 nvram 还在校准中，而且有进度记录：
+ * 记录的 cur 是断电前正在试（或正要试）的频率。照「死机断电降两级」：记成整台停住，接着自动继续（确认阶段或结束）。
+ * 回程 1＝已处理（可能已经热重启）、0＝没有可用的记录（照旧回到 tw_oc_prev）
  */
 static int cal_resume_after_power(const struct oc_info *o)
 {
@@ -684,7 +684,7 @@ int tw_oc_boot_early(void)
 		return 0;
 	}
 
-	/* 2. nvram 说在校准，保留页却不是：中途断电或被打断。冷开机而且有进度纪录 → 记下是哪一级、自动继续 */
+	/* 2. nvram 说在校准，保留页却不是：中途断电或被打断。冷开机而且有进度记录 → 记下是哪一级、自动继续 */
 	if (nvram_match("tw_oc_state", "cal") && o.cold && nvram_safe_get("tw_oc_cald")[0] &&
 	    cal_resume_after_power(&o)) {
 		oc_early = 0;
@@ -820,7 +820,7 @@ int tw_oc_boot_early(void)
 	return 0;
 }
 
-/* syslogd 起来之后补记开机早期的纪录 */
+/* syslogd 起来之后补记开机早期的记录 */
 void tw_oc_early_log(void)
 {
 	char line[600];

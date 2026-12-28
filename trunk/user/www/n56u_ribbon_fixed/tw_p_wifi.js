@@ -298,7 +298,7 @@ function wf_roam_mode(v) {
 	var f = { tw_roam_enable: v };
 	TW.apply({ sid: wf_has5() ? 'WLANConfig11a;' : 'WLANConfig11b;', fields: f,
 		title: { '0': '关闭漫游中控？', '1': '改成观察模式？', '2': '改成建议模式？' }[v],
-		impacts: v == '2' ? ['不会重新启动 Wi-Fi；约 30 秒内生效', '支持 11k／11v 的手机会收到「换到比较好的 AP／频段」的建议，手机可以不理会', '建议与结果都记在「查看漫游纪录」'] :
+		impacts: v == '2' ? ['不会重新启动 Wi-Fi；约 30 秒内生效', '支持 11k／11v 的手机会收到「换到比较好的 AP／频段」的建议，手机可以不理会', '建议与结果都记在「查看漫游记录」'] :
 			['不会重新启动 Wi-Fi；约 30 秒内生效'] });
 }
 function wf_roam_render(r) {
@@ -332,14 +332,14 @@ function wf_roam_render(r) {
 					e.type == 'band' ? e.name + ' 换频段 ' + e.from + ' → ' + e.to + '（' + e.rssi_from + ' → ' + e.rssi_to + ' dBm）' :
 					e.name + ' 从 ' + e.from + ' 换到 ' + e.to + '（' + e.rssi_from + ' → ' + e.rssi_to + ' dBm）' };
 		}), '最近没有漫游');
-		h += '<div class="tw-actions"><button type="button" class="tw-btn tw-btn-sm" onclick="tw_roam_show(this)">查看完整纪录</button></div>' +
+		h += '<div class="tw-actions"><button type="button" class="tw-btn tw-btn-sm" onclick="tw_roam_show(this)">查看完整记录</button></div>' +
 			'<pre id="tw_roam_out" style="display:none;white-space:pre-wrap;background:var(--surface-2);color:var(--text);border:0;border-radius:8px;padding:12px;font-size:12.5px"></pre>';
 	} else {
 		var why = r && r.warming_up ? '数据收集中（漫游中控刚启动）' : r && r.reason == 'disabled' ? '漫游中控已关闭' : '这台的固件还没有漫游数据';
 		h += '<div class="tw-inline">' + U.dot(NV.roam_on == '2' ? 'ok' : NV.roam_on == '1' ? 'info' : 'off') + '<b>漫游中控：' +
 			(NV.roam_on == '2' ? '建议模式（11k 问设备、11v 建议换，不踢人）' : NV.roam_on == '1' ? '观察模式（只记录，不引导）' : '关闭') + '</b></div>';
-		h += '<div class="tw-partial">' + U.icon('info', 14) + '<span>' + why + '。现在可以先看文本纪录：</span></div>';
-		h += '<div class="tw-actions"><button type="button" class="tw-btn tw-btn-sm" onclick="tw_roam_show(this)">查看漫游纪录</button></div>' +
+		h += '<div class="tw-partial">' + U.icon('info', 14) + '<span>' + why + '。现在可以先看文本记录：</span></div>';
+		h += '<div class="tw-actions"><button type="button" class="tw-btn tw-btn-sm" onclick="tw_roam_show(this)">查看漫游记录</button></div>' +
 			'<pre id="tw_roam_out" style="display:none;white-space:pre-wrap;background:var(--surface-2);color:var(--text);border:0;border-radius:8px;padding:12px;font-size:12.5px"></pre>';
 	}
 	var m = NV.roam_on == '2' ? '2' : NV.roam_on == '1' ? '1' : '0';

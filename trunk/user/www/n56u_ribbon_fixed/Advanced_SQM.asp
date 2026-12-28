@@ -251,7 +251,7 @@ function getHash(){
                                                 </td>
                                             </tr>
                                             <tr>
-                                                <th>激活纪录</th>
+                                                <th>激活记录</th>
                                                 <td>
                                                     <div class="main_itoggle">
                                                         <div id="sqm_debug_log_on_of">
@@ -270,7 +270,7 @@ function getHash(){
                                                 </td>
                                             </tr>
                                             <tr>
-                                                <th>纪录等级</th>
+                                                <th>记录等级</th>
                                                 <td>
                                                     <select name="sqm_log_level" class="input">
                                                         <option value="0" <% nvram_match_x("","sqm_log_level", "0","selected"); %>>silent</option>

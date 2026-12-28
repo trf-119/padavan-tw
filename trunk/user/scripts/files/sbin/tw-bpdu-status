@@ -1,6 +1,6 @@
 #!/bin/sh
 # padavan-tw：诊断页「Wi-Fi 循环保护」卡片用的状态（只读，不改任何设置）
-# 输出 key=value，最后是 EVENTS 之后的最近 5 次触发（tw-bpdu-snap 写的纪录）
+# 输出 key=value，最后是 EVENTS 之后的最近 5 次触发（tw-bpdu-snap 写的记录）
 L=/etc/storage/tw-diag/bpdu-events.log
 B=/sys/class/net/br0/bridge
 cnt() { ebtables -L --Lc 2>/dev/null | grep -- "-d BGA $1 " | sed -n 's/.*pcnt = \([0-9]*\).*/\1/p' | awk '{s+=$1} END {print s+0}'; }

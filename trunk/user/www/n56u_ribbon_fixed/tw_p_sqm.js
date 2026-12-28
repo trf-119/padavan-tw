@@ -12,7 +12,7 @@ var SQ_F = {
 	mode: { label: '模式', type: 'opt', def: '2', v: [
 		{ val: '0', title: '关闭', desc: '完全不动，跟没有 SQM 一样。所有流量进同一个硬件队列，先到先送。', cost: 'CPU 0' },
 		{ val: '1', title: '只排序', desc: '交互流量（游戏、通话、网页点击、ACK）走优先信道，大量传输（下载、更新、视频）走一般信道。没有任何速率上限。线路不塞时感觉不出差别，塞的时候交互流量先走。', cost: 'CPU 约 1%；实测 519／527 Mbps，延迟跟关闭一样' },
-		{ val: '2', title: '排序＋自动介入', desc: '包含「只排序」，另外量延迟。线路塞车（延迟变高、流量又大）时，才暂时把那个方向压在实际速率下方一点，让优先信道有作用；延迟恢复就逐步放开，最后完全解除。', cost: '平常每 5 秒 1 个 ping；有负载时每秒 ping 全部目标（最多 4 个）' }
+		{ val: '2', title: '排序＋自动介入', desc: '包含「只排序」，另外测延迟。线路拥堵（延迟变高、流量又大）时，才暂时把那个方向压在实际速率下方一点，让优先信道有作用；延迟恢复就逐步放开，最后完全解除。', cost: '平常每 5 秒 1 个 ping；有负载时每秒 ping 全部目标（最多 4 个）' }
 	] },
 	threaded: { label: '多线程收包', type: 'opt', def: '1', v: [
 		{ val: '1', title: '开：低延迟', desc: '有线网卡收到的数据包交给独立的处理线程，系统把它排到比较闲的 CPU0。原本处理收包的 CPU1 从约 70% 降到约 50%，数据包排队等处理的时间比较短。', cost: '实测：CPU 忙时延迟中位数较低（11～17 → 3～11 ms）；总 CPU 多约 7 个百分点、速率少约 2%' },
@@ -28,12 +28,12 @@ var SQ_F = {
 	plan_up: { label: '申装上传速率', type: 'num', unit: 'Mbps', min: 0, max: 1000, def: '0', only: 2,
 		v: [{ val: '0', desc: '自动学习（同上）' }, { val: '1～1000', desc: '用你填的数字' }], lo: '同下载', hi: '同下载' },
 	down_mode: { label: '下载方向介入', type: 'opt', def: '1', only: 2, v: [
-		{ val: '1', title: '介入', desc: '下载塞车时暂时限速，让优先信道生效。', cost: '实测：限速时交互延迟从 18～39 ms 降到 3 ms' },
-		{ val: '0', title: '不介入', desc: '下载塞车时不处理（排序照常）。', cost: '' }
+		{ val: '1', title: '介入', desc: '下载拥堵时暂时限速，让优先信道生效。', cost: '实测：限速时交互延迟从 18～39 ms 降到 3 ms' },
+		{ val: '0', title: '不介入', desc: '下载拥堵时不处理（排序照常）。', cost: '' }
 	] },
 	up_mode: { label: '上传方向介入', type: 'opt', def: '0', only: 2, v: [
 		{ val: '0', title: '不介入', desc: '只管下载方向；上传照常排序，但不限速。', cost: '' },
-		{ val: '1', title: '介入（不丢包）', desc: '上传塞车时也暂时限速。其他设备的交互流量可能受益；正在大量上传的那台设备自己会变慢很多（交换机叫它暂停，它自己的数据包一起等）。', cost: '限上传时，正在上传的那台设备自己的延迟会升到数百 ms（实测 309～621 ms）' }
+		{ val: '1', title: '介入（不丢包）', desc: '上传拥堵时也暂时限速。其他设备的交互流量可能受益；正在大量上传的那台设备自己会变慢很多（交换机叫它暂停，它自己的数据包一起等）。', cost: '限上传时，正在上传的那台设备自己的延迟会升到数百 ms（实测 309～621 ms）' }
 	] },
 
 	class_method: { label: '判断方式', type: 'opt', def: 'avg', v: [
@@ -62,7 +62,7 @@ var SQ_F = {
 		v: [{ val: '空白', desc: '不指定' }, { val: '局域网 IP', desc: '逗号分隔，最多 8 个。这些设备的流量走背景信道' }] },
 
 	classes: { label: '信道数', type: 'opt', def: '4', v: [
-		{ val: '4', title: '四条信道', desc: '实时（ping、DNS、连接创建）＋交互＋一般＋背景。万一有大量传输被错放进交互信道，ping 和 DNS 还有自己的车道，量延迟的 ping 也不受影响。', cost: '' },
+		{ val: '4', title: '四条信道', desc: '实时（ping、DNS、连接创建）＋交互＋一般＋背景。万一有大量传输被错放进交互信道，ping 和 DNS 还有自己的车道，测延迟的 ping 也不受影响。', cost: '' },
 		{ val: '2', title: '两条信道', desc: '优先（交互与实时合并）＋一般（其他全部）。', cost: '被错放进优先信道的大量传输，会跟 ping、DNS 挤同一条信道' }
 	] },
 	prio_rate: { label: '交互信道保证带宽', type: 'num', unit: 'Mbps', min: 1, max: 200, def: '30',
@@ -81,24 +81,24 @@ var SQ_F = {
 		{ val: 'A', title: '限整个方向', desc: '整个方向一起压，交互信道靠保证带宽先走。', cost: '实测：下载限 150 Mbps 时延迟 4／7 ms' }
 	] },
 	reflectors: { label: '延迟检测目标', type: 'text', def: 'gw 223.5.5.5 119.29.29.29 180.76.76.76', only: 2,
-		v: [{ val: '1 个', desc: '最省，但那个目标自己变慢会被当成线路塞车' }, { val: '2～3 个', desc: '建议' }, { val: '4 个', desc: '更稳，有负载时每秒 4 个 ping' }],
+		v: [{ val: '1 个', desc: '最省，但那个目标自己变慢会被当成线路拥堵' }, { val: '2～3 个', desc: '建议' }, { val: '4 个', desc: '更稳，有负载时每秒 4 个 ping' }],
 		note: '空格分隔的 IPv4 地址；写 gw 代表自动找运营商网关（换运营商、重新拨号都会跟着变）。默认是运营商网关、阿里 DNS（223.5.5.5）、腾讯 DNS（119.29.29.29）、百度 DNS（180.76.76.76），适用于中国大陆宽带。每轮同时检测全部目标并取最快的；闲置时每 5 秒只检测一个。' },
-	idle_interval: { label: '闲置量测间隔', type: 'num', unit: '秒', min: 2, max: 60, def: '5', only: 2,
+	idle_interval: { label: '闲置测量间隔', type: 'num', unit: '秒', min: 2, max: 60, def: '5', only: 2,
 		lo: '2～4：基准延迟更新快，ping 比较多', hi: '16～60：最安静；运营商换路由后要比较久才学到新的正常延迟' },
 	rtt_samples: { label: '延迟采样数', type: 'num', unit: '轮', min: 3, max: 15, def: '5', only: 2,
-		lo: '3：反应快，偶发的一个慢数据包比较容易造成误判', hi: '8～15：很稳，但塞车要持续比较久才看得出来' },
+		lo: '3：反应快，偶发的一个慢数据包比较容易造成误判', hi: '8～15：很稳，但拥堵要持续比较久才看得出来' },
 	base_window: { label: '正常延迟的窗口', type: 'num', unit: '秒', min: 60, max: 3600, def: '600', only: 2,
 		lo: '60～300：很快跟上路由变化；长时间有负载时基准容易被拉高', hi: '601～3600：很稳；运营商换路由后要比较久才更新' },
 	rtt_high: { label: '介入门槛', type: 'num', unit: 'ms', min: 5, max: 200, def: '20', only: 2,
-		lo: '5～15：很敏感，稍微排队就介入，介入次数多', hi: '41～200：只管严重塞车', note: '延迟比平常高出多少毫秒算「塞车」。16～40 是玩游戏、通话会开始感觉到的程度。' },
+		lo: '5～15：很敏感，稍微排队就介入，介入次数多', hi: '41～200：只管严重拥堵', note: '延迟比平常高出多少毫秒算「拥堵」。16～40 是玩游戏、通话会开始感觉到的程度。' },
 	rtt_low: { label: '恢复门槛', type: 'num', unit: 'ms', min: 2, max: 100, def: '8', only: 2,
 		lo: '2～5：要降得很低才算恢复，上限放开得慢', hi: '16～100：很快就算恢复，上限容易放开又收紧', note: '必须小于介入门槛；两个门槛中间不动作，防止反复开关。' },
 	load_pct: { label: '满载判断', type: 'num', unit: '% 峰值', min: 20, max: 95, def: '70', only: 2,
-		lo: '20～40：流量不大也会介入', hi: '71～95：接近跑满才介入', note: '延迟高但流量不大，表示塞车不在这条在线（例如远程服务器慢），就不介入。' },
+		lo: '20～40：流量不大也会介入', hi: '71～95：接近跑满才介入', note: '延迟高但流量不大，表示拥堵不在这条线路（例如远程服务器慢），就不介入。' },
 	min_load: { label: '最低负载', type: 'num', unit: 'Mbps', min: 1, max: 500, def: '20', only: 2,
 		v: [{ val: '1～500', desc: '还没学到峰值、也没填申装速率时，流量超过这个值才算有负载' }] },
 	confirm_n: { label: '确认轮数', type: 'num', unit: '轮', min: 3, max: 20, def: '6', only: 2,
-		lo: '3：约 3 秒就决定', hi: '20：间歇性塞车也抓得到，但要 20 秒才决定', note: '连续量 N 轮（每轮 1 秒），其中至少 K 轮偏高才介入。' },
+		lo: '3：约 3 秒就决定', hi: '20：间歇性拥堵也抓得到，但要 20 秒才决定', note: '连续量 N 轮（每轮 1 秒），其中至少 K 轮偏高才介入。' },
 	confirm_k: { label: '其中偏高几轮', type: 'num', unit: '轮', min: 1, max: 20, def: '4', only: 2,
 		lo: '接近 1：容易介入', hi: '等于确认轮数：要每一轮都偏高才介入' },
 	ctl_interval: { label: '介入中调整间隔', type: 'num', unit: '秒', min: 1, max: 10, def: '2', only: 2,
@@ -112,18 +112,18 @@ var SQ_F = {
 	up_hold: { label: '几个正常周期才加回', type: 'num', unit: '周期', min: 1, max: 30, def: '3', only: 2,
 		lo: '1：放得快', hi: '30：很保守' },
 	floor_pct: { label: '最多压到', type: 'num', unit: '% 峰值', min: 20, max: 95, def: '75', only: 2,
-		lo: '20～40：可以压得很深，适合运营商常大幅降速的线路', hi: '76～95：最多只少一点速率；塞车很严重时可能压不下来，会走到「放弃」',
+		lo: '20～40：可以压得很深，适合运营商常大幅降速的线路', hi: '76～95：最多只少一点速率；拥堵很严重时可能压不下来，会走到「放弃」',
 		note: '不管延迟多高，上限最低只压到峰值的这个比例。默认 75%：不会变成大瓶颈。' },
 	floor_min: { label: '绝对下限', type: 'num', unit: 'Mbps', min: 1, max: 100, def: '5', only: 2,
 		v: [{ val: '1～100', desc: '上限永远不低于这个值' }] },
 	min_hold: { label: '介入最短时间', type: 'num', unit: '秒', min: 5, max: 300, def: '10', only: 2,
-		lo: '5：解除快，可能马上又介入', hi: '300：塞车结束后还多限一阵子' },
+		lo: '5：解除快，可能马上又介入', hi: '300：拥堵结束后还多限一阵子' },
 	release_pct: { label: '没需求的判断', type: 'num', unit: '% 上限', min: 10, max: 90, def: '50', only: 2,
 		lo: '10～30：要几乎没流量才解除', hi: '60～90：流量一降就解除', note: '实际速率低于上限的这个比例，算「不需要上限了」。' },
 	release_sec: { label: '没需求多久解除', type: 'num', unit: '秒', min: 5, max: 600, def: '15', only: 2,
 		lo: '5：下载一停就解除', hi: '600：保留上限比较久' },
 	giveup_sec: { label: '放弃等待', type: 'num', unit: '秒', min: 5, max: 120, def: '20', only: 2,
-		lo: '5：很快放弃，不浪费速率', hi: '120：试比较久', note: '压到下限延迟还是高，表示塞车不在这段（Wi-Fi、远程、量测目标本身），就解除上限。' },
+		lo: '5：很快放弃，不浪费速率', hi: '120：试比较久', note: '压到下限延迟还是高，表示拥堵不在这段（Wi-Fi、远程、测量目标本身），就解除上限。' },
 	lockout_min: { label: '放弃后暂停', type: 'num', unit: '分钟', min: 1, max: 120, def: '15', only: 2,
 		lo: '1：很快又试', hi: '120：放弃后安静比较久' },
 	max_per_hour: { label: '每小时最多介入', type: 'num', unit: '次', min: 1, max: 30, def: '6', only: 2,
@@ -138,7 +138,7 @@ var SQ_SECTIONS = [
 	{ id: 'rate', title: '速率管理', lead: '只有「排序＋自动介入」会用到。默认取向：低延迟、小数据包优先、尽量跑满速，最多只压到峰值的 75%。', keys: ['plan_down', 'plan_up', 'down_mode', 'up_mode'] },
 	{ id: 'cls', title: '流量分类', lead: '分类只看每条连接开头的几十个数据包；硬件 NAT 接手后，整条连接固定在那条信道。', keys: ['class_method', 'small_len', 'udp_rt_len', 'trust_dscp', 'prio_ports', 'prio_ips', 'bulk_ports', 'bulk_ips'], fixed: 1 },
 	{ id: 'q', title: '高端：排序', fold: 1, keys: ['classes', 'prio_rate', 'top_rate', 'bg_weight'] },
-	{ id: 'auto', title: '高端：自动介入', fold: 1, lead: '这些设置决定什幺时候算塞车、要压到多少、多久放开。不确定时维持默认值；线路平常延迟就会跳动的，可以把「介入门槛」调大，减少误判。', keys: ['cap_method', 'reflectors', 'idle_interval', 'rtt_samples', 'base_window', 'rtt_high', 'rtt_low', 'load_pct', 'min_load', 'confirm_n', 'confirm_k', 'ctl_interval', 'settle_sec', 'step_down', 'step_up', 'up_hold', 'floor_pct', 'floor_min', 'min_hold', 'release_pct', 'release_sec', 'giveup_sec', 'lockout_min', 'max_per_hour', 'fail_rounds', 'fail_hold'] }
+	{ id: 'auto', title: '高端：自动介入', fold: 1, lead: '这些设置决定什幺时候算拥堵、要压到多少、多久放开。不确定时维持默认值；线路平常延迟就会跳动的，可以把「介入门槛」调大，减少误判。', keys: ['cap_method', 'reflectors', 'idle_interval', 'rtt_samples', 'base_window', 'rtt_high', 'rtt_low', 'load_pct', 'min_load', 'confirm_n', 'confirm_k', 'ctl_interval', 'settle_sec', 'step_down', 'step_up', 'up_hold', 'floor_pct', 'floor_min', 'min_hold', 'release_pct', 'release_sec', 'giveup_sec', 'lockout_min', 'max_per_hour', 'fail_rounds', 'fail_hold'] }
 ];
 
 function sq_cur(k) { var v = NV['twq_' + k]; return v == null || v === '' ? SQ_F[k].def : TW.unent(v); }
@@ -170,7 +170,7 @@ function sq_section(s) {
 	var U = TW, body = (s.lead ? '<p class="tw-lead">' + U.esc(s.lead) + '</p>' : '') + s.keys.map(sq_field).join('');
 	if (s.fixed) body += '<div class="sq-field"><span class="tw-field-label">固定规则（不能改）</span><ul class="sq-vals">' +
 		'<li><b>最优先</b>ping、DNS（53）、DoT（853）、NTP（123）、TCP 连接创建／结束；四条信道时走「实时」，两条时走优先信道</li>' +
-		'<li><b>路由器自己</b>往外送的数据包（智能 DNS 查找、量延迟的 ping）照上传方向分类；往局域网送的不分类</li>' +
+		'<li><b>路由器自己</b>往外送的数据包（智能 DNS 查询、测延迟的 ping）照上传方向分类；往局域网送的不分类</li>' +
 		'<li><b>局域网对局域网</b>不分类（不经过这组队列）</li></ul></div>';
 	if (s.fold) return '<details class="tw-adv-box sq-fold" id="sq-s-' + s.id + '"' + (location.hash == '#adv' ? ' open' : '') + '><summary>' + U.esc(s.title) + '</summary><div class="tw-adv-body">' + body + '</div></details>';
 	return U.card({ title: s.title, id: 'sq-s-' + s.id, body: body });
@@ -246,8 +246,8 @@ function sq_defaults() {
 var SQ_STATE = {
 	off: ['off', '关闭', '数据包排序没有激活'],
 	sort: ['ok', '排序中', '交互流量走优先信道；没有速率上限'],
-	normal: ['ok', '排序中，线路正常', '没有速率上限；有塞车时才会自动介入'],
-	confirm: ['warn', '确认中', '延迟变高、流量很大，确认几秒是不是真的塞车'],
+	normal: ['ok', '排序中，线路正常', '没有速率上限；有拥堵时才会自动介入'],
+	confirm: ['warn', '确认中', '延迟变高、流量很大，确认几秒是不是真的拥堵'],
 	control: ['warn', '自动介入中', '暂时压住大量传输，让交互流量先走；延迟恢复就放开'],
 	unsupported: ['off', '这台不支持', '没有硬件队列（QDMA）']
 };
@@ -263,7 +263,7 @@ function sq_status(r) {
 	var sub = s[2];
 	if (r.note == 'nowan') { s = ['bad', '没有互联网连接', '连接恢复后自动继续']; sub = s[2]; }
 	if (r.note == 'inactive') { s = ['warn', '未生效', '硬件排序被关闭（硬件 NAT 关了或模块重新加载），等防火墙重建后恢复']; sub = s[2]; }
-	if (r.lock_s > 0) sub = '上次介入没有改善（塞车不在这段），' + U.fmtDur(r.lock_s) + '后才会再试';
+	if (r.lock_s > 0) sub = '上次介入没有改善（拥堵不在这段），' + U.fmtDur(r.lock_s) + '后才会再试';
 	var h = U.conclusion({ state: s[0], title: s[1], sub: U.esc(sub) });
 	h += '<div class="tw-grid tw-grid-metrics" style="margin-top:12px">';
 	if (r.mode == 2) {
@@ -277,10 +277,10 @@ function sq_status(r) {
 	h += '</div>';
 	if (r.events && r.events.length) {
 		var ACT = { cap: '开始介入', release: '解除', giveup: '放弃' }, DIR = { dn: '下载', up: '上传', all: '全部' };
-		h += '<h3 class="sq-sub">最近的介入纪录</h3>' + U.timeline(r.events.slice().reverse().map(function (e) {
+		h += '<h3 class="sq-sub">最近的介入记录</h3>' + U.timeline(r.events.slice().reverse().map(function (e) {
 			return { ts: e.t, level: e.act == 'cap' ? 'warn' : 'ok', type: 'info',
 				text: (DIR[e.dir] || e.dir) + ' ' + (ACT[e.act] || e.act) + '：' + e.why + (e.cap_kbps ? '（上限 ' + sq_mbps(e.cap_kbps) + ' Mbps）' : '') };
 		}));
-	} else if (r.mode == 2) h += '<div class="tw-small tw-muted" style="margin-top:10px">还没有介入纪录（纪录只放在内存，重启清掉）</div>';
+	} else if (r.mode == 2) h += '<div class="tw-small tw-muted" style="margin-top:10px">还没有介入记录（记录只放在内存，重启清掉）</div>';
 	U.set('sq-status', h);
 }

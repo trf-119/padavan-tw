@@ -1,5 +1,5 @@
 /*
- * padavan-tw：Wi-Fi BPDU 挡法（第二层保险）与触发纪录
+ * padavan-tw：Wi-Fi BPDU 挡法（第二层保险）与触发记录
  *
  * 背景：2026-11-18 D3 的 2.4G 被 STP 封锁约 50 秒（「卡住再恢复」）。根因是硬件 NAT 的残留标记，
  * 让有线端口送出的 BPDU 变成「ra0 收到」（内核 d333736 已修，见 docs/WIFI-STABILITY.md）。

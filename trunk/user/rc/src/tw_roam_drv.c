@@ -2,7 +2,7 @@
  * padavan-tw：漫游中控的驱动接口（11k Beacon Request、11v BTM、邻居清单、事件）
  *
  * 决定层（tw_roamd.c）只通过 tw_roam.h 的函数调用这里，各芯片的细节都在这个档。
- * 查证纪录：docs/ROAM-COOP.md 第 8 节（2026-11-20 读驱动原代码）。
+ * 查证记录：docs/ROAM-COOP.md 第 8 节（2026-11-20 读驱动原代码）。
  *
  * | 机型／频段          | 芯片    | Beacon Request        | 回报                     | BTM                         | 设备能力          | 邻居清单      |
  * |---------------------|---------|-----------------------|--------------------------|-----------------------------|-------------------|---------------|
@@ -384,7 +384,7 @@ oid_bcn_req(int band, const unsigned char *sta, int ch, const unsigned char *bss
 		sl = 32;
 	p[21] = sl;					/* req_ssid_len：只量同 SSID */
 	memcpy(p + 22, ssid, sl);			/* req_ssid[33] */
-	put32(p + 55, 5);				/* timeout（秒）：一定要填，0 会变成十几小时、占住量测表 */
+	put32(p + 55, 5);				/* timeout（秒）：一定要填，0 会变成十几小时、占住测量表 */
 	p[59] = 0;					/* rep_conditon */
 	p[60] = 0;					/* ref_value */
 	p[61] = 1;					/* detail：1＝送出 detail 0（只要固定字段） */
@@ -562,7 +562,7 @@ mt7603_caps(const unsigned char *sta, int *k, int *v)
 	memcpy(w + 2, sta, 6);
 	if (priv_ioctl(ifname_of(2), MT_RT_PRIV_IOCTL, MT_OID_WNM_CAP, w, sizeof(w)) == 0)
 		*v = w[8] == 1 ? 1 : 0;
-	/* 11k：rrm_command(5)＋MAC＋RrmEnCap(8)，第 0 字节 bit4／bit5＝Beacon 被动／主动量测 */
+	/* 11k：rrm_command(5)＋MAC＋RrmEnCap(8)，第 0 字节 bit4／bit5＝Beacon 被动／主动测量 */
 	memset(r, 0, sizeof(r));
 	r[0] = MT_RRM_QUERY_CAP;
 	put32(r + 1, 14);
@@ -613,7 +613,7 @@ mt7612_aid(int band, const unsigned char *sta)
 }
 
 /* MT7612 Beacon Request：iwpriv set 字符串
- * BcnReq=<WCID 十六进位>-<量测时间 TU>-<Operating Class>-<BSSID>-<SSID>-<频道>-<模式>-<频道报告的 Class>
+ * BcnReq=<WCID 十六进位>-<测量时间 TU>-<Operating Class>-<BSSID>-<SSID>-<频道>-<模式>-<频道报告的 Class>
  * 字段用「-」分隔，SSID 有「-」就不带（量所有 SSID）；给满 8 个字段，避开解析器没有 break 的地方 */
 static int
 mt7612_bcn_req(int band, const unsigned char *sta, int ch, const unsigned char *bssid)

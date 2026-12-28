@@ -794,7 +794,7 @@ var TW = (function () {
 					partial: true
 				};
 				if (!o.running) return withMeta(o, 'base');
-				/* 智能 DNS 自己的统计（/api/status 精简版）：查找、挡下、CDN 置换、上游、凭据 */
+				/* 智能 DNS 自己的统计（/api/status 精简版）：查询、挡下、CDN 置换、上游、凭据 */
 				return kuroStatus().then(function (k) {
 					if (!k) return withMeta(o, 'base');
 					var t = (k.stats && k.stats.today) || {}, lat = t.latency || {}, ti = k.tls && k.tls.info;
@@ -834,7 +834,7 @@ var TW = (function () {
 			});
 		},
 		diag: function () { return adapters.health().then(function (h) { h.report = reportText(h); return h; }); },
-		/* 事件时间轴：合并「断线自动重新连接」（latency.json 的 wan_watch.events）与漫游中控的漫游／换频段纪录 */
+		/* 事件时间轴：合并「断线自动重新连接」（latency.json 的 wan_watch.events）与漫游中控的漫游／换频段记录 */
 		events: function () {
 			return Promise.all([api('latency').catch(function () { return null; }), api('roam').catch(function () { return null; })]).then(function (a) {
 				var L = a[0], R = a[1], ev = [], now = Date.now() / 1000;
@@ -927,7 +927,7 @@ var TW = (function () {
 			summary: wan.connected ? '已连接 ' + fmtDur(wan.uptime_s) : '没有连接',
 			evidence: (wan.proto_label || '') + (wan.ip4 ? ' · ' + wan.ip4 : '') + (wan.ether ? ' · 网线 ' + wan.ether : ''),
 			actions: wan.connected ? [] : [{ label: '检查互联网设置', href: 'tw_internet.asp' }] });
-		/* 延迟与丢包：tw-stats 每 10 秒量一次（/tw_api.asp?q=latency），门槛跟总览的延迟卡一样 */
+		/* 延迟与丢包：tw-stats 每 10 秒检测一次（/tw_api.asp?q=latency），门槛跟总览的延迟卡一样 */
 		var ist = wan.connected ? wan.internet : 'bad', iev;
 		if (lat && lat.available !== false && !lat.warming_up && lat.current_ms != null) {
 			iev = '延迟 ' + lat.current_ms + ' ms（平常 ' + lat.baseline_ms + ' ms）' + (lat.loss_pct ? '、丢包 ' + lat.loss_pct + ' %' : '、没有丢包');
@@ -935,12 +935,12 @@ var TW = (function () {
 		} else iev = lat && lat.warming_up ? '延迟数据收集中' : (lat && lat.reason == 'disabled' ? '延迟监测已关闭（诊断页可打开）' : '');
 		seg.push({ id: 'internet', label: '互联网', state: ist,
 			summary: wan.internet == 'ok' ? (ist == 'warn' ? '连得到外面，但延迟或丢包偏高' : '连得到外面') : (wan.internet == 'warn' ? '检测中或不稳定' : '连不到外面'),
-			evidence: iev, actions: ist == 'warn' ? [{ label: '看延迟纪录', href: 'tw_diag.asp#latency' }] : [] });
+			evidence: iev, actions: ist == 'warn' ? [{ label: '看延迟记录', href: 'tw_diag.asp#latency' }] : [] });
 		if (dns && dns.available !== false) {
 			var ds = !dns.enabled ? 'off' : (dns.healthy ? 'ok' : (dns.running ? 'warn' : 'bad'));
 			seg.push({ id: 'dns', label: 'DNS', state: ds,
 				summary: !dns.enabled ? '使用运营商 DNS' : (dns.healthy ? '智能 DNS 运行中' : (dns.running ? '智能 DNS 暂时改用运营商 DNS' : '智能 DNS 没有运行')),
-				evidence: dns.queries != null ? '今天 ' + dns.queries + ' 次查找、挡下 ' + dns.blocked + ' 次' + (dns.p50_ms != null ? '、响应中位数 ' + dns.p50_ms + ' ms' : '') : '',
+				evidence: dns.queries != null ? '今天 ' + dns.queries + ' 次查询、挡下 ' + dns.blocked + ' 次' + (dns.p50_ms != null ? '、响应中位数 ' + dns.p50_ms + ' ms' : '') : '',
 				actions: [{ label: 'DNS 设置', href: 'tw_internet.asp#dns' }] });
 		} else {
 			seg.push({ id: 'dns', label: 'DNS', state: 'unknown', summary: '使用运营商 DNS', evidence: '', actions: [] });

@@ -8,7 +8,7 @@
  * - 记录设备换 AP、换频段的时间点；记住 24 小时内连过 5G 的设备
  *
  * 模式（nvram tw_roam_enable）：
- *   1 观察：交换信息、写纪录，算「会怎么建议」，不送任何请求
+ *   1 观察：交换信息、写记录，算「会怎么建议」，不送任何请求
  *   2 建议：决定层（问 → 比 → 建议 → 看结果）：
  *      11k Beacon Request 请设备量候选 AP → 设备量到的信号明显比较好（连续两次）→
  *      11v BTM 建议换过去（不设 Disassociation Imminent、不带断线计时）→ 15 秒内有没有过去；
@@ -20,7 +20,7 @@
  *   tw-roamd status     显示目前状态与最近的事件
  *
  * 输出：/tmp/tw-roamd.status（状态，每 5 秒更新）、/tmp/tw-roamd.events（最近 100 次事件）、
- *       /tmp/tw-roamd.neighbors（邻居清单）、/etc/storage/tw-diag/roam.log（决定纪录，循环 32 KB）、
+ *       /tmp/tw-roamd.neighbors（邻居清单）、/etc/storage/tw-diag/roam.log（决定记录，循环 32 KB）、
  *       系统记录（换 AP 与建议，有频率限制）
  */
 
@@ -602,7 +602,7 @@ on_entry(const struct twr_mac_entry *e, int band, int guest, long now)
 		seen5_note(e->Addr, now);
 }
 
-/* 一次读表的结果：两个频段都读完才处理，才能挑掉驱动留下的旧纪录 */
+/* 一次读表的结果：两个频段都读完才处理，才能挑掉驱动留下的旧记录 */
 #define TWR_MAX_POLLED		(TWR_MAX_LOCAL * 2)
 struct twr_polled {
 	struct twr_mac_entry e;
@@ -624,10 +624,10 @@ collect_entry(const struct twr_mac_entry *e, int band, int guest, long now)
 	g_npolled++;
 }
 
-/* 同一台设备同时出现在两个频段时，第 i 次是不是旧纪录（要略过）。
+/* 同一台设备同时出现在两个频段时，第 i 次是不是旧记录（要略过）。
  * 2026-11-25 D3 长测：04:01 每日选频时手机从 5G 快速漫游到 2.4G 失败（PMKID is invalid），改用一般连接上 2.4G；
- * 驱动的 5G 表还留着它的旧纪录约 5 分钟，每次读表两边都看到它，就来回记「换频段」，5 分钟记了 289 次。
- * 规则：连接时间比较长的是旧纪录；一样长时留目前记着的频段（还没记过就留先读到的）。
+ * 驱动的 5G 表还留着它的旧记录约 5 分钟，每次读表两边都看到它，就来回记「换频段」，5 分钟记了 289 次。
+ * 规则：连接时间比较长的是旧记录；一样长时留目前记着的频段（还没记过就留先读到的）。
  * 还没有信号样本的那笔（刚开始连接、-127）不拿来比，照原本 on_entry 的处理。 */
 static int
 polled_is_stale(int i)
@@ -1012,7 +1012,7 @@ make_socket(void)
 	return s;
 }
 
-/* 报告格式（文本，一行一笔；docs/ROAM-COOP.md 第 4 节）：
+/* 报告格式（文本，一行一条；docs/ROAM-COOP.md 第 4 节）：
  *   TWR2 <节点 MAC> <IP> <2.4G 频道> <5G 频道>
  *   N <名称>
  *   R <频段> <BSSID> <频道> <带宽> <设备数> <SSID 哈希> <能力>    每个频段一行（TWR2 添加）
@@ -1256,7 +1256,7 @@ recv_report(int s, long now)
 #define TWR_DEV_FILE	"tw-roamd.devices"
 #endif
 
-/* 每台设备的决定纪录：设备离开这台也保留（退避、次数要一直算到重启） */
+/* 每台设备的决定记录：设备离开这台也保留（退避、次数要一直算到重启） */
 struct twr_hist {
 	unsigned char mac[6];
 	int used;
@@ -1303,8 +1303,8 @@ static struct twr_drv_caps g_caps;
 static int g_mode = TWR_MODE_OBSERVE;	/* 实际模式（超过上限时会自动降回观察） */
 static int g_mode_cfg = TWR_MODE_OBSERVE;	/* nvram 设置的模式 */
 static int g_token = 1;
-/* 同一个频段一次只有一个 Beacon Request／BTM 在等响应：MT7603 的量测表会把 500 ms 以前的请求挤掉，
- * BTM 回复的对应也只认清单第一笔（驱动的毛病），所以排队一个一个来 */
+/* 同一个频段一次只有一个 Beacon Request／BTM 在等响应：MT7603 的测量表会把 500 ms 以前的请求挤掉，
+ * BTM 回复的对应也只认清单第一条（驱动的毛病），所以排队一个一个来 */
 static long g_ask_busy[2], g_btm_busy[2];
 static long g_hour_start;
 static int g_hour_n;
@@ -1335,7 +1335,7 @@ next_token(void)
 	return g_token;
 }
 
-/* 决定纪录：系统日志＋事件＋ roam.log（循环） */
+/* 决定记录：系统日志＋事件＋ roam.log（循环） */
 static void
 roam_log(const char *fmt, ...)
 {
@@ -1664,7 +1664,7 @@ on_bcn_report(const struct twr_drv_ev *ev, long now)
 	if (!h)
 		return;
 	/* 空的报告（BSSID 全 0 或频道 0）：设备有回（支持 11k），只是这次什么都没量到。
-	 * 实测 Mi 10T（2026-11-21 10:09）：RCPI 0 → 照标准是 -110 dBm，以前会被当成一笔量测存起来 */
+	 * 实测 Mi 10T（2026-11-21 10:09）：RCPI 0 → 照标准是 -110 dBm，以前会被当成一条测量存起来 */
 	if (!ev->ch || !memcmp(ev->bssid, "\0\0\0\0\0\0", 6)) {
 		i = bidx(ev->band ? ev->band : h->ask_band);
 		h->k_noreply[i] = 0;

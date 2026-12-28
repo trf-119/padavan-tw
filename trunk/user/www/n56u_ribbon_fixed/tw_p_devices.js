@@ -120,7 +120,7 @@ function dv_render() {
 		{ key: 'ip', label: 'IP 地址' }, { key: 'since', label: '这次上线' }, { key: 'act', label: '动作', cls: 'tw-right' }], rows: rows,
 		empty: DV.q ? '找不到符合的设备' : '这个分类没有设备' }));
 	U.set('dv-note', r.partial ? '<div class="tw-partial">' + U.icon('info', 14) + '<span>' + (r.wifi_detail ? '' : '暂时读不到 Wi-Fi 频段与上线时间。') +
-		'路由器分不出「有线」和「刚离开 Wi-Fi」，所以 Wi-Fi 上找不到的设备都标成「有线，或刚离开 Wi-Fi」。断线纪录在每台设备的详情页。</span></div>' : '');
+		'路由器分不出「有线」和「刚离开 Wi-Fi」，所以 Wi-Fi 上找不到的设备都标成「有线，或刚离开 Wi-Fi」。断线记录在每台设备的详情页。</span></div>' : '');
 	dv_static_render();
 }
 
@@ -207,22 +207,22 @@ function dv_detail_render(d, r) {
 	h += U.metric({ label: '连接速率（下行／上行）', value: d.tx_rate_mbps != null ? d.tx_rate_mbps + ' / ' + (d.rx_rate_mbps == null ? '--' : d.rx_rate_mbps) : '--', unit: d.tx_rate_mbps != null ? 'Mbps' : '',
 		ref: d.tx_rate_mbps == null ? (d.conn == 'wifi' || d.conn == 'guest' ? '驱动没有回报速率' : '只有 Wi-Fi 设备有') : 'Wi-Fi 协商速率，不是实际流量' });
 	h += U.metric({ label: '今天断线', value: d.disconnects_today != null ? d.disconnects_today : '--', unit: d.disconnects_today != null ? '次' : '', state: d.disconnects_today > 2 ? 'bad' : (d.disconnects_today ? 'warn' : ''),
-		ref: d.disconnects_today == null ? (d.conn == 'wifi' || d.conn == 'guest' ? '漫游中控有纪录才看得到' : '只有 Wi-Fi 设备有') : '从今天 0 点算' });
+		ref: d.disconnects_today == null ? (d.conn == 'wifi' || d.conn == 'guest' ? '漫游中控有记录才看得到' : '只有 Wi-Fi 设备有') : '从今天 0 点算' });
 	h += U.metric({ label: '今天用量', value: d.usage_today_bytes != null ? U.fmtBytes(d.usage_today_bytes) : '--',
 		ref: d.usage_today_bytes == null ? '硬件 NAT 会绕过计数，只有 Wi-Fi 驱动统计得到' : 'Wi-Fi 驱动统计' });
 	h += '</div>';
 	h += U.card({ title: '信号强度与断线（24 小时）', bodyId: 'dv-signal', body: U.stateBox('loading') });
 	h += '<div class="tw-grid-2">' + U.card({ title: '怎么改善', bodyId: 'dv-advice', body: U.stateBox('loading') }) +
-		U.card({ title: '断线与漫游纪录', bodyId: 'dv-events', body: U.stateBox('loading') }) + '</div>';
+		U.card({ title: '断线与漫游记录', bodyId: 'dv-events', body: U.stateBox('loading') }) + '</div>';
 	h += U.card({ title: '设备数据', body: '<dl class="tw-kv"><dt>类型</dt><dd>' + U.esc(t[1]) + '</dd><dt>MAC</dt><dd>' + U.esc(d.mac) + '</dd>' +
 		'<dt>设备型号</dt><dd>' + U.esc(d.model || (d.vendor ? d.vendor + '设备（具体型号未上报）' : '设备未上报型号')) + '</dd><dt>主机名称</dt><dd>' + U.esc(d.hostname || '--') + '</dd><dt>IP 地址</dt><dd>' + U.esc(d.ip || '--') + (d.static_ip ? '（固定 IP）' : '') + '</dd></dl>' });
 	U.mount(h);
 }
 function dv_history(r) {
-	var U = TW, g = U.guard(r, { unavailable: '漫游中控关闭时没有信号历史、断线与漫游纪录（Wi-Fi 页「多台 AP 与漫游」可以打开）' });
+	var U = TW, g = U.guard(r, { unavailable: '漫游中控关闭时没有信号历史、断线与漫游记录（Wi-Fi 页「多台 AP 与漫游」可以打开）' });
 	if (g) { ['dv-signal', 'dv-advice', 'dv-events'].forEach(function (id) { U.set(id, g); }); return; }
 	var d = DV.dev;
-	/* 今天断线：漫游中控的 24 小时断线纪录里、今天 0 点以后的 */
+	/* 今天断线：漫游中控的 24 小时断线记录里、今天 0 点以后的 */
 	if (d && r.disconnects) {
 		var t0 = new Date(); t0.setHours(0, 0, 0, 0);
 		var n = r.disconnects.filter(function (x) { return x.ts * 1000 >= t0.getTime(); }).length;
@@ -238,7 +238,7 @@ function dv_history(r) {
 	} else if (d && d.conn == 'wired') {
 		U.set('dv-signal', U.stateBox('empty', '有线设备没有信号强度'));
 	} else {
-		U.set('dv-signal', U.stateBox('warming', '信号纪录收集中'));
+		U.set('dv-signal', U.stateBox('warming', '信号记录收集中'));
 	}
 	var adv = r.advice || [];
 	U.set('dv-advice', adv.length ? adv.map(function (a, i) {

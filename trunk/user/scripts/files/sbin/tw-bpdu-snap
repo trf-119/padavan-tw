@@ -1,7 +1,7 @@
 #!/bin/sh
 # padavan-tw：Wi-Fi BPDU 挡法／硬件 NAT 保险触发时收集信息（由 watchdog 的 tw_wifi_bpdu_check 调用）
 # 用法：tw-bpdu-snap <Wi-Fi 收到增量> <累计> <硬件 NAT 保险增量> <累计>
-# 纪录：/etc/storage/tw-diag/bpdu-events.log（上限 48 KB，超过留最新的一半），重启也保留
+# 记录：/etc/storage/tw-diag/bpdu-events.log（上限 48 KB，超过留最新的一半），重启也保留
 # 完整快照最多每 10 分钟一份（其余只记触发）；存进 Flash 最多每小时一次
 # 判断依据：来源 MAC 是本机任何接口的 MAC → D3 内部回送（还有没修到的路径）；不是 → 环境中有桥接设备或真的循环
 # 个别退回（只记在内存 /tmp/tw-bpdu-conflict，重启就忘）：外部设备的 BPDU → 只把收到的那个 Wi-Fi 接口
@@ -66,7 +66,7 @@ who() {
 	done
 	if [ $full = 1 ]; then
 		echo "网桥端口（0 禁用 1 聆听 2 学习 3 转送 4 封锁）：$(for b in /sys/class/net/br0/brif/*; do n=$(basename $b); printf '%s=%s ' $n $(cat $b/state); done)"
-		echo "STP 封锁纪录（系统日志）：$(grep -c 'blocking state' /tmp/syslog.log 2>/dev/null) 次"
+		echo "STP 封锁记录（系统日志）：$(grep -c 'blocking state' /tmp/syslog.log 2>/dev/null) 次"
 		for w in ra0 rai0; do
 			[ -d /sys/class/net/$w ] || continue
 			iwpriv $w show stainfo >/dev/null 2>&1

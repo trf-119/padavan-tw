@@ -100,9 +100,9 @@
 		if (p.myBlock) acts.push(b('解除封锁', '/api/community/unblock', dq, '', '已解除封锁'));
 		else if (p.rel === 'none') acts.push(b('加好友', '/api/community/add', dq, 'primary', '已送出请求'));
 		/* 3.6.7：对方换了端口（例如 443 让给别的服务、改到 8443）→ 内核先确认新地址连得到才存，存了立刻重试；
-		 * 好友、等待对方同意、没有关系（未被我封锁）都有。「删除纪录」只给没有关系、也没有封锁的 */
+		 * 好友、等待对方同意、没有关系（未被我封锁）都有。「删除记录」只给没有关系、也没有封锁的 */
 		if (!p.myBlock && p.rel !== 'in') acts.push(K.btn('更改地址', 'address', { arg: d }));
-		if (p.rel === 'none' && !p.myBlock) acts.push(b('删除纪录', '/api/community/forget', dq, 'danger', '已删除纪录', '删除 ' + d + ' 的纪录？之后对方再送请求会当成第一次。'));
+		if (p.rel === 'none' && !p.myBlock) acts.push(b('删除记录', '/api/community/forget', dq, 'danger', '已删除记录', '删除 ' + d + ' 的记录？之后对方再送请求会当成第一次。'));
 		if (p.pendingKey) acts.push(b('接受新密钥', '/api/community/accept-key', dq, '', '已接受新密钥', '确定是 ' + d + ' 本人换的密钥吗？新指纹：' + (p.pendingKey.fingerprint || '-')));
 		if (p.rel === 'friend') acts.push('<select class="kuroshio-channel" data-domain="' + esc(d) + '" aria-label="指定管道" style="width:auto">' +
 			[['', '管道：自动'], ['doq', 'DoQ 优先'], ['dot', 'DoT 优先'], ['https', 'HTTPS 优先']].map(function (o) { return '<option value="' + o[0] + '"' + ((p.preferChannel || '') == o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>');
@@ -140,7 +140,7 @@
 	}
 	function eventsHtml() {
 		var ev = Array.isArray(C.events) ? C.events : [];
-		return K.pre(ev.slice(0, 80).map(function (e) { return K.time(e.at, 'sec') + '  ' + e.domain + '  ' + e.type + (e.detail ? '（' + e.detail + '）' : ''); }).join('\n') || '没有纪录');
+		return K.pre(ev.slice(0, 80).map(function (e) { return K.time(e.at, 'sec') + '  ' + e.domain + '  ' + e.type + (e.detail ? '（' + e.detail + '）' : ''); }).join('\n') || '没有记录');
 	}
 	function inviteHtml() {
 		var r = C.invite, res = r && r.result;
@@ -196,7 +196,7 @@
 			h += K.card('添加好友', '<p class="tw-lead">输入对方的域名（非标准端口可以写成 域名:端口）。对方会回连验证你的域名与凭据；你的出口 IP 必须跟域名解析出的 IP 一样。</p>' +
 				'<div class="tw-actions"><input type="text" id="kuroshio-community-add-input" placeholder="dns.example.net" style="max-width:22em" aria-label="对方的域名">' + K.btn('送出请求', 'add', { primary: true }) + '</div>');
 			h += K.card('好友与请求', '<div id="kr-comm-peers">' + U.stateBox('loading') + '</div>');
-			h += K.card('事件纪录', '<div id="kr-comm-events"></div>');
+			h += K.card('事件记录', '<div id="kr-comm-events"></div>');
 			h += K.card('设置', '<p class="tw-lead">需要先在「基本设置」设好域名、凭据，并打开 DoH 或 DoT 其中一种（共享走同一个加密连接，不另开端口）。</p>' + K.fields([
 				{ k: 'community.enabled', t: 'flag', l: '激活社群模式', def: '0' },
 				{ k: 'community.share_domains', t: 'flag', l: '分享网站验证结果', def: K.def('community.shareDomains') === false ? '0' : '1', d: '只分享域名哈希，不公开网站名称。' },

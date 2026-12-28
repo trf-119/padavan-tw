@@ -68,14 +68,14 @@ function dg_loop_card() {
 		'<p class="tw-small tw-muted">' + (stp ? '平常不用调整。某个 Wi-Fi 频段收到其他设备的 STP 数据包（家里可能有桥接器或中继器）时，那个频段会自动改回标准保护并记录在系统记录，重启后恢复。急速连接要在「挡掉 Wi-Fi 上的 STP 数据包」开着时才有作用。'
 			: '目前 STP 是关闭的（局域网设置），这两个设置不会作用。') + '</p>' +
 		'<div class="tw-actions">' + U.button('应用', { small: true, onclick: 'dg_loop_apply()' }) + '</div>' +
-		'<div id="dg-bpdu-log" class="tw-small tw-muted" style="margin-top:12px">读取拦截纪录…</div>';
+		'<div id="dg-bpdu-log" class="tw-small tw-muted" style="margin-top:12px">读取拦截记录…</div>';
 	return U.card({ id: 'loop', title: 'Wi-Fi 循环保护', body: b });
 }
-/* 拦截纪录：路由器上的 tw-bpdu-status（只读）——收到的 STP 数据包数、自己挡下的数量、改回标准 STP 的频段、最近 5 次触发的原因 */
+/* 拦截记录：路由器上的 tw-bpdu-status（只读）——收到的 STP 数据包数、自己挡下的数量、改回标准 STP 的频段、最近 5 次触发的原因 */
 function dg_bpdu_load() {
 	var U = TW, el = U.$('dg-bpdu-log');
 	if (!el) return;
-	if (typeof login_safe == 'function' && !login_safe()) { el.textContent = '拦截纪录只能在局域网络登录时查看。'; return; }
+	if (typeof login_safe == 'function' && !login_safe()) { el.textContent = '拦截记录只能在局域网络登录时查看。'; return; }
 	var body = 'action_mode=+SystemCmd+&current_page=console_response.asp&next_page=console_response.asp&SystemCmd=tw-bpdu-status';
 	fetch('/apply.cgi', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body })
 		.then(function () { return fetch('/console_response.asp', { cache: 'no-store', credentials: 'same-origin' }); })
@@ -88,7 +88,7 @@ function dg_bpdu_load() {
 				if (inEv) { if (l.trim()) ev.push(l); return; }
 				var m = /^([A-Z]+)=(.*)$/.exec(l.trim()); if (m) kv[m[1]] = m[2].trim();
 			});
-			if (kv.IN == null) { el.textContent = '读不到拦截纪录（固件太旧或路由器无响应）。'; return; }
+			if (kv.IN == null) { el.textContent = '读不到拦截记录（固件太旧或路由器无响应）。'; return; }
 			var inN = +kv.IN || 0, outN = +kv.OUT || 0, logN = +kv.LOGN || 0, hw = +kv.HWNAT || 0;
 			var h = '<div class="tw-inline">' + U.dot(inN || logN ? 'warn' : 'ok') + '<b>' + (inN ? '开机后 Wi-Fi 收到 ' + Number(inN).toLocaleString() + ' 个 STP 数据包（已挡下）' : '开机后 Wi-Fi 没有收到任何 STP 数据包') + '</b></div>' +
 				'<ul style="margin:6px 0 0;padding-left:18px">' +
@@ -98,7 +98,7 @@ function dg_bpdu_load() {
 				'<li>记录过的触发：' + (logN ? logN + ' 次（存在路由器的 /etc/storage/tw-diag/）' : '没有') + '</li></ul>';
 			if (ev.length) h += '<details style="margin-top:6px"><summary>最近几次触发的原因</summary><pre style="white-space:pre-wrap;background:var(--surface-2);color:var(--text);border:0;border-radius:8px;padding:10px;font-size:12px;max-height:240px;overflow:auto">' + U.esc(ev.join('\n')) + '</pre></details>';
 			el.className = 'tw-small'; el.innerHTML = h;
-		}, function () { el.textContent = '读不到拦截纪录（登录逾时？请刷新）。'; });
+		}, function () { el.textContent = '读不到拦截记录（登录逾时？请刷新）。'; });
 }
 function dg_loop_apply() {
 	var U = TW, b = U.$('dg-bpdu').checked, f = U.$('dg-fast').checked;
@@ -215,7 +215,7 @@ function dg_lat() {
 
 /* ---------- 事件、测速 ---------- */
 function dg_events(r) {
-	var U = TW, g = U.guard(r, { unavailable: '路由器没有另外整理事件纪录（断线自动重新连接的纪录在下面的卡片），其他事件请看系统记录' });
+	var U = TW, g = U.guard(r, { unavailable: '路由器没有另外整理事件记录（断线自动重新连接的记录在下面的卡片），其他事件请看系统记录' });
 	if (g) { U.set('dg-events', g + '<div class="tw-actions">' + U.button('系统记录', { small: true, href: 'Main_LogStatus_Content.asp' }) + '</div>'); return; }
 	DG.events = r.events || [];
 	U.set('dg-events', U.timeline(DG.events.slice(0, 20), '最近 7 天没有断线重连、漫游或换频段') + '<div class="tw-small tw-muted">只列断线自动重新连接与 Wi-Fi 漫游；其他事件请看' + ' <a href="Main_LogStatus_Content.asp">系统记录</a></div>');

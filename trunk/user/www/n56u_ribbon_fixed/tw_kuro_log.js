@@ -1,6 +1,6 @@
 /*
  * padavan：智能 DNS 的「日志」分页（移植自 LuCI log.js，GPL-3.0-or-later，跟到 3.6.11）：
- * 「出问题了」标记、查找纪录（筛选、一键拷贝给 AI）、运行纪录、带密钥的调试网址。
+ * 「出问题了」标记、查询记录（筛选、一键拷贝给 AI）、运行记录、带密钥的调试网址。
  * 域名、来源、规则、附注都是外来的文本：一律 esc，当纯文本显示
  */
 (function (K) {
@@ -35,9 +35,9 @@
 		var text = c.qlogText(d, opt);
 		if (download) K.download(text, name + '-' + stamp() + '.txt'); else return K.copyText(text);
 	}
-	var MARK_TITLE = '智能 DNS 查找纪录：「出问题了」标记（给 AI 调试用）';
+	var MARK_TITLE = '智能 DNS 查询记录：「出问题了」标记（给 AI 调试用）';
 
-	/* ---------- 查找纪录 ---------- */
+	/* ---------- 查询记录 ---------- */
 	function query(limit) {
 		var id = val('kr-q-mark'), m = markOf(id), q = { limit: limit };
 		var since = quick !== '' && quick !== '0' ? Date.now() - quick * 60000 : fromInput(val('kr-q-since')), until = fromInput(val('kr-q-until'));
@@ -50,7 +50,7 @@
 	}
 	function stateHtml(d) {
 		var n = K.fmtNum;
-		if (!d.enabled) return K.badge('没有打开', 'off') + ' 「出问题了」标记也只收得到之后的纪录。';
+		if (!d.enabled) return K.badge('没有打开', 'off') + ' 「出问题了」标记也只收得到之后的记录。';
 		var t = d.permanent ? K.badge('一律保留 ' + (d.keepMinutes || '-') + ' 分钟', 'ok') : K.badge('暂时打开到 ' + K.time(d.until, 'time'), 'info');
 		var more = [];
 		if (d.oldest) more.push('可以回看到 ' + when(d.oldest));
@@ -86,7 +86,7 @@
 			var n = (d.entries || []).length;
 			cnt.textContent = n ? '显示最新 ' + K.fmtNum(n) + ' 次' + (d.total > n ? '（符合的有 ' + K.fmtNum(d.total) + ' 次）' : '') : '';
 			out.innerHTML = K.table(['时间', '次数', '来源', '域名', '类型', '结果', '延迟', '答案', '答案来源'], (d.entries || []).map(row),
-				d.enabled || x.q.id ? '没有符合的纪录' : '还没有纪录：先按「暂时打开 60 分钟」', [1, 6]);
+				d.enabled || x.q.id ? '没有符合的记录' : '还没有记录：先按「暂时打开 60 分钟」', [1, 6]);
 		});
 	}
 	function grab(download) {
@@ -109,7 +109,7 @@
 		if (m.cutByMemory) f += ' ' + K.badge('因内存不足缩短', 'warn');
 		return '<div class="kr-peer" data-mark="' + esc(m.id) + '"><div class="tw-inline"><b class="kr-break">' + esc(markName(m)) + '</b>' + f + '</div>' +
 			'<p class="tw-small tw-muted" style="margin:6px 0 10px">实际涵盖 ' + when(m.from) + '～' + when(m.to) + '，' + K.fmtNum(m.size) + ' 次；' + K.time(m.expires) + ' 自动删除</p>' +
-			'<div class="tw-actions">' + K.btn('拷贝（给 AI）', 'markCopy', { arg: m.id, primary: true }) + K.btn('看纪录', 'markView', { arg: m.id }) + K.btn('下载 .txt', 'markSave', { arg: m.id }) + K.btn('删除', 'markDel', { arg: m.id, danger: true }) + '</div>' +
+			'<div class="tw-actions">' + K.btn('拷贝（给 AI）', 'markCopy', { arg: m.id, primary: true }) + K.btn('看记录', 'markView', { arg: m.id }) + K.btn('下载 .txt', 'markSave', { arg: m.id }) + K.btn('删除', 'markDel', { arg: m.id, danger: true }) + '</div>' +
 			'<details style="margin-top:8px"' + (openMark === String(m.id) ? ' open' : '') + '><summary class="tw-small">改范围、保留时间或附注</summary><div class="tw-actions" style="margin-top:8px">' +
 			num(i + '-before', m.before, 0, 120, '前', '分钟') + num(i + '-after', m.after, 0, 120, '后', '分钟') +
 			num(i + '-keep', Math.max(1, Math.round((m.expires - m.at) / 3600000)), 1, 168, '保留', '小时') +
@@ -124,7 +124,7 @@
 			marks = (d && d.marks) || [];
 			box.innerHTML = !d ? '<p class="tw-muted">' + OLD + '</p>' : marks.length ? marks.map(markCard).join('') :
 				'<p class="tw-small tw-muted">目前没有标记（最多 ' + (d.max || 0) + ' 个，每个最多 ' + K.fmtNum(d.recordsMax || 0) + ' 次）。</p>';
-			sel.innerHTML = '<option value="">目前的纪录</option>' + marks.map(function (m) { return '<option value="' + esc(m.id) + '">标记：' + esc(markName(m)) + '</option>'; }).join('');
+			sel.innerHTML = '<option value="">目前的记录</option>' + marks.map(function (m) { return '<option value="' + esc(m.id) + '">标记：' + esc(markName(m)) + '</option>'; }).join('');
 			sel.value = markOf(cur) ? cur : '';
 			sel.parentNode.hidden = !marks.length;
 		});
@@ -185,14 +185,14 @@
 		render: function () {
 			quick = '0'; openMark = null; last = null;
 			var inp = function (id, ph, label, w) { return '<input type="search" id="' + id + '" placeholder="' + ph + '" aria-label="' + label + '" style="margin:0;max-width:' + w + '">'; };
-			return K.card('出问题了？', '<p class="tw-lead">有 App 打不开、网页怪怪的，当下按一下。前后各 30 分钟的查找纪录会锁住 48 小时，之后再慢慢查，或拷贝给 AI 看。</p>' +
+			return K.card('出问题了？', '<p class="tw-lead">有 App 打不开、网页怪怪的，当下按一下。前后各 30 分钟的查询记录会锁住 48 小时，之后再慢慢查，或拷贝给 AI 看。</p>' +
 					'<div class="tw-actions"><input type="text" id="kr-mark-note" maxlength="100" placeholder="附一句话（例如：某 App 打不开）" aria-label="附一句话" style="margin:0;flex:1 1 16em;max-width:28em">' +
 					K.btn('出问题了', 'markAdd', { primary: true, small: false }) + '</div><div id="kr-marks" style="margin-top:12px"></div>', { id: 'kuroshio-marks' }) +
 
-				K.card('查找纪录', '<p class="tw-lead">每一笔查找的域名、来源、结果与答案。只放在内存，重启就没了。要一直记录，到「<a href="#settings">基本设置</a>」打开「查找纪录一律保留」。</p>' +
+				K.card('查询记录', '<p class="tw-lead">每一条查询的域名、来源、结果与答案。只放在内存，重启就没了。要一直记录，到「<a href="#settings">基本设置</a>」打开「查询记录一律保留」。</p>' +
 					'<p class="tw-small" id="kr-q-state" role="status">读取中…</p>' +
 					'<div class="tw-actions"><span id="kr-q-temp">' + K.btn('暂时打开 60 分钟', 'qOn', { arg: '60' }) + '</span><span id="kr-q-off" hidden>' + K.btn('取消暂时打开', 'qOn', { arg: '0' }) + '</span></div>' +
-					'<div class="tw-actions" style="margin-top:12px"><span hidden><select id="kr-q-mark" aria-label="看哪一份纪录" style="margin:0;width:auto;max-width:100%"></select></span>' +
+					'<div class="tw-actions" style="margin-top:12px"><span hidden><select id="kr-q-mark" aria-label="看哪一份记录" style="margin:0;width:auto;max-width:100%"></select></span>' +
 					inp('kr-q-name', '域名（包含这段文本）', '筛选域名', '16em') +
 					'<select id="kr-q-result" aria-label="筛选结果" style="margin:0;width:auto">' + RESULTS.map(function (r) { return '<option value="' + r[0] + '">' + r[1] + '</option>'; }).join('') + '</select>' +
 					'<div class="tw-seg" id="kr-q-range" role="group" aria-label="时间范围">' + RANGES.map(function (r) { return '<button type="button" data-kact="qRange" data-arg="' + r[0] + '" aria-pressed="' + (r[0] === '0') + '">' + r[1] + '</button>'; }).join('') + '</div>' +
@@ -202,10 +202,10 @@
 					'<div class="tw-actions" style="margin-top:12px">' + K.btn('拷贝这个区间的全部（给 AI）', 'qCopyAll', { primary: true }) + K.btn('拷贝目前显示的', 'qCopy') + K.btn('下载 .txt', 'qSave') +
 					'<span class="tw-small tw-muted" id="kr-q-count"></span></div><div id="kr-qlog" class="kr-qlog" style="margin-top:12px"></div>', { id: 'kuroshio-querylog' }) +
 
-				K.card('运行纪录', '<div class="tw-toolbar"><label class="tw-switch"><input type="checkbox" id="kr-log-follow" checked><span class="tw-track"></span>自动卷到最新</label>' +
+				K.card('运行记录', '<div class="tw-toolbar"><label class="tw-switch"><input type="checkbox" id="kr-log-follow" checked><span class="tw-track"></span>自动卷到最新</label>' +
 					'<span class="tw-small tw-muted">系统日志里智能 DNS 的部分，每 5 秒更新。</span></div>' + K.pre('读取中…', 'kr-log')) +
 
-				K.card('在外面用手机查', '<p class="tw-lead">产生一个带密钥的网址，手机在外面打开就能看查找纪录、按「出问题了」、拷贝给 AI。最多 10 组。</p>' + keyNeeds() +
+				K.card('在外面用手机查', '<p class="tw-lead">产生一个带密钥的网址，手机在外面打开就能看查询记录、按「出问题了」、拷贝给 AI。最多 10 组。</p>' + keyNeeds() +
 					'<div class="tw-actions"><input type="text" id="kr-k-name" maxlength="40" placeholder="名称（例如：我的手机）" aria-label="名称" style="margin:0;max-width:16em">' +
 					'<select id="kr-k-exp" aria-label="期限" style="margin:0;width:auto">' + [['1', '1 天'], ['7', '7 天'], ['30', '30 天'], ['90', '90 天'], ['0', '无期限'], ['until', '到指定时间']].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === '7' ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
 					'<input type="datetime-local" id="kr-k-until" aria-label="到期时间" style="margin:0" hidden>' +
@@ -227,13 +227,13 @@
 				return K.api('log', null, null, false, '&n=300').then(function (r) {
 					var el = U.$('kr-log');
 					if (!el) return;
-					el.textContent = r && r.ok !== false && (r.lines || []).length ? r.lines.join('\n') : (r && r.error) || '没有纪录（服务可能还没启动）';
+					el.textContent = r && r.ok !== false && (r.lines || []).length ? r.lines.join('\n') : (r && r.error) || '没有记录（服务可能还没启动）';
 					if (U.$('kr-log-follow') && U.$('kr-log-follow').checked) el.scrollTop = el.scrollHeight;
 				});
 			}, 5000);
 		},
 		hooks: { act: {
-			qOn: function (m) { return K.action('/api/querylog/enable', { minutes: m }).then(function (r) { if (K.done(r, m === '0' ? '已取消暂时打开' : '查找纪录打开 ' + m + ' 分钟')) return loadQ(); }); },
+			qOn: function (m) { return K.action('/api/querylog/enable', { minutes: m }).then(function (r) { if (K.done(r, m === '0' ? '已取消暂时打开' : '查询记录打开 ' + m + ' 分钟')) return loadQ(); }); },
 			qLoad: loadQ,
 			qRange: function (v) { setRange(v); U.$('kr-q-since').value = U.$('kr-q-until').value = ''; if (v !== '0') U.$('kr-q-mark').value = ''; return loadQ(); },
 			qCopy: function () { return output(last && last.d, last ? last.opt : {}, false); },
@@ -265,7 +265,7 @@
 			},
 			markDel: function (id) {
 				var m = markOf(id);
-				return U.dialog({ title: '删除这个标记？', body: '<p>' + esc(m ? markName(m) : '') + '</p><p>锁住的纪录会一起清掉。</p>', ok: '删除', danger: true }).then(function (y) {
+				return U.dialog({ title: '删除这个标记？', body: '<p>' + esc(m ? markName(m) : '') + '</p><p>锁住的记录会一起清掉。</p>', ok: '删除', danger: true }).then(function (y) {
 					if (y) return K.action('/api/querylog/mark/delete', { id: id }).then(function (r) { if (K.done(r, '已删除标记')) return reload(); });
 				});
 			},

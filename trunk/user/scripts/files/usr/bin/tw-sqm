@@ -4,7 +4,7 @@
 # 设计：内核移植试编/SQM算法-Fable草案.md、SQM页面选项说明.md（2026-12-08）
 #   - 软件只分类（iptables mangle 链 TWQ，每条连接只看硬件 NAT 接手前的几十个数据包），
 #     硬件 QDMA 依标记排序；平常不限速、不额外丢包。
-#   - 模式 2 另外启动 tw-sqm-auto：线路塞车时才暂时限速，恢复后解除。
+#   - 模式 2 另外启动 tw-sqm-auto：线路拥堵时才暂时限速，恢复后解除。
 #   - Wi-Fi（twq_wifi）：上传、下载都走同一组 QDMA 队列（hnat_qos_wlan＝3：比特 0 上传、比特 1 下载）。下载的数据包排完
 #     QDMA 队列后交回 CPU 再送进无线接口，所以自动模式限速时 Wi-Fi 下载也会被管到（不走 QDMA 时会绕过上限）。
 #     下载走 QDMA 要 hw_nat 的绑定写法修正（tw_bind_commit，2026-12-09）才安全，否则偶尔整条连接卡到条目老化。
@@ -148,7 +148,7 @@ rules() {
 	$T -t mangle -A TWQ -o $LAN -j TWQ_DN
 	$T -t mangle -A TWQ -i $LAN -j TWQ_UP
 	$T -t mangle -I FORWARD -j TWQ
-	# 路由器自己送的：往外的当上传（黑潮 DNS 查找、量延迟的 ping），往局域网的不标记（留在队列 0）
+	# 路由器自己送的：往外的当上传（黑潮 DNS 查询、测延迟的 ping），往局域网的不标记（留在队列 0）
 	$T -t mangle -N TWQ_OUT
 	$T -t mangle -A TWQ_OUT -o $LAN -j RETURN
 	$T -t mangle -A TWQ_OUT -o lo -j RETURN

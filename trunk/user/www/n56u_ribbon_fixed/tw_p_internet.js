@@ -142,7 +142,7 @@ function in_cgnat(r) {
 		h += '<div class="tw-note tw-s-bad">外面的人连不到你家：<b>连接端口转送、WireGuard 从外面连回家都不会通</b>。要向运营商申请「公网 IP」（运营商动态 IP 本来就是公网；有线电视运营商常需要另外申请）。</div>';
 	}
 	if (r.public_ip && r.public_ip != r.wan_ip) h += '<div class="tw-small tw-muted">对外看到的地址：' + U.esc(r.public_ip) + '</div>';
-	if (r.method == 'wan_ip') h += '<div class="tw-partial">' + U.icon('info', 14) + '<span>依路由器拿到的地址判断（路由器不另外连到外面查找对外地址）。</span></div>';
+	if (r.method == 'wan_ip') h += '<div class="tw-partial">' + U.icon('info', 14) + '<span>依路由器拿到的地址判断（路由器不另外连到外面查询对外地址）。</span></div>';
 	U.set('in-cgnat', h);
 }
 
@@ -291,7 +291,7 @@ function in_dns_apply() {
 	var U = TW, on = U.$('in-kuro').checked ? '1' : '0';
 	if (on == NV.kuro_on) { U.toast('没有变更'); return; }
 	U.apply({ sid: 'KuroshioConf;', fields: { kuroshio_enable: on }, title: on == '1' ? '改用智能 DNS？' : '改回运营商的 DNS？',
-		impacts: ['DNS 服务重新启动约 3 秒，期间网页可能打不开', '设备会在下次查找时自动改用'] });
+		impacts: ['DNS 服务重新启动约 3 秒，期间网页可能打不开', '设备会在下次查询时自动改用'] });
 }
 
 /* ---------- IPv6、运营商 IPTV ---------- */

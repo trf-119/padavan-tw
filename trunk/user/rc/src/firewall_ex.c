@@ -1381,10 +1381,10 @@ ipt_raw_rules(char *lan_if, char *lan_ip)
 	FILE *fp;
 	const char *ipt_file = "/tmp/ipt_raw.rules";
 	/* 路由器自己的 DNS 不进连接追踪（nvram fw_dns_notrack，默认 1）
-	 * 2026-11-25 压测：每秒数百笔不重复域名时，每笔查找在 nf_conntrack 占 3 个位置
+	 * 2026-11-25 压测：每秒数百笔不重复域名时，每笔查询在 nf_conntrack 占 3 个位置
 	 * （客户端↔dnsmasq、dnsmasq↔黑潮 DNS（lo）、黑潮 DNS↔上游），表先满、开始丢数据包，接着整台卡住。
 	 * 这里只拿掉前两个：lo 上的数据包，以及局域网送到「路由器自己的 IP」的 UDP 53 与回复。
-	 * INPUT 链对 lo 与局域网接口本来就全部放行（不看连接状态）；送到外部 DNS 的查找、
+	 * INPUT 链对 lo 与局域网接口本来就全部放行（不看连接状态）；送到外部 DNS 的查询、
 	 * 「强制 DNS」转址（目的地不是路由器）照样追踪，NAT 不受影响。 */
 	/* nvram_safe_get_int 没设置时读到 0（atoi("")），不会用默认值：没设置就当 1。
 	 * b440d0c 刷进 D3 后才发现规则没有加上（默认值也补进 defaults.c） */

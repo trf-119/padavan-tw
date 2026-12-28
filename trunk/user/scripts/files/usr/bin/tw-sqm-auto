@@ -8,7 +8,7 @@
 # - 延迟：路由器自己 ping（走实时队列，回程不经 QDMA），每轮同时 ping 所有目标取最小值
 # - 流量：交换机 WAN 端口的硬件计数（mtk_esw 30 0）。ppp0／eth2.2 的接口计数算不到硬件 NAT 的流量（12/8 实测）
 # - 任何失效（量不到、WAN 不见、hnat_qos 被关、程序结束）一律解除上限
-# 状态：/tmp/twq/status.json（后台页面读）；纪录：/tmp/twq/events.log（只在内存）
+# 状态：/tmp/twq/status.json（后台页面读）；记录：/tmp/twq/events.log（只在内存）
 
 D=/tmp/twq
 P=/sys/module/hw_nat/parameters
@@ -92,7 +92,7 @@ uncap_all() { [ $CAP_DN -gt 0 ] && set_cap dn 0; [ $CAP_UP -gt 0 ] && set_cap up
 cleanup() { uncap_all; [ "$(cat $D/auto.pid 2>/dev/null)" = $$ ] && rm -f $D/auto.pid; exit 0; }
 trap cleanup TERM INT HUP
 
-# ---------- 纪录 ----------
+# ---------- 记录 ----------
 NEV=0
 [ -f $D/events.log ] && NEV=$(wc -l < $D/events.log)
 event() {	# event <方向> <动作> <说明> <上限kbps>
@@ -103,7 +103,7 @@ event() {	# event <方向> <动作> <说明> <上限kbps>
 }
 ms() { [ -n "$1" ] && [ "$1" -ge 0 ] 2>/dev/null && echo "$(($1 / 10)).$(($1 % 10))" || echo null; }
 
-# ---------- 量测 ----------
+# ---------- 测量 ----------
 PRX=""; PTX=""; PCS=0; RATE_DN=0; RATE_UP=0
 read_rate() {
 	set -- $(mtk_esw 30 0 2>/dev/null | awk -v pr="$PRX" -v pt="$PTX" -v el=$((NOWCS - PCS)) '
@@ -271,7 +271,7 @@ while :; do
 				if [ $atf = 1 ]; then
 					[ $FLOORT = 0 ] && FLOORT=$NOW
 					if [ $((NOW - FLOORT)) -ge $GIVE ]; then
-						event all giveup "降到下限延迟还是高，塞车不在这段" 0
+						event all giveup "降到下限延迟还是高，拥堵不在这段" 0
 						uncap_all; STATE=normal; LOCKU=$((NOW + LOCK))
 					fi
 				fi

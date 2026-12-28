@@ -114,7 +114,7 @@ tw_wdt_magic_close(void)
  *   console-ramoops 有「Restarting system」等 → 正常重启
  *   console-ramoops 没有                      → 看门狗重启（或其他没有经过正常关机的重启）
  *   都没有                                    → 断电后开机（内存断电后内容是乱的，ramoops 认不出签章）
- * 上一次的内核消息存到 /tmp/kernel-last.log，读完就删掉 pstore 里的纪录。每次开机只做一次（tw-wdt 可能被重新启动）
+ * 上一次的内核消息存到 /tmp/kernel-last.log，读完就删掉 pstore 里的记录。每次开机只做一次（tw-wdt 可能被重新启动）
  */
 #define TW_PSTORE_DIR		"/sys/fs/pstore"
 #define TW_BOOT_CAUSE_DONE	"/tmp/.tw-boot-cause"
@@ -158,7 +158,7 @@ tw_boot_cause(int t)
 	if (!(d = opendir(TW_PSTORE_DIR)))
 		return;
 	out = fopen(TW_LAST_KLOG, "w");
-	/* 先读死机纪录，再读主控台消息 */
+	/* 先读死机记录，再读主控台消息 */
 	while ((e = readdir(d)) != NULL) {
 		if (strncmp(e->d_name, "dmesg-", 6) != 0)
 			continue;

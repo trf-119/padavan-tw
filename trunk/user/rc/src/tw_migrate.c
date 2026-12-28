@@ -48,8 +48,8 @@ static const struct tw_mig tw_mig_v3[] = {
 };
 
 static const struct tw_mig tw_mig_v4[] = {
-	/* 量延迟／检测连外的目标不绑运营商：换别家运营商时，HiNet DNS 的延迟会包含跨运营商的路径，不代表自己的线路 */
-	{ "twq_reflectors", "1.1.1.1 168.95.1.1 101.101.101.101", "gw 1.1.1.1 8.8.8.8 101.101.101.101", "数据包排序量延迟的目标改成运营商网关＋Cloudflare＋Google＋TWNIC" },
+	/* 测延迟／检测连外的目标不绑运营商：换别家运营商时，HiNet DNS 的延迟会包含跨运营商的路径，不代表自己的线路 */
+	{ "twq_reflectors", "1.1.1.1 168.95.1.1 101.101.101.101", "gw 1.1.1.1 8.8.8.8 101.101.101.101", "数据包排序测延迟的目标改成运营商网关＋Cloudflare＋Google＋TWNIC" },
 	{ "di_addr0", "168.95.1.1", "1.1.1.1", "连外检测的第一个目标改成 Cloudflare 1.1.1.1" },
 	{ NULL, NULL, NULL, NULL }
 };

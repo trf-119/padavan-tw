@@ -26,12 +26,12 @@ function sy_fw_card() {
 	return U.card({ id: 'firmware', title: '固件更新', body: '<dl class="tw-kv"><dt>目前版本</dt><dd>' + U.esc(U.unent(NV.firmver)) + '</dd><dt>已运行</dt><dd id="sy-uptime">--</dd></dl>' +
 		'<div id="sy-fw"></div><div class="tw-actions">' + U.button('检查更新', { icon: 'search', id: 'sy-fw-btn', onclick: 'sy_fw_check()' }) +
 		U.button('选择文件更新', { icon: 'upload', href: 'tw_firmware.asp' }) + '</div>' +
-		'<div class="tw-small tw-muted">「检查更新」由这个浏览器向 GitHub 查找，路由器本身不需要连外。更新前请先备份设置。</div>' });
+		'<div class="tw-small tw-muted">「检查更新」由这个浏览器向 GitHub 查询，路由器本身不需要连外。更新前请先备份设置。</div>' });
 }
 function sy_fw_show(r) {
 	var U = TW, h = '';
 	if (!r) h = '';
-	else if (r.loading) h = U.stateBox('loading', '正在向 GitHub 查找…');
+	else if (r.loading) h = U.stateBox('loading', '正在向 GitHub 查询…');
 	else if (r.error) h = U.stateBox('error', '无法连到 GitHub（' + r.error + '）。这台电脑要能上网才查得到。');
 	else if (r.none) h = U.stateBox('empty', '还没有发布正式版本。测试版可以在 GitHub Actions 下载。') + '<div class="tw-actions">' + U.button('打开 GitHub', { small: true, href: 'https://github.com/' + SY.repo + '/actions' }) + '</div>';
 	else {
@@ -202,7 +202,7 @@ function sy_oc_dur(sec) {
 	if (sec < 90) return '不到 2 分钟';
 	return TW.fmtDur(Math.round(sec / 60) * 60);
 }
-/* 降频纪录「时间:从:到:原因」→ 句子 */
+/* 降频记录「时间:从:到:原因」→ 句子 */
 function sy_oc_downs(s) {
 	var why = { calc: '背景检查发现计算错误', crash: '开机后 10 分钟内连续死机两次', power: '刚换频率不久又断电或死机' };
 	return String(s || '').split(' ').filter(Boolean).map(function (e) {
@@ -210,7 +210,7 @@ function sy_oc_downs(s) {
 		return { ts: +a[0], text: sy_oc_date(+a[0]) + ' ' + (why[a[3]] || '检测到不稳定') + '，自动从 ' + a[1] + ' 降到 ' + a[2] + ' MHz' };
 	}).reverse();
 }
-/* 校准纪录「1020:ok,1040:calc,1040:c-ok」→ 小标签 */
+/* 校准记录「1020:ok,1040:calc,1040:c-ok」→ 小标签 */
 function sy_oc_hist(s) {
 	var name = { ok: '通过', calc: '算错', crash: '死机', hang: '死机（整台停住，拔电后才恢复）',
 		'c-ok': '确认通过', 'c-calc': '确认时算错', 'c-crash': '确认时死机', 'c-hang': '确认时死机（整台停住，拔电后才恢复）' };
@@ -311,7 +311,7 @@ function sy_oc_render(r, net) {
 
 	var downs = sy_oc_downs(r.down);
 	if (downs.length)
-		h += '<h3 class="tw-small" style="margin:16px 0 6px;font-weight:600">自动降频纪录</h3><ul class="tw-small" style="margin:0;padding-left:18px">' +
+		h += '<h3 class="tw-small" style="margin:16px 0 6px;font-weight:600">自动降频记录</h3><ul class="tw-small" style="margin:0;padding-left:18px">' +
 			downs.map(function (d) { return '<li>' + U.esc(d.text) + '</li>'; }).join('') + '</ul>';
 
 	h += '<div class="tw-actions" style="margin-top:16px">' + U.button(done ? '再次完整测试' : '开始自动超频', { primary: !done, icon: 'gauge', onclick: 'sy_oc_start()' }) + '</div>' +
