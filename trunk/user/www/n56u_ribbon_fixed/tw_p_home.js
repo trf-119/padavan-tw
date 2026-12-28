@@ -58,11 +58,11 @@ function hm_health(r) {
 		var s = segs[g[0]], ico = { ok: 'check', warn: 'alert', bad: 'alert', unknown: 'info', off: 'info' }[s.state] || 'info';
 		return '<a class="hm-glance-item tw-s-' + s.state + '" href="' + g[2] + '"><span class="hm-glance-icon">' + U.icon(ico, 18) + '</span><span class="hm-glance-text"><span class="hm-glance-label">' + g[1] + ' · ' + U.esc(U.STATE_LABEL[s.state] || s.state) + '</span><b>' + U.esc(s.label) + '</b><small>' + U.esc(s.summary) + '</small></span></a>';
 	}).join('') + '</div>';
-	h += '<details class="hm-path-more"><summary>查看逐段详情与建议</summary><ol class="tw-path" aria-label="从设备到互联网的每一段">';
+	h += '<details class="hm-path-more"><summary>查看各段判断依据与处理建议</summary><ol class="tw-path" aria-label="从设备到互联网的每一段">';
 	(r.segments || []).forEach(function (s) {
 		h += '<li><button type="button" class="tw-path-btn" aria-expanded="' + (HM.open == s.id ? 'true' : 'false') + '" aria-controls="hm-detail" onclick="hm_toggle(\'' + s.id + '\')">' +
 			'<span class="tw-path-top">' + U.icon(HM_SEG_ICON[s.id] || 'info', 16) + U.esc(s.label) + U.dot(s.state) + '</span>' +
-			'<span class="tw-path-sum">' + U.esc(s.summary) + '</span></button></li>';
+			'</button></li>';
 	});
 	h += '</ol><div id="hm-detail" class="tw-path-detail" ' + (HM.open ? '' : 'hidden') + '>' + hm_detail() + '</div></details>';
 	h += '<div class="hm-inline-status"><div class="hm-dns-inline" id="hm-dns-inline"><span class="tw-chip info">DNS</span><span class="tw-small tw-muted">正在读取 DNS 状态…</span></div><div id="hm-wifi-inline" class="hm-wifi-inline"><span class="tw-chip info">Wi‑Fi</span><span class="tw-small tw-muted">正在读取 Wi‑Fi 状态…</span></div></div>';
@@ -84,8 +84,9 @@ function hm_detail() {
 	if (!r || !HM.open) return '';
 	var s = (r.segments || []).filter(function (x) { return x.id == HM.open; })[0];
 	if (!s) return '';
-	var h = '<div class="tw-inline">' + U.chip(s.state) + '<b>' + U.esc(s.label) + '：' + U.esc(s.summary) + '</b></div>';
-	if (s.evidence) h += '<div class="tw-small tw-muted">' + U.esc(s.evidence) + '</div>';
+	var h = '<div class="tw-inline">' + U.chip(s.state) + '<b>' + U.esc(s.label) + '</b></div>';
+	if (s.evidence) h += '<div class="tw-small tw-muted">判断依据：' + U.esc(s.evidence) + '</div>';
+	else if (s.state == 'ok') h += '<div class="tw-small tw-muted">这一段当前正常，没有需要处理的异常。</div>';
 	var acts = s.actions || [], go = HM_SEG_GO[s.id];
 	h += '<div class="tw-actions">' + acts.map(function (a) {
 		if (a.href == '#reconnect') return U.button(a.label, { small: true, onclick: 'TW.wanReconnect()' }) + (a.cost ? '<span class="tw-cost">' + U.esc(a.cost) + '</span>' : '');
