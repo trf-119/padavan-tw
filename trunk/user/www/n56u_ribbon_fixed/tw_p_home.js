@@ -112,20 +112,21 @@ function hm_trends(r) {
 	if (!r || r.available === false) { el.innerHTML = U.stateBox('unavailable', r && r.reason == 'disabled' ? '延迟监测已关闭，暂时没有趋势数据' : '这个固件没有网络质量监测'); return; }
 	var colors = ['#2563EB', '#0D9488', '#D97706', '#7C3AED'];
 	var rawRows = (r.targets || []).filter(function (t) { return t.host && t.series && t.series.values && t.series.values.some(function (x) { return x != null; }); });
-	var rows = rawRows.filter(function (t) { return hm_varies(t.series.values); });
+	var enough = function (values) { return (values || []).filter(function (x) { return x != null; }).length >= 6; };
+	var rows = rawRows.filter(function (t) { return enough(t.series.values) && hm_varies(t.series.values); });
 	var hasCurrent = (r.targets || []).some(function (t) { return t.host && t.current_ms != null; });
 	if (!rawRows.length && !hasCurrent) { el.innerHTML = U.stateBox('warming', r.warming_up ? '正在采集延迟与丢包数据，路由器完成校时后开始绘制 24 小时趋势' : '趋势数据正在采集，稍后自动更新'); return; }
-	var h = '';
-	if (rows.length) h += U.chart({ series: rows.map(function (t, i) { return { values: t.series.values, color: colors[i % colors.length], label: t.label }; }), step: rows[0].series.step, start: rows[0].series.start,
+	var h = '', hasChart = rows.length > 0;
+	el.classList.toggle('hm-flat-lat', !hasChart);
+	if (hasChart) h += U.chart({ series: rows.map(function (t, i) { return { values: t.series.values, color: colors[i % colors.length], label: t.label }; }), step: rows[0].series.step, start: rows[0].series.start,
 		height: 84, min: 0, fmt: function (v) { return Math.round(v) + ' ms'; }, label: '24 小时延迟趋势' });
-	else h += '<div class="hm-trend-note"><b>延迟保持平稳</b> · 当前没有变化趋势，出现波动后自动显示曲线。</div>';
-	var loss = (r.targets || []).filter(function (t) { return t.host && t.loss && hm_varies(t.loss.values) && t.loss.values.some(function (x) { return x > 0; }); });
+	var loss = (r.targets || []).filter(function (t) { return t.host && t.loss && enough(t.loss.values) && hm_varies(t.loss.values) && t.loss.values.some(function (x) { return x > 0; }); });
 	if (loss.length) h += U.chart({ series: loss.map(function (t) { return { values: t.loss.values, color: '#E11D48', label: t.label + ' 丢包', area: true }; }), step: loss[0].loss.step, start: loss[0].loss.start,
 			height: 64, min: 0, fmt: function (v) { return U.num(v, 1) + ' %'; }, label: '24 小时丢包趋势' });
 	h += '<div class="hm-lat-grid">' + (r.targets || []).filter(function (t) { return t.host && t.current_ms != null; }).map(function (t) {
 		return '<div class="hm-lat-item"><span>' + U.esc(t.label) + '</span><b>' + U.num(t.current_ms, 1) + '<small> ms</small></b></div>';
 	}).join('') + '</div>';
-	h += '<div class="hm-trend-note"><b>整体丢包 ' + U.num(r.loss_pct || 0, 1) + '%</b> · 趋势异常时查看详细诊断</div>';
+	h += '<div class="hm-trend-note"><b>整体丢包 ' + U.num(r.loss_pct || 0, 1) + '%</b> · ' + (hasChart ? '趋势异常时查看详细诊断' : '当前延迟平稳，采样不足时不显示空曲线。') + '</div>';
 	el.innerHTML = h;
 }
 function hm_wan_now(r) {

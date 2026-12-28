@@ -1959,7 +1959,7 @@ body, body.body_iframe {
 .hm-dashboard.hm-common-grid #hm-dns-card .hm-dns-latency b { font-size: 20px; }
 @media (min-width: 1151px) and (min-height: 700px) {
   .hm-dashboard.hm-router-row { flex: 0 0 auto; min-height: 0; }
-  .hm-dashboard.hm-trends-row { flex: 1 0 auto; min-height: auto; }
+  .hm-dashboard.hm-trends-row { flex: 0 0 auto; min-height: auto; }
   .hm-dashboard.hm-common-grid { flex: 1 0 auto; min-height: auto; }
   .hm-router-row > .tw-card > .tw-card-body { justify-content: center; }
 }
@@ -2023,3 +2023,6 @@ body, body.body_iframe {
   .hm-dashboard.hm-common-grid { grid-template-columns: 1fr; }
   .hm-common-grid > #hm-dev .hm-dev-list { grid-template-columns: 1fr; gap: 5px; }
 }
+#hm-trends-body.hm-flat-lat { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 8px; }
+#hm-trends-body.hm-flat-lat .hm-lat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; }
+#hm-trends-body.hm-flat-lat .hm-trend-note { width: 100%; }
