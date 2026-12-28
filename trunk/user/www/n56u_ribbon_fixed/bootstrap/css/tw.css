@@ -2059,3 +2059,9 @@ body, body.body_iframe {
   .hm-quality-embedded { flex-wrap: wrap; }
   .hm-quality-values { order: 4; flex-basis: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* 总览健康卡去除结论标题后：四项速览全宽置顶，DNS 与 Wi-Fi 等宽并排，网络质量通栏。 */
+#hm-health { display: flex; flex-direction: column; align-items: stretch; grid-template-columns: none; gap: 8px; padding: 10px 14px; }
+#hm-health > .hm-glance { grid-column: auto; grid-row: auto; width: 100%; }
+#hm-health > .hm-inline-status,
+#hm-health > .hm-quality-inline { grid-column: auto; grid-row: auto; width: 100%; }
