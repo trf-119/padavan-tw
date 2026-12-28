@@ -184,7 +184,6 @@ function hm_router(r) {
 	h += U.metric({ label: cpuSpark ? 'CPU 使用率趋势' : 'CPU 使用率', value: r.cpu_pct == null ? '--' : r.cpu_pct, unit: r.cpu_pct == null ? '' : '%', state: cpuSt, ref: r.load ? '负载 ' + r.load.join(' / ') + (cpuSpark ? ' · 近 5 分钟' : (cpuSeries.length > 1 ? ' · 当前稳定' : ' · 采样中')) : '', spark: cpuSpark, sparkColor: 'var(--accent)' });
 	h += U.metric({ label: memSpark ? '内存占用趋势' : '内存占用', value: r.mem_used_pct == null ? '--' : r.mem_used_pct, unit: '%', state: memSt, ref: r.mem_total_kb ? '共 ' + U.fmtBytes(r.mem_total_kb * 1024) + (memSpark ? ' · 近 5 分钟' : (memSeries.length > 1 ? ' · 当前稳定' : ' · 采样中')) : '', spark: memSpark, sparkColor: 'var(--good)' });
 	h += U.metric({ label: '活跃连接数', value: ct == null ? '--' : U.num(ct), state: ctp > 90 ? 'bad' : (ctp > 75 ? 'warn' : ''), ref: (cm ? '上限 ' + U.num(cm) + (ctp != null ? '（' + ctp + ' %）' : '') : '') + (acs ? (cm ? ' · ' : '') + acs : '') });
-	h += U.metric({ label: '稳定运行', value: U.fmtUp(r.uptime_s) });
 	if (r.temp_c != null) h += U.metric({ label: '温度', value: U.num(r.temp_c), unit: '°C', state: r.temp_c > 85 ? 'bad' : (r.temp_c > 75 ? 'warn' : '') });
 	h += '</div>';
 	U.set('hm-router', h);
