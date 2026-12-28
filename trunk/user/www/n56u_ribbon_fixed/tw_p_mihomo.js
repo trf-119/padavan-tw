@@ -8,7 +8,8 @@ var MH = {
 	rateHist: [],
 	lastConn: null,
 	auto: false,
-	autoInterval: 300
+	autoInterval: 300,
+	autoRegion: 'all'
 };
 
 function mh_request(method, path, body) {
@@ -54,7 +55,7 @@ function mh_bytes(n) {
 	return n.toFixed(i ? 1 : 0) + ' ' + u[i];
 }
 
-function mh_mode_name(m) { return { rule: '规则分流', global: '全局代理', direct: '直接连接' }[m] || m || '--'; }
+function mh_mode_name(m) { return { rule: '国内不走代理', global: '全局代理', direct: '直接连接' }[m] || m || '--'; }
 
 function page_init() {
 	var h = TW.pageHead({ title: 'Mihomo 透明代理', sub: '星渠 Padavan · 作者 Niku · Mihomo Meta 局域网透明代理控制台',
@@ -67,8 +68,9 @@ function page_init() {
 		'<div class="mh-tech"><div class="mh-tech-title">端口、内核与运行配置</div><dl class="tw-kv"><dt>透明代理端口</dt><dd>TCP 7892</dd><dt>DNS 监听</dt><dd>UDP/TCP 7874（Fake-IP）</dd><dt>控制接口</dt><dd>' + TW.esc(location.hostname) + ':9091</dd><dt>内核文件</dt><dd>/media/mtd_rwfs/mihomo</dd><dt>运行配置</dt><dd>/media/mtd_rwfs/mihomo-config.yaml</dd></dl></div></div></section>';
 	h += '<section class="tw-card mh-status-card" id="mh-card"><div id="mh-status" class="tw-muted">正在连接 Mihomo 控制接口…</div></section>';
 	h += '<section class="tw-card"><div class="tw-card-head"><h2>分流模式</h2></div><div class="tw-card-body">' +
-		'<p class="tw-small tw-muted">推荐“规则分流”：国内直连，境外自动走所选节点。</p>' +
-		'<div class="tw-actions" id="mh-modes"><button type="button" class="tw-btn tw-btn-sm" id="mh-mode-rule" onclick="mh_mode(\'rule\')">规则分流</button>' +
+		'<p class="tw-small tw-muted">推荐“国内不走代理”：中国大陆网站直连，境外网站自动走所选节点。</p>' +
+		'<div class="tw-actions" id="mh-modes"><button type="button" class="tw-btn tw-btn-sm" id="mh-mode-cn" onclick="mh_mode(\'rule\')">国内不走代理</button>' +
+		'<button type="button" class="tw-btn tw-btn-sm" id="mh-mode-rule" onclick="mh_mode(\'rule\')">按订阅规则分流</button>' +
 		'<button type="button" class="tw-btn tw-btn-sm" id="mh-mode-global" onclick="mh_mode(\'global\')">全局代理</button>' +
 		'<button type="button" class="tw-btn tw-btn-sm" id="mh-mode-direct" onclick="mh_mode(\'direct\')">直接连接</button>' +
 		'<button type="button" class="tw-btn tw-btn-sm" onclick="mh_reload()">重载运行配置</button></div>' +
@@ -76,6 +78,7 @@ function page_init() {
 		'<p class="tw-small tw-muted">当前连接数：<b id="mh-conn-count">--</b>　累计上传：<b id="mh-upload">--</b>　累计下载：<b id="mh-download">--</b></p>' +
 		'<div class="mh-auto-box"><div class="mh-auto-head"><div><b>节点选择方式</b><small>自动模式由 Mihomo 定期检查延迟，自动使用最快的可用节点。</small></div></div>' +
 		'<div class="mh-auto-fields"><label>选择方式<select id="mh-auto-enabled"><option value="1">自动选择最快可用</option><option value="0">固定节点（手动）</option></select></label>' +
+		'<label>节点地区<select id="mh-auto-region"><option value="all">不限制地区</option><option value="hk">中国香港</option><option value="jp">日本</option><option value="sg">新加坡</option><option value="us">美国</option><option value="kr">韩国</option><option value="ca">加拿大</option><option value="uk">英国</option><option value="de">德国</option></select></label>' +
 		'<label>检测间隔<select id="mh-auto-interval"><option value="60">每 1 分钟</option><option value="180">每 3 分钟</option><option value="300">每 5 分钟</option><option value="600">每 10 分钟</option></select></label>' +
 		'<button type="button" class="tw-btn tw-btn-primary tw-btn-sm" id="mh-auto-save" onclick="mh_auto_save()">应用</button></div>' +
 		'<div class="tw-small tw-muted" id="mh-auto-state">正在读取设置…</div></div>' +
@@ -96,22 +99,25 @@ function mh_sub_info() {
 	var st = TW.$('mh-sub-state');
 	mh_router('op=info').then(function (r) {
 		if (r.url) TW.$('mh-sub-url').value = r.url;
-		MH.auto = !!r.auto; MH.autoInterval = r.auto_interval || 300;
+		MH.auto = !!r.auto; MH.autoInterval = r.auto_interval || 300; MH.autoRegion = r.auto_region || 'all';
 		if (TW.$('mh-auto-enabled')) TW.$('mh-auto-enabled').value = MH.auto ? '1' : '0';
+		if (TW.$('mh-auto-region')) TW.$('mh-auto-region').value = MH.autoRegion;
 		if (TW.$('mh-auto-interval')) TW.$('mh-auto-interval').value = String(MH.autoInterval);
-		if (TW.$('mh-auto-state')) TW.$('mh-auto-state').innerHTML = MH.auto ? '<span class="tw-chip ok">自动选择运行中</span> 每 ' + (MH.autoInterval / 60) + ' 分钟检查一次，自动切换不可用节点。' : '<span class="tw-chip muted">固定节点模式</span> 开启后自动排除超时节点并选择最低延迟。';
+		if (TW.$('mh-auto-state')) TW.$('mh-auto-state').innerHTML = MH.auto ? '<span class="tw-chip ok">自动选择运行中</span> ' + TW.esc(mh_region_name(MH.autoRegion)) + ' · 每 ' + (MH.autoInterval / 60) + ' 分钟检查一次。' : '<span class="tw-chip muted">固定节点模式</span> 开启后自动排除超时节点并选择最低延迟。';
 		if (r.url) st.innerHTML = '<span class="tw-chip ' + (r.updated ? 'ok' : 'info') + '">' + (r.updated ? '已配置' : '使用初始订阅') + '</span>' + (r.updated ? ' 上次更新：' + TW.esc(mh_time(r.updated)) : ' 保存并更新后会显示更新时间');
 		else st.innerHTML = '<span class="tw-chip info">未配置</span> 请填写订阅地址，然后点击“保存并立即更新”';
 	}).catch(function (e) { st.innerHTML = '<span class="tw-chip warn">订阅后端未就绪</span> ' + TW.esc(e.message); });
 }
 
+function mh_region_name(code) { return { all: '不限制地区', hk: '中国香港', jp: '日本', sg: '新加坡', us: '美国', kr: '韩国', ca: '加拿大', uk: '英国', de: '德国' }[code] || '不限制地区'; }
+
 function mh_auto_save() {
-	var en = TW.$('mh-auto-enabled'), iv = TW.$('mh-auto-interval'), btn = TW.$('mh-auto-save'), st = TW.$('mh-auto-state');
+	var en = TW.$('mh-auto-enabled'), iv = TW.$('mh-auto-interval'), rg = TW.$('mh-auto-region'), btn = TW.$('mh-auto-save'), st = TW.$('mh-auto-state');
 	if (!en || !iv || !btn) return;
 	btn.disabled = true; btn.textContent = '应用中…';
 	st.innerHTML = '<span class="tw-chip info">正在应用</span> Mihomo 将安全重载配置…';
-	mh_router('op=auto', { op: 'auto', enabled: en.value, interval: iv.value }).then(function (r) {
-		MH.auto = en.value === '1'; MH.autoInterval = Number(iv.value);
+	mh_router('op=auto', { op: 'auto', enabled: en.value, interval: iv.value, region: rg ? rg.value : 'all' }).then(function (r) {
+		MH.auto = en.value === '1'; MH.autoInterval = Number(iv.value); MH.autoRegion = rg ? rg.value : 'all';
 		st.innerHTML = '<span class="tw-chip ok">已应用</span> ' + TW.esc(r.msg || '设置已保存');
 		TW.set('mh-action', '<span class="tw-chip ok">已应用</span> ' + TW.esc(r.msg || ''));
 		setTimeout(function () { mh_refresh(false); }, 7000);
@@ -159,8 +165,9 @@ function mh_refresh(manual) {
 		TW.set('mh-mode-now', TW.esc(mh_mode_name(MH.mode)));
 		['rule', 'global', 'direct'].forEach(function (m) {
 			var b = TW.$('mh-mode-' + m); if (!b) return;
-			if (m === MH.mode) b.classList.add('tw-btn-primary'); else b.classList.remove('tw-btn-primary');
+			if (m === MH.mode && !(m === 'rule' && TW.$('mh-mode-cn'))) b.classList.add('tw-btn-primary'); else b.classList.remove('tw-btn-primary');
 		});
+		var cnBtn = TW.$('mh-mode-cn'); if (cnBtn) { if (MH.mode === 'rule') cnBtn.classList.add('tw-btn-primary'); else cnBtn.classList.remove('tw-btn-primary'); }
 		mh_render_groups(p);
 		mh_render_connections(c);
 		/* 连接列表可能很大；10 秒刷新一次足够显示流量，也减少小内存路由器的序列化开销。 */

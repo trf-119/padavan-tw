@@ -4782,7 +4782,7 @@ static void
 tw_mihomo_api_out(const char *url, FILE *stream)
 {
 	char tmp[] = "/tmp/tw-mihomo-url-XXXXXX", cmd[96], buf[1024];
-	const char *op = get_cgi("op"), *sub = get_cgi("url"), *en = get_cgi("enabled"), *iv = get_cgi("interval");
+	const char *op = get_cgi("op"), *sub = get_cgi("url"), *en = get_cgi("enabled"), *iv = get_cgi("interval"), *rg = get_cgi("region");
 	int is_post = tw_oc_api_is_post, fd;
 	size_t len, slen;
 	FILE *fp;
@@ -4806,8 +4806,11 @@ tw_mihomo_api_out(const char *url, FILE *stream)
 				snprintf(cmd, sizeof(cmd), "");
 		}
 		else if (!strcmp(op, "auto")) {
-			if (is_post && en && iv && (!strcmp(en, "0") || !strcmp(en, "1")) && (!strcmp(iv, "60") || !strcmp(iv, "180") || !strcmp(iv, "300") || !strcmp(iv, "600")))
-				snprintf(cmd, sizeof(cmd), "/usr/bin/tw-mihomo-api auto %s %s", en, iv);
+			if (!rg)
+				rg = "all";
+			if (is_post && en && iv && rg && (!strcmp(en, "0") || !strcmp(en, "1")) && (!strcmp(iv, "60") || !strcmp(iv, "180") || !strcmp(iv, "300") || !strcmp(iv, "600"))
+				&& (!strcmp(rg, "all") || !strcmp(rg, "hk") || !strcmp(rg, "jp") || !strcmp(rg, "sg") || !strcmp(rg, "us") || !strcmp(rg, "kr") || !strcmp(rg, "ca") || !strcmp(rg, "uk") || !strcmp(rg, "de")))
+				snprintf(cmd, sizeof(cmd), "/usr/bin/tw-mihomo-api auto %s %s %s", en, iv, rg);
 			else
 				snprintf(cmd, sizeof(cmd), "");
 		}

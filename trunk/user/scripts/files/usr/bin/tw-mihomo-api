@@ -14,9 +14,22 @@ INIT=$BASE/mihomo-init.sh
 say() { printf '%s\n' "$1"; }
 fail() { say "{\"ok\":0,\"err\":\"$1\",\"msg\":\"$2\"}"; exit 1; }
 
+set_region_pattern() {
+	case "$1" in
+		hk) PAT='香港|HK|Hong Kong' ;;
+		jp) PAT='日本|东京|大阪|JP|Japan|Tokyo|Osaka' ;;
+		sg) PAT='新加坡|狮城|SG|Singapore' ;;
+		us) PAT='美国|洛杉矶|圣何塞|硅谷|西雅图|纽约|芝加哥|达拉斯|US|United States' ;;
+		kr) PAT='韩国|首尔|KR|Korea|Seoul' ;;
+		ca) PAT='加拿大|多伦多|温哥华|CA|Canada|Toronto|Vancouver' ;;
+		uk) PAT='英国|伦敦|UK|United Kingdom|London' ;;
+		de) PAT='德国|法兰克福|DE|Germany|Frankfurt' ;;
+		*) PAT='' ;;
+	esac
+}
+
 do_info() {
-	url=''; updated=''; running=0
-	auto=0; auto_interval=300
+	url=''; updated=''; running=0; auto=0; auto_interval=300; auto_region=all
 	[ -r "$URLFILE" ] && IFS= read -r url < "$URLFILE"
 	[ -r "$STAMP" ] && IFS= read -r updated < "$STAMP"
 	pid=$(cat "$BASE/mihomo.pid" 2>/dev/null)
@@ -24,46 +37,59 @@ do_info() {
 	if [ -r "$AUTOCONF" ]; then
 		auto=$(sed -n 's/^enabled=//p' "$AUTOCONF" | head -1)
 		auto_interval=$(sed -n 's/^interval=//p' "$AUTOCONF" | head -1)
+		auto_region=$(sed -n 's/^region=//p' "$AUTOCONF" | head -1)
 		case "$auto" in 0|1) ;; *) auto=0 ;; esac
 		case "$auto_interval" in 60|180|300|600) ;; *) auto_interval=300 ;; esac
+		case "$auto_region" in all|hk|jp|sg|us|kr|ca|uk|de) ;; *) auto_region=all ;; esac
 	fi
-	say "{\"ok\":1,\"url\":\"$url\",\"updated\":\"$updated\",\"running\":$running,\"auto\":$auto,\"auto_interval\":$auto_interval}"
+	say "{\"ok\":1,\"url\":\"$url\",\"updated\":\"$updated\",\"running\":$running,\"auto\":$auto,\"auto_interval\":$auto_interval,\"auto_region\":\"$auto_region\"}"
 }
 
-# Convert the first selector group (manual node selector) to Mihomo's native url-test group.
+# Convert the first selector to URL-test and optionally keep only nodes from one region.
 auto_transform() {
-	interval="$2"
-	awk -v interval="$interval" '
-	BEGIN { in_groups=0; done=0 }
+	interval="$2"; pat="$3"
+	awk -v interval="$interval" -v pat="$pat" '
+	BEGIN { in_groups=0; converted=0; filtering=0; kept=0 }
 	{
 		line=$0
 		if (line ~ /^proxy-groups:[[:space:]]*$/) { in_groups=1; print; next }
-		if (in_groups && !done && line ~ /^  type: select[[:space:]]*$/) {
+		if (in_groups && !converted && line ~ /^  type: select[[:space:]]*$/) {
 			print "  type: url-test"
 			print "  url: https://www.gstatic.com/generate_204"
 			print "  interval: " interval
 			print "  tolerance: 50"
 			print "  lazy: true"
-			done=1; next
+			converted=1; next
 		}
+		if (converted && filtering) {
+			if (line ~ /^  - /) { if (pat == "" || line ~ pat) { print; kept++ } ; next }
+			filtering=0; converted=2
+		}
+		if (converted == 1 && line ~ /^  proxies:[[:space:]]*$/) { print; filtering=1; next }
 		print
-	}' "$1"
+	}
+	END { if (converted && kept == 0) exit 3 }
+	' "$1"
 }
 
 do_auto() {
-	enabled="$1"; interval="$2"
+	enabled="$1"; interval="$2"; region="${3:-all}"
 	case "$enabled" in 0|1) ;; *) fail value "自动选择开关值无效" ;; esac
 	case "$interval" in 60|180|300|600) ;; *) interval=300 ;; esac
+	case "$region" in all|hk|jp|sg|us|kr|ca|uk|de) ;; *) fail region "节点地区无效" ;; esac
 	[ -s "$MANUAL" ] || { cp -f "$CONF" "$MANUAL" && chmod 600 "$MANUAL"; } || fail save "无法保存固定节点配置"
 	TMP=/tmp/mihomo-auto.$$; umask 077; mkdir -p "$TMP" || fail temp "无法创建临时目录"; trap 'rm -rf "$TMP"' 0
-	if [ "$enabled" = "1" ]; then auto_transform "$MANUAL" "$interval" > "$TMP/config.yaml"; else cp -f "$MANUAL" "$TMP/config.yaml"; fi
+	if [ "$enabled" = "1" ]; then
+		set_region_pattern "$region"
+		auto_transform "$MANUAL" "$interval" "$PAT" > "$TMP/config.yaml" || fail region "所选地区没有匹配到可用节点，设置未改变"
+	else cp -f "$MANUAL" "$TMP/config.yaml"; fi
 	chmod 600 "$TMP/config.yaml"
 	if ! "$BIN" -t -d "$BASE" -f "$TMP/config.yaml" > "$TMP/test.log" 2>&1; then fail validate "自动选择配置校验失败，设置未改变"; fi
 	cp -f "$TMP/config.yaml" "$CONF.new" && chmod 600 "$CONF.new" && mv -f "$CONF.new" "$CONF" || fail save "写入配置失败"
-	printf 'enabled=%s\ninterval=%s\n' "$enabled" "$interval" > "$AUTOCONF.new" && chmod 600 "$AUTOCONF.new" && mv -f "$AUTOCONF.new" "$AUTOCONF"
+	printf 'enabled=%s\ninterval=%s\nregion=%s\n' "$enabled" "$interval" "$region" > "$AUTOCONF.new" && chmod 600 "$AUTOCONF.new" && mv -f "$AUTOCONF.new" "$AUTOCONF"
 	sync
 	"$INIT" restart || fail restart "Mihomo 重启失败"
-	if [ "$enabled" = "1" ]; then say "{\"ok\":1,\"msg\":\"已开启自动选择最快可用节点\",\"auto\":1,\"interval\":$interval}"; else say "{\"ok\":1,\"msg\":\"已关闭自动选择，恢复固定节点\",\"auto\":0,\"interval\":$interval}"; fi
+	if [ "$enabled" = "1" ]; then say "{\"ok\":1,\"msg\":\"已开启自动选择最快可用节点\",\"auto\":1,\"interval\":$interval,\"region\":\"$region\"}"; else say "{\"ok\":1,\"msg\":\"已关闭自动选择，恢复固定节点\",\"auto\":0,\"interval\":$interval,\"region\":\"$region\"}"; fi
 }
 
 do_update() {
@@ -183,7 +209,8 @@ AWK
 	if [ -r "$AUTOCONF" ] && [ "$(sed -n 's/^enabled=//p' "$AUTOCONF" | head -1)" = "1" ]; then
 		ai=$(sed -n 's/^interval=//p' "$AUTOCONF" | head -1)
 		case "$ai" in 60|180|300|600) ;; *) ai=300 ;; esac
-		auto_transform "$MANUAL" "$ai" > "$TMP/auto-config.yaml" && chmod 600 "$TMP/auto-config.yaml"
+		ar=$(sed -n 's/^region=//p' "$AUTOCONF" | head -1); case "$ar" in all|hk|jp|sg|us|kr|ca|uk|de) ;; *) ar=all ;; esac; set_region_pattern "$ar"
+		auto_transform "$MANUAL" "$ai" "$PAT" > "$TMP/auto-config.yaml" && chmod 600 "$TMP/auto-config.yaml"
 		if "$BIN" -t -d "$BASE" -f "$TMP/auto-config.yaml" > "$TMP/auto-test.log" 2>&1; then mv -f "$TMP/auto-config.yaml" "$CONF"; else [ -s "$TMP/old-config.yaml" ] && cp -f "$TMP/old-config.yaml" "$CONF"; fail validate "自动选择配置校验失败，旧配置保持不变"; fi
 	fi
 	cp -f "$TMP/old-config.yaml" "$BACKUP" 2>/dev/null || true
@@ -205,6 +232,6 @@ case "$1" in
 		[ -n "$2" ] || fail temp "缺少订阅临时文件"
 		( flock 9 || fail busy "已有更新任务正在进行"; do_update "$2" ) 9>/tmp/mihomo-update.lock
 		;;
-	auto) do_auto "$2" "$3" ;;
+	auto) do_auto "$2" "$3" "$4" ;;
 	*) fail op "未知操作" ;;
 esac
